@@ -6,6 +6,8 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -54,11 +56,33 @@ type Querier interface {
 	DeleteUnusedTargetsFromPages(ctx context.Context, arg DeleteUnusedTargetsFromPagesParams) (int64, error)
 	FindMappedTargets(ctx context.Context, arg FindMappedTargetsParams) ([]FindMappedTargetsRow, error)
 	FindTargets(ctx context.Context, arg FindTargetsParams) ([]FindTargetsRow, error)
+	GetInvocationForTests(ctx context.Context, invocationID pgtype.UUID) (GetInvocationForTestsRow, error)
 	GetInvocationsForLogCompactionFromPages(ctx context.Context, arg GetInvocationsForLogCompactionFromPagesParams) ([]GetInvocationsForLogCompactionFromPagesRow, error)
 	GetOrCreateEventMetadata(ctx context.Context, bazelInvocationID int64) (GetOrCreateEventMetadataRow, error)
 	InsertMissingDigests(ctx context.Context, arg InsertMissingDigestsParams) error
 	InsertMissingFilePaths(ctx context.Context, arg InsertMissingFilePathsParams) error
 	InsertMissingFiles(ctx context.Context, arg InsertMissingFilesParams) error
+	// For every test summary of an invocation, aggregates the (up to)
+	// baseline_runs most recent uncached runs of the same target that started
+	// in [window_start, started_at).
+	//
+	// The history is ranked set-wise instead of with one LATERAL lookup per
+	// target: there is no index that orders a target's runs by time, so a
+	// per-target lookup has to visit every run of the target (hundreds each),
+	// which is far slower for large invocations than one pass over the window.
+	ListInvocationTestBaselines(ctx context.Context, arg ListInvocationTestBaselinesParams) ([]ListInvocationTestBaselinesRow, error)
+	// Lists the test summary IDs of an invocation, to check whether cached
+	// per-test data still covers all tests of a running invocation.
+	//
+	// The invocation targets are collected into an array first: as a join,
+	// the planner prefers a sequential scan of all test summaries, which is
+	// several times slower for large invocations.
+	ListInvocationTestSummaryIDs(ctx context.Context, bazelInvocationID int64) ([]int64, error)
+	ListInvocationTests(ctx context.Context, bazelInvocationID int64) ([]ListInvocationTestsRow, error)
+	// The newest attempts first, capped at lim as a safeguard against targets
+	// with an unusually large number of shards and runs.
+	ListTestShardHistory(ctx context.Context, arg ListTestShardHistoryParams) ([]ListTestShardHistoryRow, error)
+	ListTestTargetHistory(ctx context.Context, arg ListTestTargetHistoryParams) ([]ListTestTargetHistoryRow, error)
 	LockBazelInvocationCompletion(ctx context.Context, id int64) (LockBazelInvocationCompletionRow, error)
 	LockStaleInvocationsFromPages(ctx context.Context, arg LockStaleInvocationsFromPagesParams) (int64, error)
 	SelectForeignKeysWithoutIndexes(ctx context.Context) ([]SelectForeignKeysWithoutIndexesRow, error)
@@ -66,6 +90,9 @@ type Querier interface {
 	// Returns the number of physical blocks of a table
 	SelectPages(ctx context.Context, tableName string) (int32, error)
 	SelectRedundantIndexes(ctx context.Context) ([]SelectRedundantIndexesRow, error)
+	// Makes PostgreSQL plan each execution of a prepared statement with its
+	// actual parameters for the rest of the current transaction.
+	SetPlanCacheModeForceCustomPlan(ctx context.Context) error
 	UpdateBuildTimestampFromInvocation(ctx context.Context, invocationID int64) error
 	UpdateCompletedInvocationWithEndTimeFromEventMetadata(ctx context.Context) (int64, error)
 	UpdateEventMetadata(ctx context.Context, arg UpdateEventMetadataParams) (int64, error)
