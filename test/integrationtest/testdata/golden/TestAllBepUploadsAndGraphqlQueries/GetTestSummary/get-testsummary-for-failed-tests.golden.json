@@ -1,4 +1,11 @@
 {
+  "getBazelInvocation": {
+    "bepCompleted": false,
+    "connectionMetadata": null,
+    "exitCodeName": "TESTS_FAILED",
+    "id": "QmF6ZWxJbnZvY2F0aW9uOjQ=",
+    "startedAt": "2024-05-13T23:43:23.045Z"
+  },
   "getTestSummary": {
     "attemptCount": 1,
     "firstStartTime": "2024-05-13T23:43:24.515Z",
@@ -26,13 +33,62 @@
         "cachedLocally": false,
         "cachedRemotely": false,
         "exitCode": 0,
+        "hostname": "",
         "id": "VGVzdFJlc3VsdDozMw==",
         "run": 1,
         "shard": 1,
         "status": "FAILED",
+        "statusDetails": "",
         "strategy": "darwin-sandbox",
         "testActionOutput": [],
-        "testAttemptDurationInMs": 1382
+        "testAttemptDurationInMs": 1382,
+        "testAttemptStart": "2024-05-13T23:43:24.515Z",
+        "timingBreakdown": {
+          "Children": [
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "parseTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "fetchTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "queueTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "uploadTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "setupTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 1382,
+              "Name": "executionWallTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "processOutputsTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "networkTime"
+            }
+          ],
+          "DurationMillis": 1382,
+          "Name": "totalTime"
+        }
       }
     ],
     "totalNumCached": 0,

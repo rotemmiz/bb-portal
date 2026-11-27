@@ -4,5 +4,5 @@ import { requireFeature } from "@/utils/featureGuard";
 
 export const Route = createFileRoute("/bazel-invocations/$invocationID/tests")({
   component: Outlet,
-  beforeLoad: requireFeature(env.featureFlags?.bes?.pageTargets),
+  beforeLoad: requireFeature(env.featureFlags?.bes?.pageTests),
 });

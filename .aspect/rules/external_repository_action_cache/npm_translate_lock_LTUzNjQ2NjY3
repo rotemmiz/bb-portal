@@ -2,7 +2,7 @@
 # Input hashes for repository rule npm_translate_lock(name = "npm", pnpm_lock = "@@//frontend:pnpm-lock.yaml").
 # This file should be checked into version control along with the pnpm-lock.yaml file.
 frontend/.npmrc=2124455649
-frontend/package-lock.json=1517106477
-frontend/package.json=381517360
+frontend/package-lock.json=1843715095
+frontend/package.json=-1239013187
 frontend/patches/vite.patch=1434718027
-frontend/pnpm-lock.yaml=272377367
+frontend/pnpm-lock.yaml=-1364088271

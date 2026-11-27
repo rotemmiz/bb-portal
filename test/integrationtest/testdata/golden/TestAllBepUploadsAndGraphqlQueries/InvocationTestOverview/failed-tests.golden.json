@@ -1,0 +1,55 @@
+{
+  "getBazelInvocation": {
+    "bepCompleted": false,
+    "connectionMetadata": null,
+    "exitCodeName": "TESTS_FAILED",
+    "id": "QmF6ZWxJbnZvY2F0aW9uOjQ="
+  },
+  "invocationTestOverview": {
+    "complete": true,
+    "endedAt": "2024-05-13T23:43:26.247Z",
+    "invocationID": "571d0839-fd63-4442-bb4d-61f7bfa4ddae",
+    "startedAt": "2024-05-13T23:43:23.045Z",
+    "tests": [
+      {
+        "attemptCount": 1,
+        "cached": false,
+        "durationMs": 1382,
+        "firstStartTime": "2024-05-13T23:43:24.515Z",
+        "label": "//next.js/pages:jest_test",
+        "lastStopTime": "2024-05-13T23:43:25.897Z",
+        "queueMs": 0,
+        "shardCount": 0,
+        "status": "FAILED",
+        "targetID": "VGFyZ2V0Ojc=",
+        "testSummaryID": "VGVzdFN1bW1hcnk6MzM="
+      },
+      {
+        "attemptCount": 1,
+        "cached": true,
+        "durationMs": 717,
+        "firstStartTime": "2024-05-09T21:17:12.92Z",
+        "label": "//next.js:build_smoke_test",
+        "lastStopTime": "2024-05-09T21:17:13.637Z",
+        "queueMs": null,
+        "shardCount": 0,
+        "status": "PASSED",
+        "targetID": "VGFyZ2V0OjEy",
+        "testSummaryID": "VGVzdFN1bW1hcnk6MzI="
+      },
+      {
+        "attemptCount": 1,
+        "cached": true,
+        "durationMs": 97,
+        "firstStartTime": "2024-05-09T21:17:12.96Z",
+        "label": "//next.js:build_test",
+        "lastStopTime": "2024-05-09T21:17:13.057Z",
+        "queueMs": null,
+        "shardCount": 0,
+        "status": "PASSED",
+        "targetID": "VGFyZ2V0OjEz",
+        "testSummaryID": "VGVzdFN1bW1hcnk6MzE="
+      }
+    ]
+  }
+}

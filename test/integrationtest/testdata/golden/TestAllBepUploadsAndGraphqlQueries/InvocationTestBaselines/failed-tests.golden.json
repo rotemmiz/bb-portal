@@ -1,0 +1,22 @@
+{
+  "invocationTestBaselines": [
+    {
+      "medianMs": null,
+      "recent": [],
+      "runCount": 0,
+      "testSummaryID": "VGVzdFN1bW1hcnk6MzE="
+    },
+    {
+      "medianMs": null,
+      "recent": [],
+      "runCount": 0,
+      "testSummaryID": "VGVzdFN1bW1hcnk6MzI="
+    },
+    {
+      "medianMs": null,
+      "recent": [],
+      "runCount": 0,
+      "testSummaryID": "VGVzdFN1bW1hcnk6MzM="
+    }
+  ]
+}

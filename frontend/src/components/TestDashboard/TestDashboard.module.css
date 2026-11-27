@@ -1,0 +1,72 @@
+.dashboard {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.progressBar {
+  display: flex;
+  height: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.progressBar > span {
+  height: 100%;
+  transition: width 0.4s;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.kpi {
+  min-width: 0;
+}
+
+.kpiValue {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.kpiSubtitle {
+  display: block;
+  font-size: 12px;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+}
+
+@media (max-width: 1100px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.segmented {
+  margin-bottom: 12px;
+}
+
+.label {
+  font-family: var(--ant-font-family-code, monospace);
+  font-size: 13px;
+}
+
+.clickableRow {
+  cursor: pointer;
+}
+
+.note {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}

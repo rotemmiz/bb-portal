@@ -1,0 +1,15 @@
+{
+  "testTargetHistory": [
+    {
+      "attemptCount": 1,
+      "cached": false,
+      "durationMs": 1382,
+      "invocationID": "571d0839-fd63-4442-bb4d-61f7bfa4ddae",
+      "shardCount": 0,
+      "startedAt": "2024-05-13T23:43:23.045Z",
+      "status": "FAILED",
+      "testSummaryID": "VGVzdFN1bW1hcnk6MzM=",
+      "username": "nameless"
+    }
+  ]
+}

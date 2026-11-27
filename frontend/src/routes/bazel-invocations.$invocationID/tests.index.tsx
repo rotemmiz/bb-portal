@@ -8,6 +8,8 @@ import {
   type TablePaginationVars,
   TablePaginationVarsSchema,
 } from "@/components/PageCursorTable/types";
+import { TestDashboard } from "@/components/TestDashboard";
+import { useRefreshedData } from "@/components/TestInsights/useRefreshedData";
 import { TestTab } from "@/components/TestTab";
 import {
   defaultSorting,
@@ -95,66 +97,69 @@ const TestSummarySearchSchema = z.object({
   }).optional(),
 });
 
+type TestTableSearch = z.infer<
+  typeof TestSummarySearchSchema
+>["testSummaryTable"];
+
+async function loadTestTable(invocationID: string, search: TestTableSearch) {
+  // We set the defaults here instead of in the validate search function, as
+  // that updates the URL and we don't want to do that on initial load.
+  const pageSize = search?.pageSize ?? DEFAULT_PAGE_SIZE;
+  const pagination = search?.pagination ?? {
+    first: pageSize,
+  };
+  const where: TestSummaryWhereInput[] = search?.where ?? [];
+
+  const orderBy: TestSummaryOrder = search?.orderBy ?? defaultSorting;
+
+  const { data, error } = await apolloClient.query({
+    errorPolicy: "all",
+    query: GET_TESTS_FOR_INVOCATION,
+    variables: {
+      where: {
+        and: [
+          {
+            hasInvocationTargetWith: [
+              {
+                hasBazelInvocationWith: [{ invocationID }],
+              },
+            ],
+          },
+          ...where,
+        ],
+      },
+      orderBy,
+      ...pagination,
+    },
+    fetchPolicy: "network-only",
+  });
+  if (!data) {
+    throw new NotFoundError("tests", error?.message);
+  }
+
+  const testSummaryData: TestTabRowType[] = parseGraphqlEdgeListWithFragment(
+    TEST_SUMMARY_FRAGMENT,
+    data?.findTestSummaries,
+  ).map((ts) => ({
+    ...ts,
+    cacheLocation: cacheLocationFromTestResults(ts.testResults),
+  }));
+  return {
+    testSummaryData,
+    pageSize,
+    pageInfo: data.findTestSummaries.pageInfo,
+  };
+}
+
 export const Route = createFileRoute("/bazel-invocations/$invocationID/tests/")(
   {
     component: RouteComponent,
     validateSearch: (search) => TestSummarySearchSchema.parse(search),
-    beforeLoad: requireFeature(env.featureFlags?.bes?.pageTargets),
+    beforeLoad: requireFeature(env.featureFlags?.bes?.pageTests),
     // TODO: Add backend integration test for this
     loaderDeps: ({ search: { testSummaryTable } }) => ({ testSummaryTable }),
-    loader: async ({ params, deps }) => {
-      // We set the defaults here instead of in the validate search function, as
-      // that updates the URL and we don't want to do that on initial load.
-      const pageSize = deps.testSummaryTable?.pageSize ?? DEFAULT_PAGE_SIZE;
-      const pagination = deps.testSummaryTable?.pagination ?? {
-        first: pageSize,
-      };
-      const where: TestSummaryWhereInput[] = deps.testSummaryTable?.where ?? [];
-
-      const orderBy: TestSummaryOrder =
-        deps.testSummaryTable?.orderBy ?? defaultSorting;
-
-      const { data, error } = await apolloClient.query({
-        errorPolicy: "all",
-        query: GET_TESTS_FOR_INVOCATION,
-        variables: {
-          where: {
-            and: [
-              {
-                hasInvocationTargetWith: [
-                  {
-                    hasBazelInvocationWith: [
-                      { invocationID: params.invocationID },
-                    ],
-                  },
-                ],
-              },
-              ...where,
-            ],
-          },
-          orderBy,
-          ...pagination,
-        },
-        fetchPolicy: "cache-first",
-      });
-      if (!data) {
-        throw new NotFoundError("tests", error?.message);
-      }
-
-      const testSummaryData: TestTabRowType[] =
-        parseGraphqlEdgeListWithFragment(
-          TEST_SUMMARY_FRAGMENT,
-          data?.findTestSummaries,
-        ).map((ts) => ({
-          ...ts,
-          cacheLocation: cacheLocationFromTestResults(ts.testResults),
-        }));
-      return {
-        testSummaryData,
-        pageSize,
-        pageInfo: data.findTestSummaries.pageInfo,
-      };
-    },
+    loader: ({ params, deps }) =>
+      loadTestTable(params.invocationID, deps.testSummaryTable),
     head: (_ctx) => ({
       meta: [
         {
@@ -184,7 +189,14 @@ const getPaginationUpdateLink = (newPagination: TablePaginationVars) =>
 
 function RouteComponent() {
   const { invocationID } = Route.useParams();
-  const { testSummaryData, pageSize, pageInfo } = Route.useLoaderData();
+  const { testSummaryTable } = Route.useLoaderDeps();
+  const loaded = Route.useLoaderData();
+  // While the invocation runs, the dashboard reloads the table in place, so
+  // tests that finish show their result; filters and pages stay in the URL.
+  const [{ testSummaryData, pageSize, pageInfo }, reloadTable] =
+    useRefreshedData(loaded, () =>
+      loadTestTable(invocationID, testSummaryTable),
+    );
   const navigate = Route.useNavigate();
 
   const onFilterChange = (where: TestSummaryWhereInput[]) => {
@@ -232,14 +244,20 @@ function RouteComponent() {
     }
   };
   return (
-    <TestTab
-      invocationId={invocationID}
-      getPaginationUpdateLink={getPaginationUpdateLink}
-      onFilterChange={onFilterChange}
-      onSortChange={onSortChange}
-      pageInfo={pageInfo}
-      pageSize={pageSize}
-      testSummaryData={testSummaryData}
-    />
+    <TestDashboard invocationId={invocationID} onTableRefresh={reloadTable}>
+      {(baselines, live) => (
+        <TestTab
+          invocationId={invocationID}
+          getPaginationUpdateLink={getPaginationUpdateLink}
+          onFilterChange={onFilterChange}
+          onSortChange={onSortChange}
+          pageInfo={pageInfo}
+          pageSize={pageSize}
+          testSummaryData={testSummaryData}
+          baselines={baselines}
+          live={live}
+        />
+      )}
+    </TestDashboard>
   );
 }

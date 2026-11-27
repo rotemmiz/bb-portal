@@ -1,4 +1,11 @@
 {
+  "getBazelInvocation": {
+    "bepCompleted": false,
+    "connectionMetadata": null,
+    "exitCodeName": "SUCCESS",
+    "id": "QmF6ZWxJbnZvY2F0aW9uOjEw",
+    "startedAt": "2026-07-13T07:53:21.304Z"
+  },
   "getTestSummary": {
     "attemptCount": 1,
     "firstStartTime": "2026-07-13T07:54:01.671Z",
@@ -26,10 +33,12 @@
         "cachedLocally": false,
         "cachedRemotely": false,
         "exitCode": 0,
+        "hostname": "",
         "id": "VGVzdFJlc3VsdDo3Mw==",
         "run": 1,
         "shard": 1,
         "status": "PASSED",
+        "statusDetails": "",
         "strategy": "remote",
         "testActionOutput": [
           {
@@ -61,7 +70,54 @@
             "id": "RmlsZToy"
           }
         ],
-        "testAttemptDurationInMs": 77
+        "testAttemptDurationInMs": 77,
+        "testAttemptStart": "2026-07-13T07:54:01.671Z",
+        "timingBreakdown": {
+          "Children": [
+            {
+              "Children": [],
+              "DurationMillis": 1,
+              "Name": "parseTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 3,
+              "Name": "fetchTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 0,
+              "Name": "queueTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 34,
+              "Name": "uploadTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 5,
+              "Name": "setupTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 77,
+              "Name": "executionWallTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 2,
+              "Name": "processOutputsTime"
+            },
+            {
+              "Children": [],
+              "DurationMillis": 11,
+              "Name": "networkTime"
+            }
+          ],
+          "DurationMillis": 143,
+          "Name": "totalTime"
+        }
       }
     ],
     "totalNumCached": 0,

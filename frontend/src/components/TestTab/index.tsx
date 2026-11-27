@@ -8,7 +8,7 @@ import type {
   PageInfo,
 } from "../PageCursorTable/types";
 import { tableFiltersToGraphqlWhere } from "../PageCursorTable/utils";
-import { getColumns, type TestTabRowType } from "./columns";
+import { getColumns, type TestBaselines, type TestTabRowType } from "./columns";
 
 interface Props {
   invocationId: string;
@@ -20,6 +20,10 @@ interface Props {
   ) => void;
   getPaginationUpdateLink: GetPaginationUpdateLinkType;
   pageInfo: PageInfo;
+  /** Enables the "Usual" and "Δ" columns once known. */
+  baselines?: TestBaselines;
+  /** Whether the invocation is still running. */
+  live?: boolean;
 }
 
 export const TestTab: React.FC<Props> = ({
@@ -30,8 +34,13 @@ export const TestTab: React.FC<Props> = ({
   onSortChange,
   getPaginationUpdateLink,
   pageInfo,
+  baselines,
+  live = false,
 }) => {
-  const columns = useMemo(() => getColumns(invocationId), [invocationId]);
+  const columns = useMemo(
+    () => getColumns(invocationId, baselines, live),
+    [invocationId, baselines, live],
+  );
 
   return (
     <PageCursorTable

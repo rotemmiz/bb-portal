@@ -728,6 +728,51 @@ var (
 						},
 					},
 				},
+				"InvocationTestOverview": {
+					"successful tests": {
+						variables: testkit.Variables{
+							"invocationID": successfulBazelTest.invocationID,
+						},
+					},
+					"failed tests": {
+						variables: testkit.Variables{
+							"invocationID": failedBazelTest.invocationID,
+						},
+					},
+					// The invocationTestOverview field contract is
+					// unchanged: it is null for an unknown invocation.
+					// Only the dashboard's document, which also selects
+					// getBazelInvocation, errors with not found.
+					"not found": {
+						variables: testkit.Variables{
+							"invocationID": invocationIDNotFound,
+						},
+						wantErr: errInvocationNotFound,
+					},
+				},
+				"InvocationTestBaselines": {
+					"failed tests": {
+						variables: testkit.Variables{
+							"invocationID": failedBazelTest.invocationID,
+						},
+					},
+				},
+				"TestTargetHistory": {
+					"jest test": {
+						variables: testkit.Variables{
+							"targetID":     "VGFyZ2V0Ojc=",
+							"invocationID": failedBazelTest.invocationID,
+						},
+					},
+				},
+				"TestShardHistory": {
+					"jest test": {
+						variables: testkit.Variables{
+							"targetID":     "VGFyZ2V0Ojc=",
+							"invocationID": failedBazelTest.invocationID,
+						},
+					},
+				},
 				"GetTests": {
 					"get tests": {
 						variables: testkit.Variables{

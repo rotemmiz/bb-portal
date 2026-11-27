@@ -34,6 +34,7 @@
     "antd": "^6.5.0",
     "dayjs": "^1.11.11",
     "diff": "^9.0.0",
+    "echarts": "5.5.1",
     "graphql": "^16.8.1",
     "nice-grpc-common": "^2.0.2",
     "nice-grpc-web": "^3.3.5",
