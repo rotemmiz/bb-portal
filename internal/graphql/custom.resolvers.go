@@ -17,6 +17,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/internal/graphql/helpers"
+	"github.com/buildbarn/bb-portal/internal/graphql/model"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/google/uuid"
 )
@@ -93,4 +94,32 @@ func (r *queryResolver) GetTestSummary(ctx context.Context, invocationID uuid.UU
 		return nil, util.StatusWrap(err, "Failed to query fields")
 	}
 	return query.Only(ctx)
+}
+
+// InvocationTestOverview is the resolver for the invocationTestOverview field.
+func (r *queryResolver) InvocationTestOverview(ctx context.Context, invocationID uuid.UUID) (*model.InvocationTestOverview, error) {
+	return r.insights.Overview(ctx, invocationID)
+}
+
+// InvocationTestBaselines is the resolver for the invocationTestBaselines field.
+func (r *queryResolver) InvocationTestBaselines(ctx context.Context, invocationID uuid.UUID) ([]*model.TestBaseline, error) {
+	return r.insights.Baselines(ctx, invocationID)
+}
+
+// TestTargetHistory is the resolver for the testTargetHistory field.
+func (r *queryResolver) TestTargetHistory(ctx context.Context, targetID string, invocationID *uuid.UUID) ([]*model.TestRunPoint, error) {
+	targetDBID, err := targetDBIDFromGraphQLID(targetID)
+	if err != nil {
+		return nil, err
+	}
+	return r.insights.History(ctx, targetDBID, invocationID)
+}
+
+// TestShardHistory is the resolver for the testShardHistory field.
+func (r *queryResolver) TestShardHistory(ctx context.Context, targetID string, invocationID *uuid.UUID) ([]*model.ShardPoint, error) {
+	targetDBID, err := targetDBIDFromGraphQLID(targetID)
+	if err != nil {
+		return nil, err
+	}
+	return r.insights.ShardHistory(ctx, targetDBID, invocationID)
 }

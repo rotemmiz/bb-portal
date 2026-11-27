@@ -25,6 +25,9 @@ func GraphQLTypeAndIntIDFromID(id string) (string, int64, error) {
 	}
 	s := string(bytes)
 	parts := strings.SplitN(s, ":", 2)
+	if len(parts) != 2 {
+		return "", 0, fmt.Errorf("could not find type in ID (id: %s)", id)
+	}
 	intID, err := strconv.Atoi(parts[1])
 	if err != nil {
 		return "", 0, fmt.Errorf("could extract int ID (id: %s): %w", id, err)

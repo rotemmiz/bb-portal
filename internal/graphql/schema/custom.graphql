@@ -9,3 +9,95 @@ extend type Query {
 extend type ConnectionMetadata {
   timeSinceLastConnectionMillis: Int! @goField(forceResolver: true)
 }
+
+"""
+A test of an invocation, one row per test summary.
+"""
+type InvocationTestRow {
+  testSummaryID: ID!
+  targetID: ID!
+  label: String!
+  """
+  Overall status; empty while the test has not reported a summary yet.
+  """
+  status: String!
+  durationMs: Int
+  cached: Boolean!
+  shardCount: Int!
+  attemptCount: Int!
+  firstStartTime: Time
+  lastStopTime: Time
+  """
+  Time spent queued, summed over the attempts that actually ran.
+  """
+  queueMs: Int
+}
+
+type InvocationTestOverview {
+  invocationID: UUID!
+  startedAt: Time
+  endedAt: Time
+  """
+  Whether the invocation has finished, so its set of tests is final.
+  """
+  complete: Boolean!
+  tests: [InvocationTestRow!]!
+}
+
+type BaselineRun {
+  durationMs: Int!
+  status: String!
+}
+
+"""
+Recent uncached runs of the same target in earlier invocations.
+"""
+type TestBaseline {
+  testSummaryID: ID!
+  medianMs: Float
+  runCount: Int!
+  """
+  Oldest to newest.
+  """
+  recent: [BaselineRun!]!
+}
+
+type TestRunPoint {
+  invocationID: UUID!
+  testSummaryID: ID!
+  startedAt: Time!
+  username: String
+  status: String!
+  durationMs: Int
+  cached: Boolean!
+  shardCount: Int!
+  attemptCount: Int!
+}
+
+type ShardPoint {
+  shard: Int!
+  attempt: Int!
+  status: String!
+  durationMs: Int!
+}
+
+extend type Query {
+  """
+  The tests of an invocation, or null if the invocation does not exist.
+  """
+  invocationTestOverview(invocationID: UUID!): InvocationTestOverview
+  """
+  Baselines for every test of an invocation.
+  """
+  invocationTestBaselines(invocationID: UUID!): [TestBaseline!]!
+  """
+  Runs of a target, newest first, from a week before the invocation started
+  until now, or from a week ago without an invocation.
+  """
+  testTargetHistory(targetID: ID!, invocationID: UUID): [TestRunPoint!]!
+  """
+  Attempts of uncached runs of a target over the same window as
+  testTargetHistory, newest first.
+  """
+  testShardHistory(targetID: ID!, invocationID: UUID): [ShardPoint!]!
+}

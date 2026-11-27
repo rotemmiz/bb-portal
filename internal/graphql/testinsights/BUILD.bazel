@@ -1,0 +1,45 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "testinsights",
+    srcs = [
+        "baselinecache.go",
+        "testinsights.go",
+    ],
+    importpath = "github.com/buildbarn/bb-portal/internal/graphql/testinsights",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//ent/gen/ent/bazelinvocation",
+        "//ent/gen/ent/target",
+        "//internal/database",
+        "//internal/database/sqlc",
+        "//internal/graphql/helpers",
+        "//internal/graphql/model",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgtype",
+        "@org_golang_x_sync//singleflight",
+    ],
+)
+
+go_test(
+    name = "testinsights_test",
+    srcs = ["testinsights_test.go"],
+    embed = [":testinsights"],
+    deps = [
+        "//ent/gen/ent",
+        "//ent/gen/ent/runtime",
+        "//internal/database",
+        "//internal/database/dbauthservice",
+        "//internal/database/embedded",
+        "//internal/graphql/helpers",
+        "//internal/graphql/model",
+        "//test/testutils",
+        "@com_github_buildbarn_bb_storage//pkg/auth",
+        "@com_github_buildbarn_bb_storage//pkg/clock",
+        "@com_github_buildbarn_bb_storage//pkg/digest",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_stretchr_testify//require",
+    ],
+)
