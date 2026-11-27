@@ -3,6 +3,7 @@ package graphqlapiservice
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
@@ -17,6 +18,7 @@ import (
 	bb_grpc "github.com/buildbarn/bb-storage/pkg/grpc"
 	"github.com/buildbarn/bb-storage/pkg/program"
 	"github.com/buildbarn/bb-storage/pkg/util"
+	"github.com/klauspost/compress/gzhttp"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -55,9 +57,11 @@ func StartGraphqlAPIService(
 		return next(dbauthservice.NewContextWithDbAuthService(ctx, dbAuthService))
 	})
 
-	// Handle Graphql requests.
-	router.Handle("/graphql", srv)
-	router.Handle("/graphql/", srv)
+	// Handle Graphql requests. Results with many rows are large, so they are
+	// compressed.
+	graphqlHandler := gzipUnlessZstd(srv)
+	router.Handle("/graphql", graphqlHandler)
+	router.Handle("/graphql/", graphqlHandler)
 
 	// Graphql Playground
 	router.Handle("/graphiql", playground.Handler("GraphQL Playground", "/graphql"))
@@ -69,4 +73,18 @@ func StartGraphqlAPIService(
 		logHandler,
 	)
 	return nil
+}
+
+// gzipUnlessZstd gzips responses for clients that accept gzip but not zstd.
+// Clients that accept zstd get it from the server-wide zstd middleware;
+// compressing here as well would encode the body twice.
+func gzipUnlessZstd(next http.Handler) http.Handler {
+	gzipped := gzhttp.GzipHandler(next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "zstd") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		gzipped.ServeHTTP(w, r)
+	})
 }
