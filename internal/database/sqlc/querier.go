@@ -11,8 +11,10 @@ import (
 )
 
 type Querier interface {
-	// Claims an invocation for scanning. Returns 1 if the claim was taken, either because the invocation was never claimed
-	// or because the previous claim was running and stale. Returns 0 if
+	// Claims an invocation for scanning. Returns 1 if the claim was taken,
+	// either because the invocation was never claimed or because the
+	// previous claim was running and older than stale_after_seconds
+	// (database clock). Returns 0 if
 	// somebody else holds a fresh claim or the scan is done.
 	ClaimTestHealthScan(ctx context.Context, arg ClaimTestHealthScanParams) (int64, error)
 	// Marks a claimed scan as done. Updates nothing if the claim has been
@@ -99,8 +101,9 @@ type Querier interface {
 	// Lists invocations whose tests should be rolled up by the test health
 	// analyzer, newest first: finished (or past the grace period after
 	// finishing), started within the backfill window, and either never
-	// claimed or claimed by an analyzer that has not finished since
-	// stale_cutoff.
+	// claimed or claimed by an analyzer that has not finished within
+	// stale_after_seconds (measured with the database clock, like
+	// claimed_at).
 	//
 	// This takes no row locks: ingestion of late events must never wait for
 	// a scan. Claiming is done by ClaimTestHealthScan.

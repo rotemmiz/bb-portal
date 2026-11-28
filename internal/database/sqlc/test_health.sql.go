@@ -28,20 +28,22 @@ ON CONFLICT (bazel_invocation_test_health_scan) DO UPDATE SET
     claimed_at = now(),
     claimed_by = EXCLUDED.claimed_by
 WHERE test_health_scans.state = 'running'
-    AND test_health_scans.claimed_at < $3::timestamptz
+    AND test_health_scans.claimed_at < now() - $3::bigint * interval '1 second'
 `
 
 type ClaimTestHealthScanParams struct {
 	BazelInvocationID int64
 	ClaimedBy         string
-	StaleCutoff       pgtype.Timestamptz
+	StaleAfterSeconds int64
 }
 
-// Claims an invocation for scanning. Returns 1 if the claim was taken, either because the invocation was never claimed
-// or because the previous claim was running and stale. Returns 0 if
+// Claims an invocation for scanning. Returns 1 if the claim was taken,
+// either because the invocation was never claimed or because the
+// previous claim was running and older than stale_after_seconds
+// (database clock). Returns 0 if
 // somebody else holds a fresh claim or the scan is done.
 func (q *Queries) ClaimTestHealthScan(ctx context.Context, arg ClaimTestHealthScanParams) (int64, error) {
-	result, err := q.db.Exec(ctx, claimTestHealthScan, arg.BazelInvocationID, arg.ClaimedBy, arg.StaleCutoff)
+	result, err := q.db.Exec(ctx, claimTestHealthScan, arg.BazelInvocationID, arg.ClaimedBy, arg.StaleAfterSeconds)
 	if err != nil {
 		return 0, err
 	}
@@ -258,7 +260,8 @@ const listInvocationsReadyToScan = `-- name: ListInvocationsReadyToScan :many
 SELECT
     bi.id,
     bi.invocation_id,
-    bi.started_at
+    bi.started_at,
+    bi.ended_at
 FROM bazel_invocations bi
 LEFT JOIN test_health_scans s
     ON s.bazel_invocation_test_health_scan = bi.id
@@ -269,30 +272,32 @@ WHERE bi.started_at >= $1::timestamptz
     )
     AND (
         s.id IS NULL
-        OR (s.state = 'running' AND s.claimed_at < $3::timestamptz)
+        OR (s.state = 'running' AND s.claimed_at < now() - $3::bigint * interval '1 second')
     )
 ORDER BY bi.started_at DESC
 LIMIT $4::int
 `
 
 type ListInvocationsReadyToScanParams struct {
-	BackfillCutoff pgtype.Timestamptz
-	GraceCutoff    pgtype.Timestamptz
-	StaleCutoff    pgtype.Timestamptz
-	Lim            int32
+	BackfillCutoff    pgtype.Timestamptz
+	GraceCutoff       pgtype.Timestamptz
+	StaleAfterSeconds int64
+	Lim               int32
 }
 
 type ListInvocationsReadyToScanRow struct {
 	ID           int64
 	InvocationID pgtype.UUID
 	StartedAt    pgtype.Timestamptz
+	EndedAt      pgtype.Timestamptz
 }
 
 // Lists invocations whose tests should be rolled up by the test health
 // analyzer, newest first: finished (or past the grace period after
 // finishing), started within the backfill window, and either never
-// claimed or claimed by an analyzer that has not finished since
-// stale_cutoff.
+// claimed or claimed by an analyzer that has not finished within
+// stale_after_seconds (measured with the database clock, like
+// claimed_at).
 //
 // This takes no row locks: ingestion of late events must never wait for
 // a scan. Claiming is done by ClaimTestHealthScan.
@@ -300,7 +305,7 @@ func (q *Queries) ListInvocationsReadyToScan(ctx context.Context, arg ListInvoca
 	rows, err := q.db.Query(ctx, listInvocationsReadyToScan,
 		arg.BackfillCutoff,
 		arg.GraceCutoff,
-		arg.StaleCutoff,
+		arg.StaleAfterSeconds,
 		arg.Lim,
 	)
 	if err != nil {
@@ -310,7 +315,12 @@ func (q *Queries) ListInvocationsReadyToScan(ctx context.Context, arg ListInvoca
 	var items []ListInvocationsReadyToScanRow
 	for rows.Next() {
 		var i ListInvocationsReadyToScanRow
-		if err := rows.Scan(&i.ID, &i.InvocationID, &i.StartedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.InvocationID,
+			&i.StartedAt,
+			&i.EndedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

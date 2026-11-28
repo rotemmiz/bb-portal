@@ -2,15 +2,17 @@
 -- Lists invocations whose tests should be rolled up by the test health
 -- analyzer, newest first: finished (or past the grace period after
 -- finishing), started within the backfill window, and either never
--- claimed or claimed by an analyzer that has not finished since
--- stale_cutoff.
+-- claimed or claimed by an analyzer that has not finished within
+-- stale_after_seconds (measured with the database clock, like
+-- claimed_at).
 --
 -- This takes no row locks: ingestion of late events must never wait for
 -- a scan. Claiming is done by ClaimTestHealthScan.
 SELECT
     bi.id,
     bi.invocation_id,
-    bi.started_at
+    bi.started_at,
+    bi.ended_at
 FROM bazel_invocations bi
 LEFT JOIN test_health_scans s
     ON s.bazel_invocation_test_health_scan = bi.id
@@ -21,14 +23,16 @@ WHERE bi.started_at >= sqlc.arg(backfill_cutoff)::timestamptz
     )
     AND (
         s.id IS NULL
-        OR (s.state = 'running' AND s.claimed_at < sqlc.arg(stale_cutoff)::timestamptz)
+        OR (s.state = 'running' AND s.claimed_at < now() - sqlc.arg(stale_after_seconds)::bigint * interval '1 second')
     )
 ORDER BY bi.started_at DESC
 LIMIT sqlc.arg(lim)::int;
 
 -- name: ClaimTestHealthScan :execrows
--- Claims an invocation for scanning. Returns 1 if the claim was taken, either because the invocation was never claimed
--- or because the previous claim was running and stale. Returns 0 if
+-- Claims an invocation for scanning. Returns 1 if the claim was taken,
+-- either because the invocation was never claimed or because the
+-- previous claim was running and older than stale_after_seconds
+-- (database clock). Returns 0 if
 -- somebody else holds a fresh claim or the scan is done.
 INSERT INTO test_health_scans (
     bazel_invocation_test_health_scan,
@@ -46,7 +50,7 @@ ON CONFLICT (bazel_invocation_test_health_scan) DO UPDATE SET
     claimed_at = now(),
     claimed_by = EXCLUDED.claimed_by
 WHERE test_health_scans.state = 'running'
-    AND test_health_scans.claimed_at < sqlc.arg(stale_cutoff)::timestamptz;
+    AND test_health_scans.claimed_at < now() - sqlc.arg(stale_after_seconds)::bigint * interval '1 second';
 
 -- name: CompleteTestHealthScan :execrows
 -- Marks a claimed scan as done. Updates nothing if the claim has been

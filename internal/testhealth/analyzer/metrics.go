@@ -24,12 +24,12 @@ var (
 		Help:      "Number of test log bytes read by the test health analyzer.",
 	})
 
-	readErrors = prometheus.NewCounter(prometheus.CounterOpts{
+	readErrors = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Namespace: "bb_portal",
 		Subsystem: "test_health",
 		Name:      "log_read_errors_total",
-		Help:      "Number of test logs the test health analyzer could not read.",
-	})
+		Help:      "Number of test logs the test health analyzer could not read and skipped, by reason. transient_expired counts transient errors no longer retried because the invocation is too old.",
+	}, []string{"reason"})
 
 	scanDuration = prometheus.NewHistogram(prometheus.HistogramOpts{
 		Namespace: "bb_portal",

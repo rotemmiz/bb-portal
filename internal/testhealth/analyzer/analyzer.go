@@ -16,16 +16,30 @@
 // still running after staleClaimAge is considered abandoned and may be
 // taken over by any analyzer.
 //
+// staleClaimAge also bounds how long the processing of one invocation may
+// take: a scan still running after it may be taken over by another
+// analyzer. That is safe (only one of them can complete the claim) but
+// wastes work, so logReadTimeout times the number of logs per worker
+// (max_logs_per_invocation / concurrency) should stay well below it.
+//
 // # Failures and backoff
 //
-// When processing an invocation fails (a database error, or a transient
-// storage error while reading logs), its claim is deliberately left in the
-// running state. It is therefore not listed again until the claim becomes
-// stale, which gives a fixed backoff of staleClaimAge (30 minutes) between
-// attempts. Attempts continue until the invocation leaves the backfill
-// window, after which it is never scanned. A log that does not exist, or
-// cannot be read for a non-transient reason, does not fail the invocation:
-// it is counted in read_errors and the remaining logs are scanned.
+// When processing an invocation fails, its claim is deliberately left in
+// the running state. It is therefore not listed again until the claim
+// becomes stale, which gives a fixed backoff of staleClaimAge (30 minutes)
+// between attempts.
+//
+//   - Database errors are retried this way until the invocation leaves the
+//     backfill window, after which it is never scanned.
+//   - Transient storage errors while reading a log (Unavailable, Aborted,
+//     DeadlineExceeded or Canceled) fail the invocation only while it ended
+//     less than transientRetryWindow (2 hours) ago, which allows about four
+//     attempts. After that they are treated as permanent, so that the
+//     rollups, which do not depend on logs, are not withheld by an outage.
+//   - Permanent errors do not fail the invocation: a missing log, a read
+//     that exceeds logReadTimeout, ResourceExhausted (which is also what a
+//     too large message gives) and any other error are counted in
+//     read_errors, and the remaining logs are scanned.
 package analyzer
 
 import (
@@ -38,6 +52,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -64,9 +79,14 @@ import (
 const (
 	// batchSize is the number of invocations listed per batch.
 	batchSize = 4
-	// staleClaimAge is how long a running claim is honoured. It is also
-	// the backoff between attempts at an invocation whose scan failed.
+	// staleClaimAge is how long a running claim is honoured, measured
+	// with the database clock. It is also the backoff between attempts at
+	// an invocation whose scan failed, and bounds the duration of a scan.
 	staleClaimAge = 30 * time.Minute
+	// transientRetryWindow is how long after an invocation ended a
+	// transient log read error fails its scan (to be retried). Later,
+	// such errors are counted as read errors and the scan completes.
+	transientRetryWindow = 2 * time.Hour
 	// retentionInterval is how often expired rollups are deleted.
 	retentionInterval = 24 * time.Hour
 )
@@ -132,12 +152,15 @@ func (a *Analyzer) Start(ctx context.Context, group program.Group) {
 	group.Go(func(ctx context.Context, siblingsGroup, dependenciesGroup program.Group) error {
 		ctx = dbauthservice.NewContextWithDbAuthServiceBypass(ctx)
 		for {
-			listed, _, err := a.runBatch(ctx)
+			b, err := a.runBatch(ctx)
 			if err != nil && ctx.Err() == nil {
 				slog.Warn("Test health analyzer batch failed", "err", err)
 			}
+			// Keep going while there is a backlog and claims succeed.
+			// Invocations that failed keep their claim and so back off
+			// on their own; they need not slow down the others.
 			wait := a.cfg.ScanInterval
-			if err == nil && listed == batchSize {
+			if b.listed == batchSize && b.claimed > 0 {
 				wait = 0
 			}
 			timer, ch := a.clock.NewTimer(wait)
@@ -155,11 +178,16 @@ func (a *Analyzer) Start(ctx context.Context, group program.Group) {
 // newest first, and runs retention if it is due. It returns the number of
 // invocations completed by this analyzer.
 func (a *Analyzer) RunOnce(ctx context.Context) (int, error) {
-	_, scanned, err := a.runBatch(ctx)
-	return scanned, err
+	b, err := a.runBatch(ctx)
+	return b.scanned, err
 }
 
-func (a *Analyzer) runBatch(ctx context.Context) (listed, scanned int, err error) {
+// batchResult counts the invocations of one batch.
+type batchResult struct {
+	listed, claimed, scanned int
+}
+
+func (a *Analyzer) runBatch(ctx context.Context) (b batchResult, err error) {
 	ctx, span := a.tracer.Start(ctx, "TestHealthAnalyzer.RunOnce")
 	defer span.End()
 
@@ -170,15 +198,16 @@ func (a *Analyzer) runBatch(ctx context.Context) (listed, scanned int, err error
 	}
 
 	rows, err := a.db.Sqlc().ListInvocationsReadyToScan(ctx, sqlc.ListInvocationsReadyToScanParams{
-		BackfillCutoff: timestamptz(now.Add(-a.cfg.BackfillWindow)),
-		GraceCutoff:    timestamptz(now.Add(-a.cfg.GracePeriod)),
-		StaleCutoff:    timestamptz(now.Add(-staleClaimAge)),
-		Lim:            batchSize,
+		BackfillCutoff:    timestamptz(now.Add(-a.cfg.BackfillWindow)),
+		GraceCutoff:       timestamptz(now.Add(-a.cfg.GracePeriod)),
+		StaleAfterSeconds: int64(staleClaimAge / time.Second),
+		Lim:               batchSize,
 	})
 	if err != nil {
 		errs = append(errs, fmt.Errorf("list invocations: %w", err))
-		return 0, 0, a.finishSpan(span, errors.Join(errs...))
+		return b, a.finishSpan(span, errors.Join(errs...))
 	}
+	b.listed = len(rows)
 
 	for _, row := range rows {
 		if ctx.Err() != nil {
@@ -188,7 +217,7 @@ func (a *Analyzer) runBatch(ctx context.Context) (listed, scanned int, err error
 		claimed, err := a.db.Sqlc().ClaimTestHealthScan(ctx, sqlc.ClaimTestHealthScanParams{
 			BazelInvocationID: row.ID,
 			ClaimedBy:         a.claimedBy,
-			StaleCutoff:       timestamptz(a.clock.Now().Add(-staleClaimAge)),
+			StaleAfterSeconds: int64(staleClaimAge / time.Second),
 		})
 		if err != nil {
 			errs = append(errs, fmt.Errorf("claim invocation %d: %w", row.ID, err))
@@ -198,6 +227,7 @@ func (a *Analyzer) runBatch(ctx context.Context) (listed, scanned int, err error
 			// Claimed or completed by another analyzer since listing.
 			continue
 		}
+		b.claimed++
 		start := a.clock.Now()
 		result, err := a.scanInvocation(ctx, row)
 		scanDuration.Observe(a.clock.Now().Sub(start).Seconds())
@@ -209,11 +239,11 @@ func (a *Analyzer) runBatch(ctx context.Context) (listed, scanned int, err error
 			// The claim stays running and is retried once stale.
 			errs = append(errs, fmt.Errorf("scan invocation %s: %w", uuid.UUID(row.InvocationID.Bytes), err))
 		default:
-			scanned++
+			b.scanned++
 		}
 	}
-	span.SetAttributes(attribute.Int("listed", len(rows)), attribute.Int("scanned", scanned))
-	return len(rows), scanned, a.finishSpan(span, errors.Join(errs...))
+	span.SetAttributes(attribute.Int("listed", b.listed), attribute.Int("scanned", b.scanned))
+	return b, a.finishSpan(span, errors.Join(errs...))
 }
 
 func (a *Analyzer) finishSpan(span trace.Span, err error) error {
@@ -284,7 +314,13 @@ func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsR
 	var findings map[string][]store.LogFindings
 	var stats scanStats
 	if a.reader != nil && (a.logSources == nil || a.logSources[source]) {
-		findings, stats, err = a.scanLogs(ctx, attempts, rollups)
+		// Retry transient read errors only for recent invocations.
+		ended := row.StartedAt.Time
+		if row.EndedAt.Valid {
+			ended = row.EndedAt.Time
+		}
+		retryTransient := a.clock.Now().Sub(ended) < transientRetryWindow
+		findings, stats, err = a.scanLogs(ctx, attempts, rollups, retryTransient)
 		if err != nil {
 			return resultFailed, a.finishSpan(span, err)
 		}
@@ -369,8 +405,10 @@ func (j *logJob) digest() string {
 
 // scanLogs reads the test logs of the uncached attempts, each distinct
 // digest once, and adds the results to rollups. It returns the findings by
-// label, with one entry per (label, digest).
-func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationTestAttemptsRow, rollups map[string]*store.LabelRollup) (map[string][]store.LogFindings, scanStats, error) {
+// label, with one entry per (label, digest). A transient read error fails
+// the scan if retryTransient is set, and is counted as a read error
+// otherwise.
+func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationTestAttemptsRow, rollups map[string]*store.LabelRollup, retryTransient bool) (map[string][]store.LogFindings, scanStats, error) {
 	type key struct {
 		instance string
 		fn       int16
@@ -404,29 +442,41 @@ func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationT
 	}
 
 	var stats scanStats
-	var errCount atomic.Int64
+	var errMu sync.Mutex
+	var firstErr error
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(a.cfg.Concurrency)
 	for _, j := range jobs {
 		g.Go(func() error {
 			err := a.readLog(gctx, j)
-			switch {
-			case err == nil:
-				return nil
-			case isTransient(gctx, err):
-				return fmt.Errorf("read log %s: %w", j.digest(), err)
-			default:
-				errCount.Add(1)
-				readErrors.Inc()
-				slog.Debug("Test health could not read log", "digest", j.digest(), "err", err)
+			if err == nil {
 				return nil
 			}
+			reason, transient := classifyReadError(gctx, err)
+			if transient {
+				if retryTransient || gctx.Err() != nil {
+					return fmt.Errorf("read log %s: %w", j.digest(), err)
+				}
+				reason = reasonTransientExpired
+			}
+			readErrors.WithLabelValues(reason).Inc()
+			errMu.Lock()
+			stats.readErrors++
+			if firstErr == nil {
+				firstErr = fmt.Errorf("read log %s: %w", j.digest(), err)
+			}
+			errMu.Unlock()
+			return nil
 		})
 	}
 	if err := g.Wait(); err != nil {
 		return nil, scanStats{}, err
 	}
-	stats.readErrors = errCount.Load()
+	if stats.readErrors > 0 {
+		// One message per invocation rather than per log.
+		slog.Warn("Test health analyzer could not read some test logs",
+			"read_errors", stats.readErrors, "logs", len(jobs), "first_error", firstErr)
+	}
 
 	findings := map[string][]store.LogFindings{}
 	for _, j := range jobs {
@@ -452,9 +502,23 @@ func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationT
 	return findings, stats, nil
 }
 
-// readLog reads and extracts one log, up to the byte cap.
-func (a *Analyzer) readLog(ctx context.Context, j *logJob) error {
-	rc, err := a.reader.Open(ctx, j.instance, j.fn, j.hash, j.size)
+// errLogReadTimeout is returned when reading one log exceeds
+// Config.LogReadTimeout.
+var errLogReadTimeout = errors.New("log read timed out")
+
+// readLog reads and extracts one log, up to the byte cap and within the
+// per-log read timeout.
+func (a *Analyzer) readLog(ctx context.Context, j *logJob) (err error) {
+	logCtx, cancel := a.clock.NewContextWithTimeout(ctx, a.cfg.LogReadTimeout)
+	defer cancel()
+	defer func() {
+		// Report the per-log deadline as such, not as whatever error
+		// the cancelled stream produced.
+		if err != nil && ctx.Err() == nil && errors.Is(logCtx.Err(), context.DeadlineExceeded) {
+			err = fmt.Errorf("%w after %s: %w", errLogReadTimeout, a.cfg.LogReadTimeout, err)
+		}
+	}()
+	rc, err := a.reader.Open(logCtx, j.instance, j.fn, j.hash, j.size)
 	if err != nil {
 		return err
 	}
@@ -471,20 +535,35 @@ func (a *Analyzer) readLog(ctx context.Context, j *logJob) error {
 	return nil
 }
 
-// isTransient reports whether a log read error should fail the scan of the
-// invocation (to be retried later) rather than be counted as a read error.
-func isTransient(ctx context.Context, err error) bool {
-	if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return true
-	}
-	if errors.Is(err, logreader.ErrNotFound) {
-		return false
+// Values of the reason label of readErrors.
+const (
+	reasonNotFound         = "not_found"
+	reasonTimeout          = "timeout"
+	reasonTransientExpired = "transient_expired"
+	reasonOther            = "other"
+)
+
+// classifyReadError returns the metric reason of a log read error, and
+// whether it is transient: worth failing the scan of the invocation for,
+// to be retried later. ctx is the scan's context; once it is done, every
+// error is transient so that the scan stops.
+func classifyReadError(ctx context.Context, err error) (string, bool) {
+	switch {
+	case ctx.Err() != nil:
+		return reasonOther, true
+	case errors.Is(err, errLogReadTimeout):
+		return reasonTimeout, false
+	case errors.Is(err, logreader.ErrNotFound):
+		return reasonNotFound, false
 	}
 	switch status.Code(err) {
-	case grpccodes.Unavailable, grpccodes.ResourceExhausted, grpccodes.DeadlineExceeded, grpccodes.Aborted, grpccodes.Canceled:
-		return true
+	case grpccodes.Unavailable, grpccodes.DeadlineExceeded, grpccodes.Aborted, grpccodes.Canceled:
+		return reasonOther, true
 	}
-	return false
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return reasonOther, true
+	}
+	return reasonOther, false
 }
 
 type countingReader struct {

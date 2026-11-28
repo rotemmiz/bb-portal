@@ -22,6 +22,7 @@ const (
 	DefaultMaxLogBytes           = 10 << 20
 	DefaultConcurrency           = 8
 	DefaultMaxFingerprintsPerLog = 50
+	DefaultLogReadTimeout        = 2 * time.Minute
 )
 
 // Config configures an Analyzer. Use ConfigFromProto to build one from the
@@ -40,6 +41,9 @@ type Config struct {
 	MaxLogBytes int64
 	// Concurrency bounds the logs read concurrently per invocation.
 	Concurrency int
+	// LogReadTimeout bounds the time spent reading one log. A log that
+	// takes longer is counted as a read error.
+	LogReadTimeout time.Duration
 	// MaxLogsPerInvocation bounds the distinct logs read per invocation.
 	// Zero means unlimited.
 	MaxLogsPerInvocation int
@@ -67,6 +71,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Concurrency <= 0 {
 		c.Concurrency = DefaultConcurrency
+	}
+	if c.LogReadTimeout <= 0 {
+		c.LogReadTimeout = DefaultLogReadTimeout
 	}
 	if c.Extract.FrameworkPrefixes == nil {
 		c.Extract.FrameworkPrefixes = extract.DefaultOptions().FrameworkPrefixes

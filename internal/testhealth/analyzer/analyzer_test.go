@@ -3,6 +3,7 @@ package analyzer_test
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -67,7 +68,7 @@ type fakeByteStream struct {
 	blobs map[string]string
 	reads map[string]int
 	// errFor returns an error to fail a read of the given hash with.
-	errFor func(hash string) error
+	errFor func(ctx context.Context, hash string) error
 }
 
 func newFakeByteStream() *fakeByteStream {
@@ -83,7 +84,7 @@ func (f *fakeByteStream) Read(req *bytestream.ReadRequest, st bytestream.ByteStr
 	errFor := f.errFor
 	f.mu.Unlock()
 	if errFor != nil {
-		if err := errFor(hash); err != nil {
+		if err := errFor(st.Context(), hash); err != nil {
 			return err
 		}
 	}
@@ -150,6 +151,7 @@ type fixture struct {
 	t     *testing.T
 	ctx   context.Context
 	db    database.Client
+	conn  *sql.DB
 	inst  *ent.InstanceName
 	bs    *fakeByteStream
 	now   time.Time
@@ -170,6 +172,7 @@ func newFixture(t *testing.T) *fixture {
 		t:       t,
 		ctx:     ctx,
 		db:      db,
+		conn:    conn,
 		inst:    inst,
 		bs:      newFakeByteStream(),
 		now:     now,
@@ -315,6 +318,12 @@ func (f *fixture) daily() map[string]sqlc.ListTestHealthDailyRow {
 		out[k] = r
 	}
 	return out
+}
+
+// backdateClaims makes all claims older by d, using the database clock.
+func (f *fixture) backdateClaims(d time.Duration) {
+	_, err := f.conn.ExecContext(f.ctx, "UPDATE test_health_scans SET claimed_at = claimed_at - $1::bigint * interval '1 second'", int64(d/time.Second))
+	require.NoError(f.t, err)
 }
 
 // scan returns the scan record of an invocation, or nil.
@@ -474,7 +483,7 @@ func TestTransientReadErrorRetriesLater(t *testing.T) {
 	f := newFixture(t)
 	bi := f.invocation(finished(time.Hour))
 	f.test(bi, "//pkg:a_test", "PASSED", passed(javaLog))
-	f.bs.errFor = func(string) error { return status.Error(codes.Unavailable, "storage is down") }
+	f.bs.errFor = func(context.Context, string) error { return status.Error(codes.Unavailable, "storage is down") }
 
 	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
 	require.Error(t, err)
@@ -492,13 +501,90 @@ func TestTransientReadErrorRetriesLater(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 0, n)
 
-	// ...until it is stale.
-	f.clock.advance(31 * time.Minute)
+	// ...until it is stale by the database clock.
+	f.backdateClaims(31 * time.Minute)
 	n, err = a.RunOnce(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
 	require.Equal(t, "done", f.scan(bi).State.String())
 	require.EqualValues(t, 1, f.daily()["ci //pkg:a_test"].LogsScanned)
+}
+
+func TestTransientReadErrorOnOldInvocationCompletes(t *testing.T) {
+	f := newFixture(t)
+	// Ended more than two hours ago: transient errors are no longer
+	// retried.
+	bi := f.invocation(finished(3 * time.Hour))
+	f.test(bi, "//pkg:a_test", "FAILED", attempt{status: "FAILED", exitCode: 1, ms: 1000, log: javaLog + "a\n"})
+	f.test(bi, "//pkg:b_test", "PASSED", passed(javaLog+"b\n"))
+	unavailable := hashOf(javaLog + "a\n")
+	f.bs.errFor = func(_ context.Context, hash string) error {
+		if hash == unavailable {
+			return status.Error(codes.Unavailable, "storage is down")
+		}
+		return nil
+	}
+
+	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	s := f.scan(bi)
+	require.Equal(t, "done", s.State.String())
+	require.EqualValues(t, 1, s.ReadErrors)
+	require.EqualValues(t, 1, s.LogsScanned)
+	d := f.daily()
+	require.EqualValues(t, 1, d["ci //pkg:a_test"].Failed)
+	require.EqualValues(t, 0, d["ci //pkg:a_test"].LogsScanned)
+	require.EqualValues(t, 1, d["ci //pkg:b_test"].LogsScanned)
+}
+
+func TestResourceExhaustedIsPermanent(t *testing.T) {
+	f := newFixture(t)
+	bi := f.invocation(finished(time.Hour))
+	f.test(bi, "//pkg:a_test", "PASSED", passed(javaLog))
+	f.bs.errFor = func(context.Context, string) error {
+		return status.Error(codes.ResourceExhausted, "message larger than max")
+	}
+
+	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	s := f.scan(bi)
+	require.Equal(t, "done", s.State.String())
+	require.EqualValues(t, 1, s.ReadErrors)
+	require.EqualValues(t, 1, f.daily()["ci //pkg:a_test"].UncachedRuns)
+}
+
+func TestLogReadTimeout(t *testing.T) {
+	f := newFixture(t)
+	bi := f.invocation(finished(time.Hour))
+	f.test(bi, "//pkg:a_test", "PASSED", passed(javaLog+"stalls\n"))
+	f.test(bi, "//pkg:b_test", "PASSED", passed(javaLog+"b\n"))
+	stalls := hashOf(javaLog + "stalls\n")
+	f.bs.errFor = func(ctx context.Context, hash string) error {
+		if hash == stalls {
+			// Accept the stream, then never send anything.
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return nil
+	}
+	cfg := f.config()
+	cfg.LogReadTimeout = 300 * time.Millisecond
+	cfg.Concurrency = 1 // The other log is read after the stalled one.
+
+	start := time.Now()
+	n, err := f.analyzer(cfg, true).RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	require.Less(t, time.Since(start), 10*time.Second)
+	s := f.scan(bi)
+	require.Equal(t, "done", s.State.String())
+	require.EqualValues(t, 1, s.ReadErrors)
+	require.EqualValues(t, 1, s.LogsScanned)
+	d := f.daily()
+	require.EqualValues(t, 0, d["ci //pkg:a_test"].LogsScanned)
+	require.EqualValues(t, 1, d["ci //pkg:b_test"].LogsScanned)
 }
 
 // stealingReader takes over the claim of the invocation being scanned, as

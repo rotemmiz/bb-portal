@@ -229,21 +229,23 @@ func TestScanClaims(t *testing.T) {
 		SetExitCodeName("SUCCESS").
 		SaveX(ctx)
 
-	list := func(stale time.Time) []sqlc.ListInvocationsReadyToScanRow {
+	// staleAfter is the claim age (database clock) after which a running
+	// claim may be taken over.
+	list := func(staleAfter time.Duration) []sqlc.ListInvocationsReadyToScanRow {
 		rows, err := q.ListInvocationsReadyToScan(ctx, sqlc.ListInvocationsReadyToScanParams{
-			GraceCutoff:    ts(now.Add(-2 * time.Minute)),
-			BackfillCutoff: ts(now.Add(-24 * time.Hour)),
-			StaleCutoff:    ts(stale),
-			Lim:            10,
+			GraceCutoff:       ts(now.Add(-2 * time.Minute)),
+			BackfillCutoff:    ts(now.Add(-24 * time.Hour)),
+			StaleAfterSeconds: int64(staleAfter.Seconds()),
+			Lim:               10,
 		})
 		require.NoError(t, err)
 		return rows
 	}
-	claim := func(by string, stale time.Time) bool {
+	claim := func(by string, staleAfter time.Duration) bool {
 		n, err := q.ClaimTestHealthScan(ctx, sqlc.ClaimTestHealthScanParams{
 			BazelInvocationID: inv.ID,
 			ClaimedBy:         by,
-			StaleCutoff:       ts(stale),
+			StaleAfterSeconds: int64(staleAfter.Seconds()),
 		})
 		require.NoError(t, err)
 		return n == 1
@@ -259,21 +261,23 @@ func TestScanClaims(t *testing.T) {
 		require.NoError(t, err)
 		return n
 	}
-	hourAgo := now.Add(-time.Hour)
+	// A claim younger than an hour is fresh.
+	freshAge := time.Hour
 
-	rows := list(hourAgo)
+	rows := list(freshAge)
 	require.Len(t, rows, 1)
 	require.Equal(t, inv.ID, rows[0].ID)
 
 	// The second claim loses against a fresh one.
-	require.True(t, claim("a", hourAgo))
-	require.False(t, claim("b", hourAgo))
-	require.Empty(t, list(hourAgo))
+	require.True(t, claim("a", freshAge))
+	require.False(t, claim("b", freshAge))
+	require.Empty(t, list(freshAge))
 
 	// A stale running claim can be taken over, and is listed again.
-	later := now.Add(time.Hour)
-	require.Len(t, list(later), 1)
-	require.True(t, claim("b", later))
+	// A negative age makes every running claim stale.
+	staleAge := -time.Hour
+	require.Len(t, list(staleAge), 1)
+	require.True(t, claim("b", staleAge))
 
 	// The previous owner can no longer complete it.
 	require.EqualValues(t, 0, complete("a"))
@@ -287,8 +291,8 @@ func TestScanClaims(t *testing.T) {
 	require.Equal(t, "b", scan.ClaimedBy)
 
 	// Done scans are neither listed, claimed nor completed again.
-	require.Empty(t, list(later))
-	require.False(t, claim("c", later))
+	require.Empty(t, list(staleAge))
+	require.False(t, claim("c", staleAge))
 	require.EqualValues(t, 0, complete("b"))
 
 	// Scans go away with their invocation.
