@@ -1,0 +1,7 @@
+==4242==ERROR: AddressSanitizer: heap-use-after-free on address 0x602000000010
+READ of size 4 at 0x602000000010 thread T0
+    #0 0x4f1a2b in foo(int*) /work/src/foo.cc:12:5
+    #1 0x4f1c3d in main /work/src/main.cc:30:3
+
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  bad thing happened

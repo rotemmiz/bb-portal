@@ -1,0 +1,5 @@
+TypeError: Cannot read properties of undefined
+    at node:internal/process/task_queues:95:5
+    at handler (/work/app/index.js:10:15)
+    at Object.<anonymous> (/work/app/index.js:20:1)
+done

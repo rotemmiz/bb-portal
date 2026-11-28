@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "extract",
+    srcs = [
+        "extract.go",
+        "normalize.go",
+        "patterns.go",
+    ],
+    importpath = "github.com/buildbarn/bb-portal/internal/testhealth/extract",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "extract_test",
+    srcs = [
+        "extract_test.go",
+        "normalize_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":extract"],
+)

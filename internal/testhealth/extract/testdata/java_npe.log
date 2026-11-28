@@ -1,0 +1,9 @@
+INFO starting
+Exception in thread "main" java.lang.NullPointerException: x is null
+	at java.util.Objects.requireNonNull(Objects.java:208)
+	at com.example.Foo.bar(Foo.java:12)
+	at com.example.Main.main(Main.java:5)
+Caused by: java.lang.IllegalArgumentException: root cause 42
+	at com.example.Dao.load(Dao.java:77)
+	... 2 more
+INFO done
