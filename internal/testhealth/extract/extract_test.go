@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func run(t *testing.T, in string, opts Options) Result {
@@ -271,6 +272,37 @@ func TestSameFingerprintAcrossOccurrences(t *testing.T) {
 	in := "ERROR [t-1] x - Failed to get host 'a-1'\nERROR [t-2] x - Failed to get host 'b-2'\n"
 	res := run(t, in, DefaultOptions())
 	if len(res.Findings) != 1 || res.Findings[0].Count != 2 {
+		t.Fatalf("unexpected %+v", res.Findings)
+	}
+}
+
+func TestOutputIsValidTextForStorage(t *testing.T) {
+	// Invalid byte early in an excerpt longer than 4 KiB keeps the excerpt.
+	var sb strings.Builder
+	sb.WriteString("java.lang.RuntimeException: bad\xff\x00msg\n")
+	for i := 0; i < 100; i++ {
+		sb.WriteString("\tat com.example.Deep.f(Deep.java:" + strings.Repeat("é", 40) + ")\n")
+	}
+	f := run(t, sb.String(), DefaultOptions()).Findings
+	if len(f) != 1 {
+		t.Fatalf("got %+v", f)
+	}
+	x := f[0]
+	if !utf8.ValidString(x.Excerpt) || !utf8.ValidString(x.Message) ||
+		strings.ContainsRune(x.Excerpt, 0) || strings.ContainsRune(x.Message, 0) {
+		t.Errorf("unsafe output: %q / %q", x.Excerpt, x.Message)
+	}
+	if len(x.Excerpt) < 4000 || len(x.Excerpt) > 4096 {
+		t.Errorf("excerpt len %d", len(x.Excerpt))
+	}
+	if !strings.Contains(x.Message, "msg") {
+		t.Errorf("message %q", x.Message)
+	}
+}
+
+func TestBareErrorMessageKeptIntact(t *testing.T) {
+	res := run(t, "ERROR: cannot open db - timeout\nERROR: cannot write cache - timeout\n", DefaultOptions())
+	if len(res.Findings) != 2 || res.Findings[0].Message != "cannot open db - timeout" {
 		t.Fatalf("unexpected %+v", res.Findings)
 	}
 }

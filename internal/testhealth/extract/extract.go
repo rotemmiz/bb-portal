@@ -448,7 +448,7 @@ func messageAfterLogger(rest string) string {
 	if len(head) > 300 {
 		head = head[:300]
 	}
-	if i := strings.Index(head, " - "); i >= 0 {
+	if i := strings.Index(head, " - "); i >= 0 && loggerPrefix.MatchString(head[:i]) {
 		return rest[i+3:]
 	}
 	return rest
@@ -473,6 +473,7 @@ func (e *extractor) extraPatterns(line string) bool {
 // ---- Recording ----
 
 func (e *extractor) record(kind Kind, typ, rawMsg, top string, bad bool, excerpt []string, start, end int) {
+	typ, rawMsg, top = sanitize(typ), sanitize(rawMsg), sanitize(top)
 	msg := Normalize(rawMsg)
 	text := msg
 	if typ != "" {
@@ -533,15 +534,28 @@ func (e *extractor) retryLine() {
 	e.lastRetry, e.retryUsed = e.line, false
 }
 
+// sanitize makes s safe for text columns: no NUL bytes, valid UTF-8.
+func sanitize(s string) string {
+	if strings.IndexByte(s, 0) >= 0 {
+		s = strings.ReplaceAll(s, "\x00", "")
+	}
+	return strings.ToValidUTF8(s, "\uFFFD")
+}
+
 func capExcerpt(lines []string) string {
 	if len(lines) > maxExcerptLines {
 		lines = lines[:maxExcerptLines]
 	}
-	s := strings.Join(lines, "\n")
+	s := sanitize(strings.Join(lines, "\n"))
 	if len(s) > maxExcerptBytes {
 		s = s[:maxExcerptBytes]
-		for len(s) > 0 && !utf8.ValidString(s) {
-			s = s[:len(s)-1]
+		// The cut can only leave a partial trailing rune.
+		for i := 0; i < utf8.UTFMax && len(s) > 0; i++ {
+			if r, n := utf8.DecodeLastRuneInString(s); r == utf8.RuneError && n <= 1 {
+				s = s[:len(s)-1]
+			} else {
+				break
+			}
 		}
 	}
 	return s

@@ -93,5 +93,7 @@ var (
 	pyLog2  = regexp.MustCompile(`^\d{4}-\d\d-\d\d[ T][\d:,.]+ - \S+ - (?:ERROR|CRITICAL) - (.*)$`)
 	glog    = regexp.MustCompile(`^[EF]\d{4} \d\d:\d\d:\d\d\.\d+\s+\d+\s+\S+:\d+\]\s*(.*)$`)
 
+	loggerPrefix = regexp.MustCompile(`^(?:\[[^\]]*\]\s*)*[\w.$]+(?:\s+\[[^\]]*\])?$`)
+
 	retryWord = regexp.MustCompile(`(?i)\b(?:retry|retrying|retried|retries|backoff|back-off)\b|\battempt\s+\d+\s+of\s+\d+\b`)
 )
