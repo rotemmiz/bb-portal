@@ -2,20 +2,41 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "store",
-    srcs = ["doc.go"],
+    srcs = [
+        "doc.go",
+        "histogram.go",
+        "rollup.go",
+        "store.go",
+    ],
     importpath = "github.com/buildbarn/bb-portal/internal/testhealth/store",
     visibility = ["//:__subpackages__"],
+    deps = [
+        "//ent/gen/ent/instancename",
+        "//internal/database",
+        "//internal/database/sqlc",
+        "//internal/testhealth/extract",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgtype",
+    ],
 )
 
 go_test(
     name = "store_test",
-    srcs = ["store_test.go"],
+    srcs = [
+        "histogram_test.go",
+        "rollup_test.go",
+        "store_test.go",
+        "write_test.go",
+    ],
     deps = [
+        ":store",
         "//ent/gen/ent/runtime",
         "//internal/database/dbauthservice",
         "//internal/database/embedded",
         "//internal/database/sqlc",
+        "//internal/testhealth/extract",
         "//test/testutils",
+        "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgtype",
         "@com_github_stretchr_testify//require",
     ],
