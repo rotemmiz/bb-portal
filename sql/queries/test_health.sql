@@ -370,22 +370,30 @@ GROUP BY tfd.fingerprint_id;
 
 -- name: ListTestHealthSources :many
 -- Lists the sources with daily rollups of the given instance names in a
--- day range (inclusive).
-SELECT DISTINCT d.source::text AS source
+-- day range (inclusive), with their uncached runs, most runs first.
+SELECT
+    d.source::text AS source,
+    sum(d.uncached_runs)::bigint AS runs
 FROM test_health_dailies d
 JOIN instance_names inst
     ON inst.id = d.instance_name_test_health_dailies
 WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
     AND d.day >= sqlc.arg(from_day)::date
     AND d.day <= sqlc.arg(to_day)::date
-ORDER BY 1;
+GROUP BY d.source
+ORDER BY runs DESC, d.source COLLATE "C";
 
 -- name: ListTestHealthLabelStats :many
 -- Sums the daily rollups of one source per label over a day range
 -- (inclusive), merging instance names. Days from recent_from on are
--- recent, the others earlier. A label-day is flaky when it has a flaky
--- run, or both a passed and a failed run. The histograms of the recent
--- and the earlier days are summed element-wise.
+-- recent, the others earlier. A label-day is flaky when, on one instance
+-- name, it has a flaky run or both a passed and a failed run: a pass on
+-- one instance name and a failure on another is not flaky. The histograms
+-- of the recent and the earlier days are summed element-wise.
+--
+-- path_prefix selects labels at a package boundary: a label matches when
+-- path_prefix is empty, equals the label, or is followed in the label by
+-- '/' or ':'. label, when set, selects that label only.
 WITH d AS (
     SELECT
         d.label,
@@ -398,7 +406,8 @@ WITH d AS (
         d.crashes,
         d.duration_sum_ms,
         d.duration_histogram,
-        d.day >= sqlc.arg(recent_from)::date AS recent
+        d.day >= sqlc.arg(recent_from)::date AS recent,
+        (d.flaky > 0 OR (d.passed > 0 AND d.failed > 0)) AS row_flaky
     FROM test_health_dailies d
     JOIN instance_names inst
         ON inst.id = d.instance_name_test_health_dailies
@@ -406,7 +415,11 @@ WITH d AS (
         AND d.day >= sqlc.arg(from_day)::date
         AND d.day <= sqlc.arg(to_day)::date
         AND d.source = sqlc.arg(source)::text
-        AND starts_with(d.label, sqlc.arg(path_prefix)::text)
+        AND (sqlc.arg(path_prefix)::text = ''
+            OR d.label = sqlc.arg(path_prefix)::text
+            OR starts_with(d.label, sqlc.arg(path_prefix)::text || '/')
+            OR starts_with(d.label, sqlc.arg(path_prefix)::text || ':'))
+        AND (sqlc.narg(label)::text IS NULL OR d.label = sqlc.narg(label)::text)
 ), per_day AS (
     SELECT
         label,
@@ -418,7 +431,8 @@ WITH d AS (
         sum(timeouts) AS timeouts,
         sum(crashes) AS crashes,
         sum(duration_sum_ms) AS duration_sum_ms,
-        bool_or(recent) AS recent
+        bool_or(recent) AS recent,
+        bool_or(row_flaky) AS flaky_day
     FROM d
     GROUP BY label, day
 ), stats AS (
@@ -428,7 +442,7 @@ WITH d AS (
         sum(duration_sum_ms) AS total_ms,
         sum(failed) AS failed,
         sum(flaky) AS flaky_runs,
-        count(*) FILTER (WHERE flaky > 0 OR (passed > 0 AND failed > 0)) AS flaky_days,
+        count(*) FILTER (WHERE flaky_day) AS flaky_days,
         sum(crashes) AS crashes,
         sum(timeouts) AS timeouts,
         COALESCE(sum(runs) FILTER (WHERE recent), 0) AS recent_runs,
@@ -497,7 +511,8 @@ ORDER BY d.label COLLATE "C", d.day;
 -- distinct labels within a day range (inclusive), most labels first.
 -- Fingerprints are identified by hash, merging instance names. Whether a
 -- fingerprint is shared is decided over all labels; path_prefix only
--- hides fingerprints none of whose labels start with it. total is the
+-- hides fingerprints none of whose labels match it (at a package
+-- boundary, as in ListTestHealthLabelStats). total is the
 -- number of matching fingerprints before the limit.
 WITH pairs AS (
     SELECT
@@ -529,7 +544,10 @@ WITH pairs AS (
         (array_agg(example_invocation_id ORDER BY last_day DESC)
             FILTER (WHERE example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
         to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels,
-        bool_or(starts_with(label, sqlc.arg(path_prefix)::text)) AS matches_prefix
+        bool_or((sqlc.arg(path_prefix)::text = ''
+            OR label = sqlc.arg(path_prefix)::text
+            OR starts_with(label, sqlc.arg(path_prefix)::text || '/')
+            OR starts_with(label, sqlc.arg(path_prefix)::text || ':'))) AS matches_prefix
     FROM pairs
     GROUP BY hash
     HAVING count(*) >= sqlc.arg(min_targets)::bigint
@@ -574,7 +592,8 @@ ORDER BY fps.targets DESC, fps.runs_with DESC, fps.hash
 LIMIT sqlc.arg(lim)::int;
 
 -- name: ListTestHealthSpecificFingerprints :many
--- Lists, per label starting with path_prefix, the fingerprints of one
+-- Lists, per label matching path_prefix (at a package boundary, as in
+-- ListTestHealthLabelStats), the fingerprints of one
 -- source within a day range (inclusive) that are seen in fewer than
 -- min_targets distinct labels in all. Bad fingerprints come first, then
 -- the ones in most runs. Fingerprints are identified by hash, merging
@@ -651,13 +670,16 @@ JOIN meta
     ON meta.hash = p.hash
 JOIN test_health_fingerprints rep
     ON rep.id = meta.representative_id
-WHERE starts_with(p.label, sqlc.arg(path_prefix)::text)
+WHERE (sqlc.arg(path_prefix)::text = ''
+            OR p.label = sqlc.arg(path_prefix)::text
+            OR starts_with(p.label, sqlc.arg(path_prefix)::text || '/')
+            OR starts_with(p.label, sqlc.arg(path_prefix)::text || ':'))
 ORDER BY meta.bad DESC, p.runs_with DESC, p.occurrences DESC, p.label COLLATE "C", p.hash
 LIMIT sqlc.arg(lim)::int;
 
 -- name: CountTestHealthLabelsWithBadFingerprints :one
--- Counts the labels of one source starting with path_prefix that had a
--- bad fingerprint within a day range (inclusive).
+-- Counts the labels of one source matching path_prefix (at a package
+-- boundary, as in ListTestHealthLabelStats) that had a bad fingerprint within a day range (inclusive).
 SELECT count(DISTINCT tfd.label)::bigint AS labels
 FROM test_health_target_fingerprint_dailies tfd
 JOIN test_health_fingerprints fp
@@ -669,7 +691,10 @@ WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
     AND tfd.day <= sqlc.arg(to_day)::date
     AND tfd.source = sqlc.arg(source)::text
     AND fp.bad
-    AND starts_with(tfd.label, sqlc.arg(path_prefix)::text);
+    AND (sqlc.arg(path_prefix)::text = ''
+            OR tfd.label = sqlc.arg(path_prefix)::text
+            OR starts_with(tfd.label, sqlc.arg(path_prefix)::text || '/')
+            OR starts_with(tfd.label, sqlc.arg(path_prefix)::text || ':'));
 
 -- name: ListTestHealthLabelFingerprints :many
 -- Lists the fingerprints of one label of one source within a day range

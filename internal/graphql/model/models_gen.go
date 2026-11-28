@@ -157,7 +157,9 @@ type TestHealth struct {
 	Slowest []*SlowTest `json:"slowest"`
 	// Labels whose median over the last 3 days is at least 1.5 times, and more
 	// than 5 s above, the median of the earlier days of the window, with at
-	// least 5 runs on each side.
+	// least 5 runs on each side. Ordered by the increase of the median in
+	// milliseconds (recent minus earlier), largest first, so that the slowdowns
+	// costing the most time per run come first.
 	SlowedDown []*SlowTest `json:"slowedDown"`
 	// Labels with flaky days: days with a flaky run, or with both a passed and
 	// a failed run.

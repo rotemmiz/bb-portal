@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/buildbarn/bb-portal/internal/database"
@@ -138,7 +139,7 @@ func (s *Service) Health(ctx context.Context, args HealthArgs) (*model.TestHealt
 	limit = min(limit, MaxLimit)
 	prefix := ""
 	if args.PathPrefix != nil {
-		prefix = *args.PathPrefix
+		prefix = NormalizePathPrefix(*args.PathPrefix)
 	}
 
 	result := &model.TestHealth{
@@ -166,7 +167,7 @@ func (s *Service) Health(ctx context.Context, args HealthArgs) (*model.TestHealt
 	result.Source = &source
 	q := s.db.Sqlc()
 
-	stats, err := s.labelStats(ctx, names, w, source, prefix)
+	stats, err := s.labelStats(ctx, names, w, source, prefix, pgtype.Text{})
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +247,9 @@ func (s *Service) Health(ctx context.Context, args HealthArgs) (*model.TestHealt
 			return nil, err
 		}
 		result.SharedProblems = append(result.SharedProblems, fp)
-		totals.SharedProblems = int(row.Total)
+	}
+	if len(shared) > 0 {
+		totals.SharedProblems = int(shared[0].Total)
 	}
 
 	specific, err := q.ListTestHealthSpecificFingerprints(ctx, sqlc.ListTestHealthSpecificFingerprintsParams{
@@ -303,16 +306,13 @@ func (s *Service) Target(ctx context.Context, args TargetArgs) (*model.TargetHea
 	if err != nil || source == "" {
 		return nil, err
 	}
-	// The label is used as a prefix and the exact match is picked.
-	stats, err := s.labelStats(ctx, names, w, source, args.Label)
+	stats, err := s.labelStats(ctx, names, w, source, "", pgtype.Text{String: args.Label, Valid: true})
 	if err != nil {
 		return nil, err
 	}
 	var st *labelStats
-	for _, candidate := range stats {
-		if candidate.row.Label == args.Label {
-			st = candidate
-		}
+	if len(stats) > 0 {
+		st = stats[0]
 	}
 	rows, err := s.db.Sqlc().ListTestHealthLabelFingerprints(ctx, sqlc.ListTestHealthLabelFingerprintsParams{
 		InstanceNames: names,
@@ -382,13 +382,17 @@ func (s *Service) scope(ctx context.Context, w window, requested *string) (names
 	if err != nil || len(names) == 0 {
 		return nil, "", nil, err
 	}
-	sources, err = s.db.Sqlc().ListTestHealthSources(ctx, sqlc.ListTestHealthSourcesParams{
+	rows, err := s.db.Sqlc().ListTestHealthSources(ctx, sqlc.ListTestHealthSourcesParams{
 		InstanceNames: names,
 		FromDay:       pgDate(w.from),
 		ToDay:         pgDate(w.to),
 	})
 	if err != nil {
 		return nil, "", nil, util.StatusWrap(err, "Failed to list test health sources")
+	}
+	sources = make([]string, 0, len(rows))
+	for _, row := range rows {
+		sources = append(sources, row.Source)
 	}
 	// Byte order, independent of the database collation.
 	sort.Strings(sources)
@@ -397,12 +401,28 @@ func (s *Service) scope(ctx context.Context, w window, requested *string) (names
 		source = *requested
 	case s.cfg.DefaultSource != "":
 		source = s.cfg.DefaultSource
-	case len(sources) > 0:
-		// Flakiness is judged within a source, so sources are never
-		// mixed.
-		source = sources[0]
+	case len(rows) > 0:
+		// The source with the most runs in the window. Flakiness is
+		// judged within a source, so sources are never mixed.
+		source = rows[0].Source
 	}
 	return names, source, sources, nil
+}
+
+// NormalizePathPrefix turns a path filter into the package prefix the
+// queries match at a package boundary: a trailing "/...", "/" or ":" is
+// removed, so "//pkg/...", "//pkg/", "//pkg:" and "//pkg" are the same
+// filter. The queries match a label equal to the prefix, or continuing it
+// with '/' or ':', so "//pkg" selects "//pkg:test" and "//pkg/sub:test"
+// but not "//pkg-other:test".
+func NormalizePathPrefix(prefix string) string {
+	if p := strings.TrimSuffix(prefix, "/..."); p != prefix {
+		return p
+	}
+	if strings.HasSuffix(prefix, "/") || strings.HasSuffix(prefix, ":") {
+		return prefix[:len(prefix)-1]
+	}
+	return prefix
 }
 
 // authorizedInstanceNames returns the names of the instance names the
@@ -432,7 +452,9 @@ func authorizedInstanceNames(ctx context.Context, db database.Client) ([]string,
 	return names, nil
 }
 
-func (s *Service) labelStats(ctx context.Context, names []string, w window, source, prefix string) ([]*labelStats, error) {
+// labelStats returns the stats of the labels matching prefix, or of label
+// only when it is set.
+func (s *Service) labelStats(ctx context.Context, names []string, w window, source, prefix string, label pgtype.Text) ([]*labelStats, error) {
 	rows, err := s.db.Sqlc().ListTestHealthLabelStats(ctx, sqlc.ListTestHealthLabelStatsParams{
 		InstanceNames: names,
 		FromDay:       pgDate(w.from),
@@ -440,6 +462,7 @@ func (s *Service) labelStats(ctx context.Context, names []string, w window, sour
 		RecentFrom:    pgDate(w.recentFrom),
 		Source:        source,
 		PathPrefix:    prefix,
+		Label:         label,
 	})
 	if err != nil {
 		return nil, util.StatusWrap(err, "Failed to list test health label stats")

@@ -290,3 +290,20 @@ func TestInitializeDatabaseDMLOnlyRole(t *testing.T) {
 		require.ErrorContains(t, initialize(t, `"schemaManagement": {"apply": {}},`), "Could not automatically migrate to desired schema")
 	})
 }
+
+func TestTestHealthServiceConfig(t *testing.T) {
+	// Not configured: the API still answers, with the defaults.
+	cfg := testHealthServiceConfig(nil)
+	require.Equal(t, "", cfg.DefaultSource)
+	require.False(t, cfg.LogScanning)
+	require.Zero(t, cfg.SharedMinTargets)
+
+	cfg = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
+		DefaultSource:    "main",
+		LogScanning:      &bb_portal.TestHealthConfiguration_LogScanning{},
+		SharedMinTargets: 7,
+	})
+	require.Equal(t, "main", cfg.DefaultSource)
+	require.True(t, cfg.LogScanning)
+	require.Equal(t, 7, cfg.SharedMinTargets)
+}

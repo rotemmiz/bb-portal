@@ -20,8 +20,8 @@ type Querier interface {
 	// Marks a claimed scan as done. Updates nothing if the claim has been
 	// taken over by another analyzer in the meantime.
 	CompleteTestHealthScan(ctx context.Context, arg CompleteTestHealthScanParams) (int64, error)
-	// Counts the labels of one source starting with path_prefix that had a
-	// bad fingerprint within a day range (inclusive).
+	// Counts the labels of one source matching path_prefix (at a package
+	// boundary, as in ListTestHealthLabelStats) that had a bad fingerprint within a day range (inclusive).
 	CountTestHealthLabelsWithBadFingerprints(ctx context.Context, arg CountTestHealthLabelsWithBadFingerprintsParams) (int64, error)
 	//
 	// A function for creating authenticated
@@ -132,21 +132,28 @@ type Querier interface {
 	ListTestHealthLabelFingerprints(ctx context.Context, arg ListTestHealthLabelFingerprintsParams) ([]ListTestHealthLabelFingerprintsRow, error)
 	// Sums the daily rollups of one source per label over a day range
 	// (inclusive), merging instance names. Days from recent_from on are
-	// recent, the others earlier. A label-day is flaky when it has a flaky
-	// run, or both a passed and a failed run. The histograms of the recent
-	// and the earlier days are summed element-wise.
+	// recent, the others earlier. A label-day is flaky when, on one instance
+	// name, it has a flaky run or both a passed and a failed run: a pass on
+	// one instance name and a failure on another is not flaky. The histograms
+	// of the recent and the earlier days are summed element-wise.
+	//
+	// path_prefix selects labels at a package boundary: a label matches when
+	// path_prefix is empty, equals the label, or is followed in the label by
+	// '/' or ':'. label, when set, selects that label only.
 	ListTestHealthLabelStats(ctx context.Context, arg ListTestHealthLabelStatsParams) ([]ListTestHealthLabelStatsRow, error)
 	// Lists the fingerprints of one source seen in at least min_targets
 	// distinct labels within a day range (inclusive), most labels first.
 	// Fingerprints are identified by hash, merging instance names. Whether a
 	// fingerprint is shared is decided over all labels; path_prefix only
-	// hides fingerprints none of whose labels start with it. total is the
+	// hides fingerprints none of whose labels match it (at a package
+	// boundary, as in ListTestHealthLabelStats). total is the
 	// number of matching fingerprints before the limit.
 	ListTestHealthSharedFingerprints(ctx context.Context, arg ListTestHealthSharedFingerprintsParams) ([]ListTestHealthSharedFingerprintsRow, error)
 	// Lists the sources with daily rollups of the given instance names in a
-	// day range (inclusive).
-	ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]string, error)
-	// Lists, per label starting with path_prefix, the fingerprints of one
+	// day range (inclusive), with their uncached runs, most runs first.
+	ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]ListTestHealthSourcesRow, error)
+	// Lists, per label matching path_prefix (at a package boundary, as in
+	// ListTestHealthLabelStats), the fingerprints of one
 	// source within a day range (inclusive) that are seen in fewer than
 	// min_targets distinct labels in all. Bad fingerprints come first, then
 	// the ones in most runs. Fingerprints are identified by hash, merging

@@ -413,6 +413,10 @@ message TestHealthConfiguration {
   // only the database rollups are written.
   LogScanning log_scanning = 7;
 
+  // Minimum number of distinct targets a fingerprint must appear in to be
+  // reported as shared. Defaults to 20.
+  int32 shared_min_targets = 8;
+
   message SourceRule {
     // The name of the source.
     string name = 1;

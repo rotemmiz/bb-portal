@@ -98,7 +98,10 @@ WHERE inst.name = ANY($1::text[])
     AND tfd.day <= $3::date
     AND tfd.source = $4::text
     AND fp.bad
-    AND starts_with(tfd.label, $5::text)
+    AND ($5::text = ''
+            OR tfd.label = $5::text
+            OR starts_with(tfd.label, $5::text || '/')
+            OR starts_with(tfd.label, $5::text || ':'))
 `
 
 type CountTestHealthLabelsWithBadFingerprintsParams struct {
@@ -109,8 +112,8 @@ type CountTestHealthLabelsWithBadFingerprintsParams struct {
 	PathPrefix    string
 }
 
-// Counts the labels of one source starting with path_prefix that had a
-// bad fingerprint within a day range (inclusive).
+// Counts the labels of one source matching path_prefix (at a package
+// boundary, as in ListTestHealthLabelStats) that had a bad fingerprint within a day range (inclusive).
 func (q *Queries) CountTestHealthLabelsWithBadFingerprints(ctx context.Context, arg CountTestHealthLabelsWithBadFingerprintsParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countTestHealthLabelsWithBadFingerprints,
 		arg.InstanceNames,
@@ -880,7 +883,8 @@ WITH d AS (
         d.crashes,
         d.duration_sum_ms,
         d.duration_histogram,
-        d.day >= $1::date AS recent
+        d.day >= $1::date AS recent,
+        (d.flaky > 0 OR (d.passed > 0 AND d.failed > 0)) AS row_flaky
     FROM test_health_dailies d
     JOIN instance_names inst
         ON inst.id = d.instance_name_test_health_dailies
@@ -888,7 +892,11 @@ WITH d AS (
         AND d.day >= $3::date
         AND d.day <= $4::date
         AND d.source = $5::text
-        AND starts_with(d.label, $6::text)
+        AND ($6::text = ''
+            OR d.label = $6::text
+            OR starts_with(d.label, $6::text || '/')
+            OR starts_with(d.label, $6::text || ':'))
+        AND ($7::text IS NULL OR d.label = $7::text)
 ), per_day AS (
     SELECT
         label,
@@ -900,7 +908,8 @@ WITH d AS (
         sum(timeouts) AS timeouts,
         sum(crashes) AS crashes,
         sum(duration_sum_ms) AS duration_sum_ms,
-        bool_or(recent) AS recent
+        bool_or(recent) AS recent,
+        bool_or(row_flaky) AS flaky_day
     FROM d
     GROUP BY label, day
 ), stats AS (
@@ -910,7 +919,7 @@ WITH d AS (
         sum(duration_sum_ms) AS total_ms,
         sum(failed) AS failed,
         sum(flaky) AS flaky_runs,
-        count(*) FILTER (WHERE flaky > 0 OR (passed > 0 AND failed > 0)) AS flaky_days,
+        count(*) FILTER (WHERE flaky_day) AS flaky_days,
         sum(crashes) AS crashes,
         sum(timeouts) AS timeouts,
         COALESCE(sum(runs) FILTER (WHERE recent), 0) AS recent_runs,
@@ -960,6 +969,7 @@ type ListTestHealthLabelStatsParams struct {
 	ToDay         pgtype.Date
 	Source        string
 	PathPrefix    string
+	Label         pgtype.Text
 }
 
 type ListTestHealthLabelStatsRow struct {
@@ -979,9 +989,14 @@ type ListTestHealthLabelStatsRow struct {
 
 // Sums the daily rollups of one source per label over a day range
 // (inclusive), merging instance names. Days from recent_from on are
-// recent, the others earlier. A label-day is flaky when it has a flaky
-// run, or both a passed and a failed run. The histograms of the recent
-// and the earlier days are summed element-wise.
+// recent, the others earlier. A label-day is flaky when, on one instance
+// name, it has a flaky run or both a passed and a failed run: a pass on
+// one instance name and a failure on another is not flaky. The histograms
+// of the recent and the earlier days are summed element-wise.
+//
+// path_prefix selects labels at a package boundary: a label matches when
+// path_prefix is empty, equals the label, or is followed in the label by
+// '/' or ':'. label, when set, selects that label only.
 func (q *Queries) ListTestHealthLabelStats(ctx context.Context, arg ListTestHealthLabelStatsParams) ([]ListTestHealthLabelStatsRow, error) {
 	rows, err := q.db.Query(ctx, listTestHealthLabelStats,
 		arg.RecentFrom,
@@ -990,6 +1005,7 @@ func (q *Queries) ListTestHealthLabelStats(ctx context.Context, arg ListTestHeal
 		arg.ToDay,
 		arg.Source,
 		arg.PathPrefix,
+		arg.Label,
 	)
 	if err != nil {
 		return nil, err
@@ -1053,7 +1069,10 @@ WITH pairs AS (
         (array_agg(example_invocation_id ORDER BY last_day DESC)
             FILTER (WHERE example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
         to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels,
-        bool_or(starts_with(label, $6::text)) AS matches_prefix
+        bool_or(($6::text = ''
+            OR label = $6::text
+            OR starts_with(label, $6::text || '/')
+            OR starts_with(label, $6::text || ':'))) AS matches_prefix
     FROM pairs
     GROUP BY hash
     HAVING count(*) >= $7::bigint
@@ -1131,7 +1150,8 @@ type ListTestHealthSharedFingerprintsRow struct {
 // distinct labels within a day range (inclusive), most labels first.
 // Fingerprints are identified by hash, merging instance names. Whether a
 // fingerprint is shared is decided over all labels; path_prefix only
-// hides fingerprints none of whose labels start with it. total is the
+// hides fingerprints none of whose labels match it (at a package
+// boundary, as in ListTestHealthLabelStats). total is the
 // number of matching fingerprints before the limit.
 func (q *Queries) ListTestHealthSharedFingerprints(ctx context.Context, arg ListTestHealthSharedFingerprintsParams) ([]ListTestHealthSharedFingerprintsRow, error) {
 	rows, err := q.db.Query(ctx, listTestHealthSharedFingerprints,
@@ -1179,14 +1199,17 @@ func (q *Queries) ListTestHealthSharedFingerprints(ctx context.Context, arg List
 }
 
 const listTestHealthSources = `-- name: ListTestHealthSources :many
-SELECT DISTINCT d.source::text AS source
+SELECT
+    d.source::text AS source,
+    sum(d.uncached_runs)::bigint AS runs
 FROM test_health_dailies d
 JOIN instance_names inst
     ON inst.id = d.instance_name_test_health_dailies
 WHERE inst.name = ANY($1::text[])
     AND d.day >= $2::date
     AND d.day <= $3::date
-ORDER BY 1
+GROUP BY d.source
+ORDER BY runs DESC, d.source COLLATE "C"
 `
 
 type ListTestHealthSourcesParams struct {
@@ -1195,21 +1218,26 @@ type ListTestHealthSourcesParams struct {
 	ToDay         pgtype.Date
 }
 
+type ListTestHealthSourcesRow struct {
+	Source string
+	Runs   int64
+}
+
 // Lists the sources with daily rollups of the given instance names in a
-// day range (inclusive).
-func (q *Queries) ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]string, error) {
+// day range (inclusive), with their uncached runs, most runs first.
+func (q *Queries) ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]ListTestHealthSourcesRow, error) {
 	rows, err := q.db.Query(ctx, listTestHealthSources, arg.InstanceNames, arg.FromDay, arg.ToDay)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []ListTestHealthSourcesRow
 	for rows.Next() {
-		var source string
-		if err := rows.Scan(&source); err != nil {
+		var i ListTestHealthSourcesRow
+		if err := rows.Scan(&i.Source, &i.Runs); err != nil {
 			return nil, err
 		}
-		items = append(items, source)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1289,7 +1317,10 @@ JOIN meta
     ON meta.hash = p.hash
 JOIN test_health_fingerprints rep
     ON rep.id = meta.representative_id
-WHERE starts_with(p.label, $1::text)
+WHERE ($1::text = ''
+            OR p.label = $1::text
+            OR starts_with(p.label, $1::text || '/')
+            OR starts_with(p.label, $1::text || ':'))
 ORDER BY meta.bad DESC, p.runs_with DESC, p.occurrences DESC, p.label COLLATE "C", p.hash
 LIMIT $2::int
 `
@@ -1325,7 +1356,8 @@ type ListTestHealthSpecificFingerprintsRow struct {
 	ExampleLabels       []byte
 }
 
-// Lists, per label starting with path_prefix, the fingerprints of one
+// Lists, per label matching path_prefix (at a package boundary, as in
+// ListTestHealthLabelStats), the fingerprints of one
 // source within a day range (inclusive) that are seen in fewer than
 // min_targets distinct labels in all. Bad fingerprints come first, then
 // the ones in most runs. Fingerprints are identified by hash, merging

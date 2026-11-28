@@ -327,9 +327,12 @@ func TestDefaultSource(t *testing.T) {
 	require.Equal(t, 3, target.Daily[0].Runs)
 	require.Equal(t, 0, target.Daily[0].Failed)
 
-	// Without a configured default source, the first source with data is
-	// used rather than mixing sources.
+	// Without a configured default source, the source with the most runs
+	// is used rather than mixing sources: main has 3, branch 2.
 	s = f.service(ServiceConfig{})
+	h = health(t, s, adminContext(), HealthArgs{})
+	require.Equal(t, ptr("main"), h.Source)
+	f.write(run{source: "branch", daysAgo: 2, label: "//pkg:branch_test", n: 2, ms: 1000})
 	h = health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, ptr("branch"), h.Source)
 }
@@ -523,4 +526,103 @@ func TestBadFirstInSpecific(t *testing.T) {
 	require.Equal(t, 1, h.Totals.LabelsWithBadExceptions)
 	require.Equal(t, ptr("SomeException"), h.TestSpecificErrors[0].Fingerprint.ExceptionType)
 	require.Equal(t, "SomeException: null dereference", h.TestSpecificErrors[0].Fingerprint.Excerpt)
+}
+
+func TestPathPrefixAtPackageBoundary(t *testing.T) {
+	f := newFixture(t)
+	f.write(
+		run{daysAgo: 1, label: "//react:x", n: 1, ms: 3000, findings: []extract.Finding{finding(1, "in react", true)}},
+		run{daysAgo: 1, label: "//react/sub:y", n: 1, ms: 2000},
+		run{daysAgo: 1, label: "//react-webpack:z", n: 1, ms: 1000, findings: []extract.Finding{finding(2, "in webpack", true)}},
+		// Wildcards of LIKE are not special.
+		run{daysAgo: 1, label: "//re_ct:w", n: 1, ms: 500},
+	)
+	s := f.service(ServiceConfig{DefaultSource: "main"})
+	for _, prefix := range []string{"//react", "//react/...", "//react/", "//react:"} {
+		h := health(t, s, adminContext(), HealthArgs{PathPrefix: ptr(prefix)})
+		require.Equal(t, []string{"//react:x", "//react/sub:y"}, slowLabels(h.Slowest), prefix)
+		require.Equal(t, 2, h.Totals.Labels, prefix)
+		require.Equal(t, []string{"//react:x in react"}, specificPairs(h.TestSpecificErrors), prefix)
+		require.Equal(t, 1, h.Totals.LabelsWithBadExceptions, prefix)
+	}
+	// A whole label matches itself.
+	h := health(t, s, adminContext(), HealthArgs{PathPrefix: ptr("//react:x")})
+	require.Equal(t, []string{"//react:x"}, slowLabels(h.Slowest))
+	h = health(t, s, adminContext(), HealthArgs{PathPrefix: ptr("//re_ct")})
+	require.Equal(t, []string{"//re_ct:w"}, slowLabels(h.Slowest))
+	h = health(t, s, adminContext(), HealthArgs{PathPrefix: ptr("//rea")})
+	require.Empty(t, h.Slowest)
+	// The root matches everything.
+	h = health(t, s, adminContext(), HealthArgs{PathPrefix: ptr("//...")})
+	require.Len(t, h.Slowest, 4)
+}
+
+func TestNormalizePathPrefix(t *testing.T) {
+	for in, want := range map[string]string{
+		"":            "",
+		"//pkg":       "//pkg",
+		"//pkg/...":   "//pkg",
+		"//pkg/":      "//pkg",
+		"//pkg:":      "//pkg",
+		"//pkg:test":  "//pkg:test",
+		"//...":       "/",
+		"//pkg/sub/":  "//pkg/sub",
+		"@repo//pkg/": "@repo//pkg",
+	} {
+		require.Equal(t, want, NormalizePathPrefix(in), in)
+	}
+}
+
+func TestFlakyJudgedPerInstance(t *testing.T) {
+	f := newFixture(t, "a", "b")
+	f.write(
+		// Passes on one instance name and fails on the other on the same
+		// day: a deterministic failure on one platform, not flaky.
+		run{instance: "a", daysAgo: 1, label: "//pkg:platform_test", n: 2, ms: 1000},
+		run{instance: "b", daysAgo: 1, label: "//pkg:platform_test", n: 2, ms: 1000, status: "FAILED"},
+		// Passes and fails on the same instance name: flaky.
+		run{instance: "a", daysAgo: 1, label: "//pkg:flaky_test", n: 1, ms: 1000},
+		run{instance: "a", daysAgo: 1, label: "//pkg:flaky_test", n: 1, ms: 1000, status: "FAILED"},
+		run{instance: "b", daysAgo: 1, label: "//pkg:flaky_test", n: 1, ms: 1000},
+	)
+	s := f.service(ServiceConfig{DefaultSource: "main"})
+	h := health(t, s, adminContext(), HealthArgs{})
+	require.Len(t, h.Flaky, 1)
+	require.Equal(t, "//pkg:flaky_test", h.Flaky[0].Label)
+	require.Equal(t, 1, h.Flaky[0].FlakyDays)
+	require.Equal(t, 1, h.Totals.FlakyLabels)
+
+	target, err := s.Target(adminContext(), TargetArgs{Label: "//pkg:platform_test", WindowDays: 14})
+	require.NoError(t, err)
+	require.Nil(t, target.Flaky)
+	require.Equal(t, 2, target.Daily[0].Failed)
+}
+
+func TestInstanceMerge(t *testing.T) {
+	f := newFixture(t, "a", "b")
+	f.write(
+		run{instance: "a", daysAgo: 1, label: "//pkg:test", n: 3, ms: 1000},
+		run{instance: "b", daysAgo: 1, label: "//pkg:test", n: 2, ms: 1000, status: "FAILED"},
+		run{instance: "b", daysAgo: 2, label: "//pkg:test", n: 1, ms: 1000},
+		// A label that is a prefix of the other must not be mixed in by
+		// targetHealth.
+		run{instance: "a", daysAgo: 1, label: "//pkg:test_long", n: 8, ms: 1000},
+	)
+	s := f.service(ServiceConfig{DefaultSource: "main"})
+	h := health(t, s, adminContext(), HealthArgs{})
+	require.Equal(t, []string{"//pkg:test_long", "//pkg:test"}, slowLabels(h.Slowest))
+	merged := h.Slowest[1]
+	require.Equal(t, 6, merged.Runs)
+	require.InDelta(t, 6000, merged.TotalMs, 1)
+	require.Len(t, merged.Daily, 2)
+	require.Equal(t, 1, merged.Daily[0].Runs)
+	require.Equal(t, 5, merged.Daily[1].Runs)
+	require.Equal(t, 2, merged.Daily[1].Failed)
+	require.NotNil(t, merged.Daily[1].MedianMs)
+
+	target, err := s.Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
+	require.NoError(t, err)
+	require.Equal(t, 6, target.Slow.Runs)
+	require.Len(t, target.Daily, 2)
+	require.Equal(t, 5, target.Daily[1].Runs)
 }

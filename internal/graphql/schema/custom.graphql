@@ -137,7 +137,9 @@ type TestHealth {
   """
   Labels whose median over the last 3 days is at least 1.5 times, and more
   than 5 s above, the median of the earlier days of the window, with at
-  least 5 runs on each side.
+  least 5 runs on each side. Ordered by the increase of the median in
+  milliseconds (recent minus earlier), largest first, so that the slowdowns
+  costing the most time per run come first.
   """
   slowedDown: [SlowTest!]!
   """
@@ -266,12 +268,18 @@ type TargetHealth {
 extend type Query {
   """
   Test health of one source over the last windowDays days. Without a
-  source, the configured default source is used. pathPrefix limits the
-  lists to labels starting with it.
+  source, the configured default source is used, or, if none is
+  configured, the source with the most runs in the window.
+
+  pathPrefix limits the lists to the labels of a package and the packages
+  below it. A trailing "/...", "/" or ":" is ignored, and a label matches
+  when it equals the prefix or continues it with "/" or ":": "//pkg"
+  selects "//pkg:test" and "//pkg/sub:test" but not "//pkg-other:test".
   """
   testHealth(source: String, windowDays: Int = 14, pathPrefix: String, limit: Int = 100): TestHealth!
   """
-  Test health of one label, or null if it has no data in the window.
+  Test health of one label, or null if it has no data in the window. The
+  source is chosen as for testHealth.
   """
   targetHealth(label: String!, source: String, windowDays: Int = 14): TargetHealth
 }

@@ -94,34 +94,6 @@
             "errorLines": 2,
             "failed": 0,
             "flaky": 0,
-            "medianMs": 174.69281074217108,
-            "runs": 1
-          },
-          {
-            "crashes": 0,
-            "day": "2025-03-19T00:00:00Z",
-            "errorLines": 2,
-            "failed": 0,
-            "flaky": 0,
-            "medianMs": 174.69281074217108,
-            "runs": 1
-          }
-        ],
-        "earlierMedianMs": 174.69281074217108,
-        "label": "//react-webpack:build_smoke_test",
-        "medianMs": 174.69281074217108,
-        "recentMedianMs": 174.69281074217108,
-        "runs": 2,
-        "totalMs": 340
-      },
-      {
-        "daily": [
-          {
-            "crashes": 0,
-            "day": "2025-03-14T00:00:00Z",
-            "errorLines": 2,
-            "failed": 0,
-            "flaky": 0,
             "medianMs": 111.80339887498948,
             "runs": 1
           },
@@ -207,10 +179,10 @@
     "totals": {
       "crashingLabels": 0,
       "flakyLabels": 0,
-      "labels": 6,
+      "labels": 5,
       "labelsWithBadExceptions": 0,
       "sharedProblems": 1,
-      "testTimeMs": 4736
+      "testTimeMs": 4396
     },
     "windowStart": "2025-03-07T00:00:00Z"
   }
