@@ -334,8 +334,7 @@ SELECT
     d.timeouts,
     d.crashes,
     d.duration_sum_ms,
-    -- A JSON array: database/sql cannot scan integer[] into Go slices.
-    to_jsonb(d.duration_histogram)::jsonb AS duration_histogram,
+    d.duration_histogram,
     d.logs_scanned,
     d.error_lines,
     d.exceptions
@@ -604,7 +603,7 @@ VALUES (
     $9::bigint,
     $10::bigint,
     $11::bigint,
-    $12::int[],
+    $12::jsonb,
     $13::bigint,
     $14::bigint,
     $15::bigint
@@ -617,19 +616,20 @@ ON CONFLICT (source, label, day, instance_name_test_health_dailies) DO UPDATE SE
     timeouts = test_health_dailies.timeouts + EXCLUDED.timeouts,
     crashes = test_health_dailies.crashes + EXCLUDED.crashes,
     duration_sum_ms = test_health_dailies.duration_sum_ms + EXCLUDED.duration_sum_ms,
-    duration_histogram = ARRAY(
-        SELECT
-            COALESCE(test_health_dailies.duration_histogram[i], 0)
-            + COALESCE(EXCLUDED.duration_histogram[i], 0)
+    duration_histogram = COALESCE((
+        SELECT jsonb_agg(
+            COALESCE((test_health_dailies.duration_histogram ->> (i - 1))::bigint, 0)
+            + COALESCE((EXCLUDED.duration_histogram ->> (i - 1))::bigint, 0)
+            ORDER BY i
+        )
         FROM generate_series(
             1,
             GREATEST(
-                COALESCE(cardinality(test_health_dailies.duration_histogram), 0),
-                COALESCE(cardinality(EXCLUDED.duration_histogram), 0)
+                jsonb_array_length(test_health_dailies.duration_histogram),
+                jsonb_array_length(EXCLUDED.duration_histogram)
             )
         ) AS i
-        ORDER BY i
-    ),
+    ), '[]'::jsonb),
     logs_scanned = test_health_dailies.logs_scanned + EXCLUDED.logs_scanned,
     error_lines = test_health_dailies.error_lines + EXCLUDED.error_lines,
     exceptions = test_health_dailies.exceptions + EXCLUDED.exceptions
@@ -647,7 +647,7 @@ type UpsertTestHealthDailyParams struct {
 	Timeouts          int64
 	Crashes           int64
 	DurationSumMs     int64
-	DurationHistogram []int32
+	DurationHistogram []byte
 	LogsScanned       int64
 	ErrorLines        int64
 	Exceptions        int64

@@ -42,8 +42,8 @@ func (TestHealthDaily) Fields() []ent.Field {
 
 		// Fixed log-scale histogram of run durations. Histograms are
 		// summed to compute approximate medians over a window.
-		field.Ints("duration_histogram").
-			SchemaType(map[string]string{dialect.Postgres: "integer[]"}),
+		// Stored as a jsonb array.
+		field.Ints("duration_histogram"),
 
 		field.Int64("logs_scanned").Default(0),
 		field.Int64("error_lines").Default(0),

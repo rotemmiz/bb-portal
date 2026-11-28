@@ -424,7 +424,7 @@ type TestHealthDaily struct {
 	Timeouts                      int64
 	Crashes                       int64
 	DurationSumMs                 int64
-	DurationHistogram             []int32
+	DurationHistogram             []byte
 	LogsScanned                   int64
 	ErrorLines                    int64
 	Exceptions                    int64

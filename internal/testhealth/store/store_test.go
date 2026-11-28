@@ -59,7 +59,7 @@ func TestUpserts(t *testing.T) {
 			Timeouts:          1,
 			Crashes:           1,
 			DurationSumMs:     1000,
-			DurationHistogram: []int32{1, 0, 2},
+			DurationHistogram: []byte("[1, 0, 2]"),
 			LogsScanned:       2,
 			ErrorLines:        5,
 			Exceptions:        1,
@@ -86,6 +86,10 @@ func TestUpserts(t *testing.T) {
 		require.EqualValues(t, 4, row.LogsScanned)
 		require.EqualValues(t, 10, row.ErrorLines)
 		require.EqualValues(t, 2, row.Exceptions)
+
+		// ent can load the row, including the histogram.
+		entRow := db.Ent().TestHealthDaily.Query().OnlyX(ctx)
+		require.Equal(t, []int{2, 0, 4}, entRow.DurationHistogram)
 
 		// A different source is a different row.
 		params.Source = "branch"

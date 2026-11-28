@@ -1303,7 +1303,7 @@ var (
 		{Name: "timeouts", Type: field.TypeInt64, Default: 0},
 		{Name: "crashes", Type: field.TypeInt64, Default: 0},
 		{Name: "duration_sum_ms", Type: field.TypeInt64, Default: 0},
-		{Name: "duration_histogram", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "integer[]"}},
+		{Name: "duration_histogram", Type: field.TypeJSON},
 		{Name: "logs_scanned", Type: field.TypeInt64, Default: 0},
 		{Name: "error_lines", Type: field.TypeInt64, Default: 0},
 		{Name: "exceptions", Type: field.TypeInt64, Default: 0},
