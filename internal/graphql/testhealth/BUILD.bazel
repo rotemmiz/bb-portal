@@ -1,0 +1,40 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "testhealth",
+    srcs = ["testhealth.go"],
+    importpath = "github.com/buildbarn/bb-portal/internal/graphql/testhealth",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/database",
+        "//internal/database/dbauthservice",
+        "//internal/database/sqlc",
+        "//internal/graphql/model",
+        "//internal/testhealth/store",
+        "@com_github_buildbarn_bb_storage//pkg/util",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgtype",
+    ],
+)
+
+go_test(
+    name = "testhealth_test",
+    srcs = ["testhealth_test.go"],
+    embed = [":testhealth"],
+    deps = [
+        "//ent/gen/ent/runtime",
+        "//internal/database",
+        "//internal/database/dbauthservice",
+        "//internal/database/embedded",
+        "//internal/database/sqlc",
+        "//internal/graphql/model",
+        "//internal/testhealth/extract",
+        "//internal/testhealth/store",
+        "//test/testutils",
+        "@com_github_buildbarn_bb_storage//pkg/auth",
+        "@com_github_buildbarn_bb_storage//pkg/clock",
+        "@com_github_buildbarn_bb_storage//pkg/digest",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_stretchr_testify//require",
+    ],
+)

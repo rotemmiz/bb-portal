@@ -22,6 +22,7 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/common"
 	"github.com/buildbarn/bb-portal/internal/database/dbcleanupservice"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"github.com/buildbarn/bb-portal/internal/testhealth/analyzer"
 	"github.com/buildbarn/bb-portal/internal/testhealth/logreader"
 	"github.com/buildbarn/bb-portal/pkg/frontend"
@@ -254,6 +255,7 @@ func main() {
 				router,
 				tracerProvider,
 				dbClient,
+				testHealthServiceConfig(configuration.TestHealthConfiguration),
 			); err != nil {
 				return util.StatusWrap(err, "Failed to start Graphql API service")
 			}
@@ -443,6 +445,16 @@ func createBlobAccess(
 		blobAccess.FileSystemAccessCache = &authorizedBackend
 	}
 	return blobAccess, nil
+}
+
+// testHealthServiceConfig returns the configuration of the test health
+// queries. Without test health configured, the queries still answer, with
+// no data.
+func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) testhealth.ServiceConfig {
+	return testhealth.ServiceConfig{
+		DefaultSource: configuration.GetDefaultSource(),
+		LogScanning:   configuration.GetLogScanning() != nil,
+	}
 }
 
 // newTestHealthAnalyzer creates the test health analyzer and, if log

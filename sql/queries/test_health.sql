@@ -367,3 +367,400 @@ WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
     AND tfd.day <= sqlc.arg(to_day)::date
     AND (sqlc.narg(source)::text IS NULL OR tfd.source = sqlc.narg(source)::text)
 GROUP BY tfd.fingerprint_id;
+
+-- name: ListTestHealthSources :many
+-- Lists the sources with daily rollups of the given instance names in a
+-- day range (inclusive).
+SELECT DISTINCT d.source::text AS source
+FROM test_health_dailies d
+JOIN instance_names inst
+    ON inst.id = d.instance_name_test_health_dailies
+WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+    AND d.day >= sqlc.arg(from_day)::date
+    AND d.day <= sqlc.arg(to_day)::date
+ORDER BY 1;
+
+-- name: ListTestHealthLabelStats :many
+-- Sums the daily rollups of one source per label over a day range
+-- (inclusive), merging instance names. Days from recent_from on are
+-- recent, the others earlier. A label-day is flaky when it has a flaky
+-- run, or both a passed and a failed run. The histograms of the recent
+-- and the earlier days are summed element-wise.
+WITH d AS (
+    SELECT
+        d.label,
+        d.day,
+        d.uncached_runs,
+        d.passed,
+        d.failed,
+        d.flaky,
+        d.timeouts,
+        d.crashes,
+        d.duration_sum_ms,
+        d.duration_histogram,
+        d.day >= sqlc.arg(recent_from)::date AS recent
+    FROM test_health_dailies d
+    JOIN instance_names inst
+        ON inst.id = d.instance_name_test_health_dailies
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND d.day >= sqlc.arg(from_day)::date
+        AND d.day <= sqlc.arg(to_day)::date
+        AND d.source = sqlc.arg(source)::text
+        AND starts_with(d.label, sqlc.arg(path_prefix)::text)
+), per_day AS (
+    SELECT
+        label,
+        day,
+        sum(uncached_runs) AS runs,
+        sum(passed) AS passed,
+        sum(failed) AS failed,
+        sum(flaky) AS flaky,
+        sum(timeouts) AS timeouts,
+        sum(crashes) AS crashes,
+        sum(duration_sum_ms) AS duration_sum_ms,
+        bool_or(recent) AS recent
+    FROM d
+    GROUP BY label, day
+), stats AS (
+    SELECT
+        label,
+        sum(runs) AS runs,
+        sum(duration_sum_ms) AS total_ms,
+        sum(failed) AS failed,
+        sum(flaky) AS flaky_runs,
+        count(*) FILTER (WHERE flaky > 0 OR (passed > 0 AND failed > 0)) AS flaky_days,
+        sum(crashes) AS crashes,
+        sum(timeouts) AS timeouts,
+        COALESCE(sum(runs) FILTER (WHERE recent), 0) AS recent_runs,
+        COALESCE(sum(runs) FILTER (WHERE NOT recent), 0) AS earlier_runs
+    FROM per_day
+    GROUP BY label
+), buckets AS (
+    SELECT
+        d.label,
+        d.recent,
+        e.i,
+        sum(e.c::bigint) AS c
+    FROM d
+    CROSS JOIN LATERAL jsonb_array_elements_text(d.duration_histogram) WITH ORDINALITY AS e(c, i)
+    GROUP BY d.label, d.recent, e.i
+), histograms AS (
+    SELECT
+        label,
+        jsonb_agg(c ORDER BY i) FILTER (WHERE recent) AS recent_histogram,
+        jsonb_agg(c ORDER BY i) FILTER (WHERE NOT recent) AS earlier_histogram
+    FROM buckets
+    GROUP BY label
+)
+SELECT
+    s.label::text AS label,
+    s.runs::bigint AS runs,
+    s.total_ms::bigint AS total_ms,
+    s.failed::bigint AS failed,
+    s.flaky_runs::bigint AS flaky_runs,
+    s.flaky_days::bigint AS flaky_days,
+    s.crashes::bigint AS crashes,
+    s.timeouts::bigint AS timeouts,
+    s.recent_runs::bigint AS recent_runs,
+    s.earlier_runs::bigint AS earlier_runs,
+    COALESCE(h.recent_histogram, '[]'::jsonb)::jsonb AS recent_histogram,
+    COALESCE(h.earlier_histogram, '[]'::jsonb)::jsonb AS earlier_histogram
+FROM stats s
+LEFT JOIN histograms h
+    ON h.label = s.label
+ORDER BY s.label COLLATE "C";
+
+-- name: ListTestHealthDailyForLabels :many
+-- Lists the daily rollups of the given labels of one source in a day range
+-- (inclusive). Rows of different instance names are returned separately.
+SELECT
+    d.label,
+    d.day,
+    d.uncached_runs,
+    d.failed,
+    d.flaky,
+    d.crashes,
+    d.duration_histogram,
+    d.error_lines
+FROM test_health_dailies d
+JOIN instance_names inst
+    ON inst.id = d.instance_name_test_health_dailies
+WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+    AND d.day >= sqlc.arg(from_day)::date
+    AND d.day <= sqlc.arg(to_day)::date
+    AND d.source = sqlc.arg(source)::text
+    AND d.label = ANY(sqlc.arg(labels)::text[])
+ORDER BY d.label COLLATE "C", d.day;
+
+-- name: ListTestHealthSharedFingerprints :many
+-- Lists the fingerprints of one source seen in at least min_targets
+-- distinct labels within a day range (inclusive), most labels first.
+-- Fingerprints are identified by hash, merging instance names. Whether a
+-- fingerprint is shared is decided over all labels; path_prefix only
+-- hides fingerprints none of whose labels start with it. total is the
+-- number of matching fingerprints before the limit.
+WITH pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        max(tfd.day) AS last_day
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND tfd.day >= sqlc.arg(from_day)::date
+        AND tfd.day <= sqlc.arg(to_day)::date
+        AND tfd.source = sqlc.arg(source)::text
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        (array_agg(example_invocation_id ORDER BY last_day DESC)
+            FILTER (WHERE example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels,
+        bool_or(starts_with(label, sqlc.arg(path_prefix)::text)) AS matches_prefix
+    FROM pairs
+    GROUP BY hash
+    HAVING count(*) >= sqlc.arg(min_targets)::bigint
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND f.hash IN (SELECT hash FROM fps WHERE matches_prefix)
+    GROUP BY f.hash
+)
+SELECT
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    fps.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels,
+    (count(*) OVER ())::bigint AS total
+FROM fps
+JOIN meta
+    ON meta.hash = fps.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+WHERE fps.matches_prefix
+ORDER BY fps.targets DESC, fps.runs_with DESC, fps.hash
+LIMIT sqlc.arg(lim)::int;
+
+-- name: ListTestHealthSpecificFingerprints :many
+-- Lists, per label starting with path_prefix, the fingerprints of one
+-- source within a day range (inclusive) that are seen in fewer than
+-- min_targets distinct labels in all. Bad fingerprints come first, then
+-- the ones in most runs. Fingerprints are identified by hash, merging
+-- instance names. The label_ columns are the counts of the label, the
+-- others are summed over all labels.
+WITH pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        max(tfd.day) AS last_day
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND tfd.day >= sqlc.arg(from_day)::date
+        AND tfd.day <= sqlc.arg(to_day)::date
+        AND tfd.source = sqlc.arg(source)::text
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels
+    FROM pairs
+    GROUP BY hash
+    HAVING count(*) < sqlc.arg(min_targets)::bigint
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND f.hash IN (SELECT hash FROM fps)
+    GROUP BY f.hash
+)
+SELECT
+    p.label::text AS label,
+    p.runs_with::bigint AS label_runs_with,
+    p.occurrences::bigint AS label_occurrences,
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    p.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels
+FROM pairs p
+JOIN fps
+    ON fps.hash = p.hash
+JOIN meta
+    ON meta.hash = p.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+WHERE starts_with(p.label, sqlc.arg(path_prefix)::text)
+ORDER BY meta.bad DESC, p.runs_with DESC, p.occurrences DESC, p.label COLLATE "C", p.hash
+LIMIT sqlc.arg(lim)::int;
+
+-- name: CountTestHealthLabelsWithBadFingerprints :one
+-- Counts the labels of one source starting with path_prefix that had a
+-- bad fingerprint within a day range (inclusive).
+SELECT count(DISTINCT tfd.label)::bigint AS labels
+FROM test_health_target_fingerprint_dailies tfd
+JOIN test_health_fingerprints fp
+    ON fp.id = tfd.fingerprint_id
+JOIN instance_names inst
+    ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+    AND tfd.day >= sqlc.arg(from_day)::date
+    AND tfd.day <= sqlc.arg(to_day)::date
+    AND tfd.source = sqlc.arg(source)::text
+    AND fp.bad
+    AND starts_with(tfd.label, sqlc.arg(path_prefix)::text);
+
+-- name: ListTestHealthLabelFingerprints :many
+-- Lists the fingerprints of one label of one source within a day range
+-- (inclusive), bad ones first, then the ones in most runs. Fingerprints
+-- are identified by hash, merging instance names. The label_ columns are
+-- the counts of the label; targets and the other counts are over all
+-- labels, so that shared fingerprints can be recognised.
+WITH mine AS (
+    SELECT
+        fp.hash,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND tfd.day >= sqlc.arg(from_day)::date
+        AND tfd.day <= sqlc.arg(to_day)::date
+        AND tfd.source = sqlc.arg(source)::text
+        AND tfd.label = sqlc.arg(label)::text
+    GROUP BY fp.hash
+), pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND tfd.day >= sqlc.arg(from_day)::date
+        AND tfd.day <= sqlc.arg(to_day)::date
+        AND tfd.source = sqlc.arg(source)::text
+        AND fp.hash IN (SELECT hash FROM mine)
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels
+    FROM pairs
+    GROUP BY hash
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND f.hash IN (SELECT hash FROM mine)
+    GROUP BY f.hash
+)
+SELECT
+    mine.runs_with::bigint AS label_runs_with,
+    mine.occurrences::bigint AS label_occurrences,
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    mine.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels
+FROM mine
+JOIN fps
+    ON fps.hash = mine.hash
+JOIN meta
+    ON meta.hash = mine.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+ORDER BY meta.bad DESC, mine.runs_with DESC, mine.occurrences DESC, mine.hash
+LIMIT sqlc.arg(lim)::int;

@@ -1,0 +1,217 @@
+{
+  "testHealth": {
+    "crashing": [],
+    "flaky": [],
+    "logScanning": true,
+    "sharedProblems": [
+      {
+        "bad": false,
+        "exampleInvocationID": "10a37e86-6e2b-4adb-83dd-c2906f42bdd6",
+        "exampleLabels": [
+          "//next.js/pages:jest_test",
+          "//next.js:build_smoke_test",
+          "//next.js:build_test",
+          "//react-webpack:build_smoke_test",
+          "//react/src:lint"
+        ],
+        "exceptionType": null,
+        "excerpt": "ERROR: connection to localhost:1234 refused",
+        "firstSeen": "2025-03-14T12:00:00Z",
+        "id": "01000000000000000000000000000000",
+        "kind": "error",
+        "lastSeen": "2025-03-19T12:00:00Z",
+        "message": "connection to \u003cHOST\u003e refused",
+        "occurrences": 50,
+        "retryLines": 25,
+        "runsWith": 25,
+        "targets": 11,
+        "topFrame": null
+      }
+    ],
+    "slowedDown": [],
+    "slowest": [
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1626.9535826721328,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1626.9535826721328,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 1626.9535826721328,
+        "label": "//react/src:test",
+        "medianMs": 1626.9535826721328,
+        "recentMedianMs": 1626.9535826721328,
+        "runs": 2,
+        "totalMs": 3430
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 174.69281074217108,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 174.69281074217108,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 174.69281074217108,
+        "label": "//react:build_smoke_test",
+        "medianMs": 174.69281074217108,
+        "recentMedianMs": 174.69281074217108,
+        "runs": 2,
+        "totalMs": 382
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 174.69281074217108,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 174.69281074217108,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 174.69281074217108,
+        "label": "//react-webpack:build_smoke_test",
+        "medianMs": 174.69281074217108,
+        "recentMedianMs": 174.69281074217108,
+        "runs": 2,
+        "totalMs": 340
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 111.80339887498948,
+        "label": "//react/src:lint",
+        "medianMs": 111.80339887498948,
+        "recentMedianMs": 111.80339887498948,
+        "runs": 2,
+        "totalMs": 224
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 111.80339887498948,
+        "label": "//react/src:test_lib_typecheck_test",
+        "medianMs": 111.80339887498948,
+        "recentMedianMs": 111.80339887498948,
+        "runs": 2,
+        "totalMs": 190
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 111.80339887498948,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 111.80339887498948,
+        "label": "//react/src:src_typecheck_test",
+        "medianMs": 111.80339887498948,
+        "recentMedianMs": 111.80339887498948,
+        "runs": 2,
+        "totalMs": 170
+      }
+    ],
+    "source": "main",
+    "sources": [
+      "main"
+    ],
+    "testSpecificErrors": [],
+    "totals": {
+      "crashingLabels": 0,
+      "flakyLabels": 0,
+      "labels": 6,
+      "labelsWithBadExceptions": 0,
+      "sharedProblems": 1,
+      "testTimeMs": 4736
+    },
+    "windowStart": "2025-03-07T00:00:00Z"
+  }
+}

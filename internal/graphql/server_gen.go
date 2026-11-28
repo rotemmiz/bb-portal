@@ -353,11 +353,29 @@ type ComplexityRoot struct {
 		TimeSinceLastConnectionMillis func(childComplexity int) int
 	}
 
+	CrashingTest struct {
+		Crashes  func(childComplexity int) int
+		Daily    func(childComplexity int) int
+		Label    func(childComplexity int) int
+		Runs     func(childComplexity int) int
+		Timeouts func(childComplexity int) int
+	}
+
 	CumulativeMetrics struct {
 		ID          func(childComplexity int) int
 		Metrics     func(childComplexity int) int
 		NumAnalyses func(childComplexity int) int
 		NumBuilds   func(childComplexity int) int
+	}
+
+	DailyPoint struct {
+		Crashes    func(childComplexity int) int
+		Day        func(childComplexity int) int
+		ErrorLines func(childComplexity int) int
+		Failed     func(childComplexity int) int
+		Flaky      func(childComplexity int) int
+		MedianMs   func(childComplexity int) int
+		Runs       func(childComplexity int) int
 	}
 
 	Digest struct {
@@ -403,11 +421,38 @@ type ComplexityRoot struct {
 		Path            func(childComplexity int) int
 	}
 
+	FlakyTest struct {
+		Daily     func(childComplexity int) int
+		Failed    func(childComplexity int) int
+		FlakyDays func(childComplexity int) int
+		FlakyRuns func(childComplexity int) int
+		Label     func(childComplexity int) int
+		Runs      func(childComplexity int) int
+	}
+
 	GarbageMetrics struct {
 		GarbageCollected func(childComplexity int) int
 		ID               func(childComplexity int) int
 		MemoryMetrics    func(childComplexity int) int
 		Type             func(childComplexity int) int
+	}
+
+	HealthFingerprint struct {
+		Bad                 func(childComplexity int) int
+		ExampleInvocationID func(childComplexity int) int
+		ExampleLabels       func(childComplexity int) int
+		ExceptionType       func(childComplexity int) int
+		Excerpt             func(childComplexity int) int
+		FirstSeen           func(childComplexity int) int
+		ID                  func(childComplexity int) int
+		Kind                func(childComplexity int) int
+		LastSeen            func(childComplexity int) int
+		Message             func(childComplexity int) int
+		Occurrences         func(childComplexity int) int
+		RetryLines          func(childComplexity int) int
+		RunsWith            func(childComplexity int) int
+		Targets             func(childComplexity int) int
+		TopFrame            func(childComplexity int) int
 	}
 
 	InstanceName struct {
@@ -561,6 +606,8 @@ type ComplexityRoot struct {
 		InvocationTestOverview  func(childComplexity int, invocationID uuid.UUID) int
 		Node                    func(childComplexity int, id string) int
 		Nodes                   func(childComplexity int, ids []string) int
+		TargetHealth            func(childComplexity int, label string, source *string, windowDays *int) int
+		TestHealth              func(childComplexity int, source *string, windowDays *int, pathPrefix *string, limit *int) int
 		TestShardHistory        func(childComplexity int, targetID string, invocationID *uuid.UUID) int
 		TestTargetHistory       func(childComplexity int, targetID string, invocationID *uuid.UUID) int
 	}
@@ -578,6 +625,16 @@ type ComplexityRoot struct {
 		DurationMs func(childComplexity int) int
 		Shard      func(childComplexity int) int
 		Status     func(childComplexity int) int
+	}
+
+	SlowTest struct {
+		Daily           func(childComplexity int) int
+		EarlierMedianMs func(childComplexity int) int
+		Label           func(childComplexity int) int
+		MedianMs        func(childComplexity int) int
+		RecentMedianMs  func(childComplexity int) int
+		Runs            func(childComplexity int) int
+		TotalMs         func(childComplexity int) int
 	}
 
 	SourceControl struct {
@@ -625,6 +682,24 @@ type ComplexityRoot struct {
 		Node   func(childComplexity int) int
 	}
 
+	TargetFingerprint struct {
+		Fingerprint func(childComplexity int) int
+		Label       func(childComplexity int) int
+		Occurrences func(childComplexity int) int
+		RunsWith    func(childComplexity int) int
+		Shared      func(childComplexity int) int
+	}
+
+	TargetHealth struct {
+		Crashing     func(childComplexity int) int
+		Daily        func(childComplexity int) int
+		Fingerprints func(childComplexity int) int
+		Flaky        func(childComplexity int) int
+		Label        func(childComplexity int) int
+		Slow         func(childComplexity int) int
+		Source       func(childComplexity int) int
+	}
+
 	TargetMetrics struct {
 		ID                                   func(childComplexity int) int
 		Metrics                              func(childComplexity int) int
@@ -638,6 +713,29 @@ type ComplexityRoot struct {
 		Recent        func(childComplexity int) int
 		RunCount      func(childComplexity int) int
 		TestSummaryID func(childComplexity int) int
+	}
+
+	TestHealth struct {
+		Crashing           func(childComplexity int) int
+		Flaky              func(childComplexity int) int
+		LogScanning        func(childComplexity int) int
+		SharedProblems     func(childComplexity int) int
+		SlowedDown         func(childComplexity int) int
+		Slowest            func(childComplexity int) int
+		Source             func(childComplexity int) int
+		Sources            func(childComplexity int) int
+		TestSpecificErrors func(childComplexity int) int
+		Totals             func(childComplexity int) int
+		WindowStart        func(childComplexity int) int
+	}
+
+	TestHealthTotals struct {
+		CrashingLabels          func(childComplexity int) int
+		FlakyLabels             func(childComplexity int) int
+		Labels                  func(childComplexity int) int
+		LabelsWithBadExceptions func(childComplexity int) int
+		SharedProblems          func(childComplexity int) int
+		TestTimeMs              func(childComplexity int) int
 	}
 
 	TestResult struct {
@@ -895,6 +993,8 @@ type QueryResolver interface {
 	InvocationTestBaselines(ctx context.Context, invocationID uuid.UUID) ([]*model.TestBaseline, error)
 	TestTargetHistory(ctx context.Context, targetID string, invocationID *uuid.UUID) ([]*model.TestRunPoint, error)
 	TestShardHistory(ctx context.Context, targetID string, invocationID *uuid.UUID) ([]*model.ShardPoint, error)
+	TestHealth(ctx context.Context, source *string, windowDays *int, pathPrefix *string, limit *int) (*model.TestHealth, error)
+	TargetHealth(ctx context.Context, label string, source *string, windowDays *int) (*model.TargetHealth, error)
 }
 type RunnerCountResolver interface {
 	ID(ctx context.Context, obj *ent.RunnerCount) (string, error)
@@ -2403,6 +2503,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ConnectionMetadata.TimeSinceLastConnectionMillis(childComplexity), true
 
+	case "CrashingTest.crashes":
+		if e.ComplexityRoot.CrashingTest.Crashes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CrashingTest.Crashes(childComplexity), true
+	case "CrashingTest.daily":
+		if e.ComplexityRoot.CrashingTest.Daily == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CrashingTest.Daily(childComplexity), true
+	case "CrashingTest.label":
+		if e.ComplexityRoot.CrashingTest.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CrashingTest.Label(childComplexity), true
+	case "CrashingTest.runs":
+		if e.ComplexityRoot.CrashingTest.Runs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CrashingTest.Runs(childComplexity), true
+	case "CrashingTest.timeouts":
+		if e.ComplexityRoot.CrashingTest.Timeouts == nil {
+			break
+		}
+
+		return e.ComplexityRoot.CrashingTest.Timeouts(childComplexity), true
+
 	case "CumulativeMetrics.id":
 		if e.ComplexityRoot.CumulativeMetrics.ID == nil {
 			break
@@ -2427,6 +2558,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.CumulativeMetrics.NumBuilds(childComplexity), true
+
+	case "DailyPoint.crashes":
+		if e.ComplexityRoot.DailyPoint.Crashes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Crashes(childComplexity), true
+	case "DailyPoint.day":
+		if e.ComplexityRoot.DailyPoint.Day == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Day(childComplexity), true
+	case "DailyPoint.errorLines":
+		if e.ComplexityRoot.DailyPoint.ErrorLines == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.ErrorLines(childComplexity), true
+	case "DailyPoint.failed":
+		if e.ComplexityRoot.DailyPoint.Failed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Failed(childComplexity), true
+	case "DailyPoint.flaky":
+		if e.ComplexityRoot.DailyPoint.Flaky == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Flaky(childComplexity), true
+	case "DailyPoint.medianMs":
+		if e.ComplexityRoot.DailyPoint.MedianMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.MedianMs(childComplexity), true
+	case "DailyPoint.runs":
+		if e.ComplexityRoot.DailyPoint.Runs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Runs(childComplexity), true
 
 	case "Digest.digestFunction":
 		if e.ComplexityRoot.Digest.DigestFunction == nil {
@@ -2601,6 +2775,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.FilePath.Path(childComplexity), true
 
+	case "FlakyTest.daily":
+		if e.ComplexityRoot.FlakyTest.Daily == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.Daily(childComplexity), true
+	case "FlakyTest.failed":
+		if e.ComplexityRoot.FlakyTest.Failed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.Failed(childComplexity), true
+	case "FlakyTest.flakyDays":
+		if e.ComplexityRoot.FlakyTest.FlakyDays == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.FlakyDays(childComplexity), true
+	case "FlakyTest.flakyRuns":
+		if e.ComplexityRoot.FlakyTest.FlakyRuns == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.FlakyRuns(childComplexity), true
+	case "FlakyTest.label":
+		if e.ComplexityRoot.FlakyTest.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.Label(childComplexity), true
+	case "FlakyTest.runs":
+		if e.ComplexityRoot.FlakyTest.Runs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FlakyTest.Runs(childComplexity), true
+
 	case "GarbageMetrics.garbageCollected":
 		if e.ComplexityRoot.GarbageMetrics.GarbageCollected == nil {
 			break
@@ -2625,6 +2836,97 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GarbageMetrics.Type(childComplexity), true
+
+	case "HealthFingerprint.bad":
+		if e.ComplexityRoot.HealthFingerprint.Bad == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Bad(childComplexity), true
+	case "HealthFingerprint.exampleInvocationID":
+		if e.ComplexityRoot.HealthFingerprint.ExampleInvocationID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.ExampleInvocationID(childComplexity), true
+	case "HealthFingerprint.exampleLabels":
+		if e.ComplexityRoot.HealthFingerprint.ExampleLabels == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.ExampleLabels(childComplexity), true
+	case "HealthFingerprint.exceptionType":
+		if e.ComplexityRoot.HealthFingerprint.ExceptionType == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.ExceptionType(childComplexity), true
+	case "HealthFingerprint.excerpt":
+		if e.ComplexityRoot.HealthFingerprint.Excerpt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Excerpt(childComplexity), true
+	case "HealthFingerprint.firstSeen":
+		if e.ComplexityRoot.HealthFingerprint.FirstSeen == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.FirstSeen(childComplexity), true
+	case "HealthFingerprint.id":
+		if e.ComplexityRoot.HealthFingerprint.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.ID(childComplexity), true
+	case "HealthFingerprint.kind":
+		if e.ComplexityRoot.HealthFingerprint.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Kind(childComplexity), true
+	case "HealthFingerprint.lastSeen":
+		if e.ComplexityRoot.HealthFingerprint.LastSeen == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.LastSeen(childComplexity), true
+	case "HealthFingerprint.message":
+		if e.ComplexityRoot.HealthFingerprint.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Message(childComplexity), true
+	case "HealthFingerprint.occurrences":
+		if e.ComplexityRoot.HealthFingerprint.Occurrences == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Occurrences(childComplexity), true
+	case "HealthFingerprint.retryLines":
+		if e.ComplexityRoot.HealthFingerprint.RetryLines == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.RetryLines(childComplexity), true
+	case "HealthFingerprint.runsWith":
+		if e.ComplexityRoot.HealthFingerprint.RunsWith == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.RunsWith(childComplexity), true
+	case "HealthFingerprint.targets":
+		if e.ComplexityRoot.HealthFingerprint.Targets == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.Targets(childComplexity), true
+	case "HealthFingerprint.topFrame":
+		if e.ComplexityRoot.HealthFingerprint.TopFrame == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HealthFingerprint.TopFrame(childComplexity), true
 
 	case "InstanceName.bazelInvocations":
 		if e.ComplexityRoot.InstanceName.BazelInvocations == nil {
@@ -3320,6 +3622,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Nodes(childComplexity, args["ids"].([]string)), true
+	case "Query.targetHealth":
+		if e.ComplexityRoot.Query.TargetHealth == nil {
+			break
+		}
+
+		args, err := ec.field_Query_targetHealth_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.TargetHealth(childComplexity, args["label"].(string), args["source"].(*string), args["windowDays"].(*int)), true
+	case "Query.testHealth":
+		if e.ComplexityRoot.Query.TestHealth == nil {
+			break
+		}
+
+		args, err := ec.field_Query_testHealth_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.TestHealth(childComplexity, args["source"].(*string), args["windowDays"].(*int), args["pathPrefix"].(*string), args["limit"].(*int)), true
 	case "Query.testShardHistory":
 		if e.ComplexityRoot.Query.TestShardHistory == nil {
 			break
@@ -3398,6 +3722,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ShardPoint.Status(childComplexity), true
+
+	case "SlowTest.daily":
+		if e.ComplexityRoot.SlowTest.Daily == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.Daily(childComplexity), true
+	case "SlowTest.earlierMedianMs":
+		if e.ComplexityRoot.SlowTest.EarlierMedianMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.EarlierMedianMs(childComplexity), true
+	case "SlowTest.label":
+		if e.ComplexityRoot.SlowTest.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.Label(childComplexity), true
+	case "SlowTest.medianMs":
+		if e.ComplexityRoot.SlowTest.MedianMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.MedianMs(childComplexity), true
+	case "SlowTest.recentMedianMs":
+		if e.ComplexityRoot.SlowTest.RecentMedianMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.RecentMedianMs(childComplexity), true
+	case "SlowTest.runs":
+		if e.ComplexityRoot.SlowTest.Runs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.Runs(childComplexity), true
+	case "SlowTest.totalMs":
+		if e.ComplexityRoot.SlowTest.TotalMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SlowTest.TotalMs(childComplexity), true
 
 	case "SourceControl.bazelInvocation":
 		if e.ComplexityRoot.SourceControl.BazelInvocation == nil {
@@ -3589,6 +3956,80 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.TargetEdge.Node(childComplexity), true
 
+	case "TargetFingerprint.fingerprint":
+		if e.ComplexityRoot.TargetFingerprint.Fingerprint == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetFingerprint.Fingerprint(childComplexity), true
+	case "TargetFingerprint.label":
+		if e.ComplexityRoot.TargetFingerprint.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetFingerprint.Label(childComplexity), true
+	case "TargetFingerprint.occurrences":
+		if e.ComplexityRoot.TargetFingerprint.Occurrences == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetFingerprint.Occurrences(childComplexity), true
+	case "TargetFingerprint.runsWith":
+		if e.ComplexityRoot.TargetFingerprint.RunsWith == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetFingerprint.RunsWith(childComplexity), true
+	case "TargetFingerprint.shared":
+		if e.ComplexityRoot.TargetFingerprint.Shared == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetFingerprint.Shared(childComplexity), true
+
+	case "TargetHealth.crashing":
+		if e.ComplexityRoot.TargetHealth.Crashing == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Crashing(childComplexity), true
+	case "TargetHealth.daily":
+		if e.ComplexityRoot.TargetHealth.Daily == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Daily(childComplexity), true
+	case "TargetHealth.fingerprints":
+		if e.ComplexityRoot.TargetHealth.Fingerprints == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Fingerprints(childComplexity), true
+	case "TargetHealth.flaky":
+		if e.ComplexityRoot.TargetHealth.Flaky == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Flaky(childComplexity), true
+	case "TargetHealth.label":
+		if e.ComplexityRoot.TargetHealth.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Label(childComplexity), true
+	case "TargetHealth.slow":
+		if e.ComplexityRoot.TargetHealth.Slow == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Slow(childComplexity), true
+	case "TargetHealth.source":
+		if e.ComplexityRoot.TargetHealth.Source == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.Source(childComplexity), true
+
 	case "TargetMetrics.id":
 		if e.ComplexityRoot.TargetMetrics.ID == nil {
 			break
@@ -3644,6 +4085,110 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TestBaseline.TestSummaryID(childComplexity), true
+
+	case "TestHealth.crashing":
+		if e.ComplexityRoot.TestHealth.Crashing == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Crashing(childComplexity), true
+	case "TestHealth.flaky":
+		if e.ComplexityRoot.TestHealth.Flaky == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Flaky(childComplexity), true
+	case "TestHealth.logScanning":
+		if e.ComplexityRoot.TestHealth.LogScanning == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.LogScanning(childComplexity), true
+	case "TestHealth.sharedProblems":
+		if e.ComplexityRoot.TestHealth.SharedProblems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.SharedProblems(childComplexity), true
+	case "TestHealth.slowedDown":
+		if e.ComplexityRoot.TestHealth.SlowedDown == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.SlowedDown(childComplexity), true
+	case "TestHealth.slowest":
+		if e.ComplexityRoot.TestHealth.Slowest == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Slowest(childComplexity), true
+	case "TestHealth.source":
+		if e.ComplexityRoot.TestHealth.Source == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Source(childComplexity), true
+	case "TestHealth.sources":
+		if e.ComplexityRoot.TestHealth.Sources == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Sources(childComplexity), true
+	case "TestHealth.testSpecificErrors":
+		if e.ComplexityRoot.TestHealth.TestSpecificErrors == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.TestSpecificErrors(childComplexity), true
+	case "TestHealth.totals":
+		if e.ComplexityRoot.TestHealth.Totals == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.Totals(childComplexity), true
+	case "TestHealth.windowStart":
+		if e.ComplexityRoot.TestHealth.WindowStart == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealth.WindowStart(childComplexity), true
+
+	case "TestHealthTotals.crashingLabels":
+		if e.ComplexityRoot.TestHealthTotals.CrashingLabels == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.CrashingLabels(childComplexity), true
+	case "TestHealthTotals.flakyLabels":
+		if e.ComplexityRoot.TestHealthTotals.FlakyLabels == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.FlakyLabels(childComplexity), true
+	case "TestHealthTotals.labels":
+		if e.ComplexityRoot.TestHealthTotals.Labels == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.Labels(childComplexity), true
+	case "TestHealthTotals.labelsWithBadExceptions":
+		if e.ComplexityRoot.TestHealthTotals.LabelsWithBadExceptions == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.LabelsWithBadExceptions(childComplexity), true
+	case "TestHealthTotals.sharedProblems":
+		if e.ComplexityRoot.TestHealthTotals.SharedProblems == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.SharedProblems(childComplexity), true
+	case "TestHealthTotals.testTimeMs":
+		if e.ComplexityRoot.TestHealthTotals.TestTimeMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TestHealthTotals.TestTimeMs(childComplexity), true
 
 	case "TestResult.attempt":
 		if e.ComplexityRoot.TestResult.Attempt == nil {
@@ -4790,6 +5335,22 @@ func (ec *executionContext) childFields_ConnectionMetadata(ctx context.Context, 
 	return nil, fmt.Errorf("no field named %q was found under type ConnectionMetadata", field.Name)
 }
 
+func (ec *executionContext) childFields_CrashingTest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "label":
+		return ec.fieldContext_CrashingTest_label(ctx, field)
+	case "runs":
+		return ec.fieldContext_CrashingTest_runs(ctx, field)
+	case "crashes":
+		return ec.fieldContext_CrashingTest_crashes(ctx, field)
+	case "timeouts":
+		return ec.fieldContext_CrashingTest_timeouts(ctx, field)
+	case "daily":
+		return ec.fieldContext_CrashingTest_daily(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type CrashingTest", field.Name)
+}
+
 func (ec *executionContext) childFields_CumulativeMetrics(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -4802,6 +5363,26 @@ func (ec *executionContext) childFields_CumulativeMetrics(ctx context.Context, f
 		return ec.fieldContext_CumulativeMetrics_metrics(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type CumulativeMetrics", field.Name)
+}
+
+func (ec *executionContext) childFields_DailyPoint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "day":
+		return ec.fieldContext_DailyPoint_day(ctx, field)
+	case "runs":
+		return ec.fieldContext_DailyPoint_runs(ctx, field)
+	case "medianMs":
+		return ec.fieldContext_DailyPoint_medianMs(ctx, field)
+	case "failed":
+		return ec.fieldContext_DailyPoint_failed(ctx, field)
+	case "flaky":
+		return ec.fieldContext_DailyPoint_flaky(ctx, field)
+	case "crashes":
+		return ec.fieldContext_DailyPoint_crashes(ctx, field)
+	case "errorLines":
+		return ec.fieldContext_DailyPoint_errorLines(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type DailyPoint", field.Name)
 }
 
 func (ec *executionContext) childFields_Digest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -4890,6 +5471,24 @@ func (ec *executionContext) childFields_FilePath(ctx context.Context, field grap
 	return nil, fmt.Errorf("no field named %q was found under type FilePath", field.Name)
 }
 
+func (ec *executionContext) childFields_FlakyTest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "label":
+		return ec.fieldContext_FlakyTest_label(ctx, field)
+	case "runs":
+		return ec.fieldContext_FlakyTest_runs(ctx, field)
+	case "flakyDays":
+		return ec.fieldContext_FlakyTest_flakyDays(ctx, field)
+	case "flakyRuns":
+		return ec.fieldContext_FlakyTest_flakyRuns(ctx, field)
+	case "failed":
+		return ec.fieldContext_FlakyTest_failed(ctx, field)
+	case "daily":
+		return ec.fieldContext_FlakyTest_daily(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type FlakyTest", field.Name)
+}
+
 func (ec *executionContext) childFields_GarbageMetrics(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -4902,6 +5501,42 @@ func (ec *executionContext) childFields_GarbageMetrics(ctx context.Context, fiel
 		return ec.fieldContext_GarbageMetrics_memoryMetrics(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GarbageMetrics", field.Name)
+}
+
+func (ec *executionContext) childFields_HealthFingerprint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_HealthFingerprint_id(ctx, field)
+	case "kind":
+		return ec.fieldContext_HealthFingerprint_kind(ctx, field)
+	case "exceptionType":
+		return ec.fieldContext_HealthFingerprint_exceptionType(ctx, field)
+	case "message":
+		return ec.fieldContext_HealthFingerprint_message(ctx, field)
+	case "topFrame":
+		return ec.fieldContext_HealthFingerprint_topFrame(ctx, field)
+	case "bad":
+		return ec.fieldContext_HealthFingerprint_bad(ctx, field)
+	case "excerpt":
+		return ec.fieldContext_HealthFingerprint_excerpt(ctx, field)
+	case "targets":
+		return ec.fieldContext_HealthFingerprint_targets(ctx, field)
+	case "runsWith":
+		return ec.fieldContext_HealthFingerprint_runsWith(ctx, field)
+	case "occurrences":
+		return ec.fieldContext_HealthFingerprint_occurrences(ctx, field)
+	case "retryLines":
+		return ec.fieldContext_HealthFingerprint_retryLines(ctx, field)
+	case "firstSeen":
+		return ec.fieldContext_HealthFingerprint_firstSeen(ctx, field)
+	case "lastSeen":
+		return ec.fieldContext_HealthFingerprint_lastSeen(ctx, field)
+	case "exampleInvocationID":
+		return ec.fieldContext_HealthFingerprint_exampleInvocationID(ctx, field)
+	case "exampleLabels":
+		return ec.fieldContext_HealthFingerprint_exampleLabels(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type HealthFingerprint", field.Name)
 }
 
 func (ec *executionContext) childFields_InstanceName(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -5208,6 +5843,26 @@ func (ec *executionContext) childFields_ShardPoint(ctx context.Context, field gr
 	return nil, fmt.Errorf("no field named %q was found under type ShardPoint", field.Name)
 }
 
+func (ec *executionContext) childFields_SlowTest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "label":
+		return ec.fieldContext_SlowTest_label(ctx, field)
+	case "runs":
+		return ec.fieldContext_SlowTest_runs(ctx, field)
+	case "totalMs":
+		return ec.fieldContext_SlowTest_totalMs(ctx, field)
+	case "medianMs":
+		return ec.fieldContext_SlowTest_medianMs(ctx, field)
+	case "earlierMedianMs":
+		return ec.fieldContext_SlowTest_earlierMedianMs(ctx, field)
+	case "recentMedianMs":
+		return ec.fieldContext_SlowTest_recentMedianMs(ctx, field)
+	case "daily":
+		return ec.fieldContext_SlowTest_daily(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SlowTest", field.Name)
+}
+
 func (ec *executionContext) childFields_SourceControl(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -5298,6 +5953,42 @@ func (ec *executionContext) childFields_TargetEdge(ctx context.Context, field gr
 	return nil, fmt.Errorf("no field named %q was found under type TargetEdge", field.Name)
 }
 
+func (ec *executionContext) childFields_TargetFingerprint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "label":
+		return ec.fieldContext_TargetFingerprint_label(ctx, field)
+	case "fingerprint":
+		return ec.fieldContext_TargetFingerprint_fingerprint(ctx, field)
+	case "runsWith":
+		return ec.fieldContext_TargetFingerprint_runsWith(ctx, field)
+	case "occurrences":
+		return ec.fieldContext_TargetFingerprint_occurrences(ctx, field)
+	case "shared":
+		return ec.fieldContext_TargetFingerprint_shared(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TargetFingerprint", field.Name)
+}
+
+func (ec *executionContext) childFields_TargetHealth(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "label":
+		return ec.fieldContext_TargetHealth_label(ctx, field)
+	case "source":
+		return ec.fieldContext_TargetHealth_source(ctx, field)
+	case "daily":
+		return ec.fieldContext_TargetHealth_daily(ctx, field)
+	case "fingerprints":
+		return ec.fieldContext_TargetHealth_fingerprints(ctx, field)
+	case "slow":
+		return ec.fieldContext_TargetHealth_slow(ctx, field)
+	case "flaky":
+		return ec.fieldContext_TargetHealth_flaky(ctx, field)
+	case "crashing":
+		return ec.fieldContext_TargetHealth_crashing(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TargetHealth", field.Name)
+}
+
 func (ec *executionContext) childFields_TargetMetrics(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -5326,6 +6017,52 @@ func (ec *executionContext) childFields_TestBaseline(ctx context.Context, field 
 		return ec.fieldContext_TestBaseline_recent(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TestBaseline", field.Name)
+}
+
+func (ec *executionContext) childFields_TestHealth(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "sources":
+		return ec.fieldContext_TestHealth_sources(ctx, field)
+	case "source":
+		return ec.fieldContext_TestHealth_source(ctx, field)
+	case "logScanning":
+		return ec.fieldContext_TestHealth_logScanning(ctx, field)
+	case "windowStart":
+		return ec.fieldContext_TestHealth_windowStart(ctx, field)
+	case "totals":
+		return ec.fieldContext_TestHealth_totals(ctx, field)
+	case "sharedProblems":
+		return ec.fieldContext_TestHealth_sharedProblems(ctx, field)
+	case "slowest":
+		return ec.fieldContext_TestHealth_slowest(ctx, field)
+	case "slowedDown":
+		return ec.fieldContext_TestHealth_slowedDown(ctx, field)
+	case "flaky":
+		return ec.fieldContext_TestHealth_flaky(ctx, field)
+	case "crashing":
+		return ec.fieldContext_TestHealth_crashing(ctx, field)
+	case "testSpecificErrors":
+		return ec.fieldContext_TestHealth_testSpecificErrors(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TestHealth", field.Name)
+}
+
+func (ec *executionContext) childFields_TestHealthTotals(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "testTimeMs":
+		return ec.fieldContext_TestHealthTotals_testTimeMs(ctx, field)
+	case "labels":
+		return ec.fieldContext_TestHealthTotals_labels(ctx, field)
+	case "flakyLabels":
+		return ec.fieldContext_TestHealthTotals_flakyLabels(ctx, field)
+	case "crashingLabels":
+		return ec.fieldContext_TestHealthTotals_crashingLabels(ctx, field)
+	case "sharedProblems":
+		return ec.fieldContext_TestHealthTotals_sharedProblems(ctx, field)
+	case "labelsWithBadExceptions":
+		return ec.fieldContext_TestHealthTotals_labelsWithBadExceptions(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TestHealthTotals", field.Name)
 }
 
 func (ec *executionContext) childFields_TestResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6315,6 +7052,74 @@ func (ec *executionContext) field_Query_nodes_args(ctx context.Context, rawArgs 
 		return nil, err
 	}
 	args["ids"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_targetHealth_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "label",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["label"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "source",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["source"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "windowDays",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["windowDays"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_testHealth_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "source",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["source"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "windowDays",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["windowDays"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "pathPrefix",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["pathPrefix"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["limit"] = arg3
 	return args, nil
 }
 
@@ -10525,6 +11330,130 @@ func (ec *executionContext) fieldContext_ConnectionMetadata_timeSinceLastConnect
 	return graphql.NewScalarFieldContext("ConnectionMetadata", field, true, true, errors.New("field of type Int does not have child fields"))
 }
 
+func (ec *executionContext) _CrashingTest_label(ctx context.Context, field graphql.CollectedField, obj *model.CrashingTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CrashingTest_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_CrashingTest_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("CrashingTest", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _CrashingTest_runs(ctx context.Context, field graphql.CollectedField, obj *model.CrashingTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CrashingTest_runs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Runs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_CrashingTest_runs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("CrashingTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _CrashingTest_crashes(ctx context.Context, field graphql.CollectedField, obj *model.CrashingTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CrashingTest_crashes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Crashes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_CrashingTest_crashes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("CrashingTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _CrashingTest_timeouts(ctx context.Context, field graphql.CollectedField, obj *model.CrashingTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CrashingTest_timeouts(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Timeouts, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_CrashingTest_timeouts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("CrashingTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _CrashingTest_daily(ctx context.Context, field graphql.CollectedField, obj *model.CrashingTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_CrashingTest_daily(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Daily, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.DailyPoint) graphql.Marshaler {
+			return ec.marshalNDailyPoint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_CrashingTest_daily(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CrashingTest",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DailyPoint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CumulativeMetrics_id(ctx context.Context, field graphql.CollectedField, obj *ent.CumulativeMetrics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -10624,6 +11553,167 @@ func (ec *executionContext) fieldContext_CumulativeMetrics_metrics(_ context.Con
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _DailyPoint_day(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_day(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Day, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_day(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Time does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_runs(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_runs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Runs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_runs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_medianMs(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_medianMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MedianMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_medianMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_failed(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_failed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_flaky(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_flaky(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Flaky, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_flaky(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_crashes(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_crashes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Crashes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_crashes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_errorLines(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_errorLines(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ErrorLines, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_errorLines(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
 func (ec *executionContext) _Digest_id(ctx context.Context, field graphql.CollectedField, obj *ent.Digest) (ret graphql.Marshaler) {
@@ -11378,6 +12468,153 @@ func (ec *executionContext) fieldContext_FilePath_files(_ context.Context, field
 	return fc, nil
 }
 
+func (ec *executionContext) _FlakyTest_label(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FlakyTest", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _FlakyTest_runs(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_runs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Runs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_runs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FlakyTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _FlakyTest_flakyDays(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_flakyDays(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FlakyDays, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_flakyDays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FlakyTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _FlakyTest_flakyRuns(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_flakyRuns(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FlakyRuns, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_flakyRuns(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FlakyTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _FlakyTest_failed(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_failed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FlakyTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _FlakyTest_daily(ctx context.Context, field graphql.CollectedField, obj *model.FlakyTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FlakyTest_daily(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Daily, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.DailyPoint) graphql.Marshaler {
+			return ec.marshalNDailyPoint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FlakyTest_daily(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FlakyTest",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DailyPoint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _GarbageMetrics_id(ctx context.Context, field graphql.CollectedField, obj *ent.GarbageMetrics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -11477,6 +12714,351 @@ func (ec *executionContext) fieldContext_GarbageMetrics_memoryMetrics(_ context.
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _HealthFingerprint_id(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_kind(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_exceptionType(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_exceptionType(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExceptionType, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_exceptionType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_message(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_topFrame(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_topFrame(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TopFrame, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_topFrame(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_bad(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_bad(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Bad, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_bad(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_excerpt(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_excerpt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Excerpt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_excerpt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_targets(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_targets(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Targets, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_targets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_runsWith(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_runsWith(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RunsWith, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_runsWith(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_occurrences(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_occurrences(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Occurrences, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_occurrences(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_retryLines(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_retryLines(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RetryLines, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_retryLines(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_firstSeen(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_firstSeen(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FirstSeen, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_firstSeen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Time does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_lastSeen(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_lastSeen(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastSeen, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_lastSeen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type Time does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_exampleInvocationID(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_exampleInvocationID(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExampleInvocationID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_exampleInvocationID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _HealthFingerprint_exampleLabels(ctx context.Context, field graphql.CollectedField, obj *model.HealthFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HealthFingerprint_exampleLabels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExampleLabels, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HealthFingerprint_exampleLabels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HealthFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _InstanceName_id(ctx context.Context, field graphql.CollectedField, obj *ent.InstanceName) (ret graphql.Marshaler) {
@@ -14519,6 +16101,94 @@ func (ec *executionContext) fieldContext_Query_testShardHistory(ctx context.Cont
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_testHealth(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_testHealth(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().TestHealth(ctx, fc.Args["source"].(*string), fc.Args["windowDays"].(*int), fc.Args["pathPrefix"].(*string), fc.Args["limit"].(*int))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TestHealth) graphql.Marshaler {
+			return ec.marshalNTestHealth2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTestHealth(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_testHealth(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TestHealth(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_testHealth_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_targetHealth(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_targetHealth(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().TargetHealth(ctx, fc.Args["label"].(string), fc.Args["source"].(*string), fc.Args["windowDays"].(*int))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TargetHealth) graphql.Marshaler {
+			return ec.marshalOTargetHealth2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetHealth(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_targetHealth(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TargetHealth(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_targetHealth_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -14809,6 +16479,176 @@ func (ec *executionContext) _ShardPoint_durationMs(ctx context.Context, field gr
 }
 func (ec *executionContext) fieldContext_ShardPoint_durationMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ShardPoint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_label(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_runs(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_runs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Runs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_runs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_totalMs(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_totalMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TotalMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_totalMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_medianMs(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_medianMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MedianMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_medianMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_earlierMedianMs(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_earlierMedianMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EarlierMedianMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_earlierMedianMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_recentMedianMs(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_recentMedianMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RecentMedianMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_recentMedianMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SlowTest", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _SlowTest_daily(ctx context.Context, field graphql.CollectedField, obj *model.SlowTest) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SlowTest_daily(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Daily, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.DailyPoint) graphql.Marshaler {
+			return ec.marshalNDailyPoint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SlowTest_daily(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SlowTest",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DailyPoint(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _SourceControl_id(ctx context.Context, field graphql.CollectedField, obj *ent.SourceControl) (ret graphql.Marshaler) {
@@ -15585,6 +17425,336 @@ func (ec *executionContext) fieldContext_TargetEdge_cursor(_ context.Context, fi
 	return graphql.NewScalarFieldContext("TargetEdge", field, false, false, errors.New("field of type Cursor does not have child fields"))
 }
 
+func (ec *executionContext) _TargetFingerprint_label(ctx context.Context, field graphql.CollectedField, obj *model.TargetFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetFingerprint_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetFingerprint_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetFingerprint", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TargetFingerprint_fingerprint(ctx context.Context, field graphql.CollectedField, obj *model.TargetFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetFingerprint_fingerprint(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Fingerprint, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.HealthFingerprint) graphql.Marshaler {
+			return ec.marshalNHealthFingerprint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐHealthFingerprint(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetFingerprint_fingerprint(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetFingerprint",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HealthFingerprint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TargetFingerprint_runsWith(ctx context.Context, field graphql.CollectedField, obj *model.TargetFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetFingerprint_runsWith(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RunsWith, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetFingerprint_runsWith(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TargetFingerprint_occurrences(ctx context.Context, field graphql.CollectedField, obj *model.TargetFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetFingerprint_occurrences(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Occurrences, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetFingerprint_occurrences(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetFingerprint", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TargetFingerprint_shared(ctx context.Context, field graphql.CollectedField, obj *model.TargetFingerprint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetFingerprint_shared(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Shared, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetFingerprint_shared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetFingerprint", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _TargetHealth_label(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetHealth", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TargetHealth_source(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_source(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetHealth", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TargetHealth_daily(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_daily(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Daily, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.DailyPoint) graphql.Marshaler {
+			return ec.marshalNDailyPoint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_daily(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DailyPoint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TargetHealth_fingerprints(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_fingerprints(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Fingerprints, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.TargetFingerprint) graphql.Marshaler {
+			return ec.marshalNTargetFingerprint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetFingerprintᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_fingerprints(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TargetFingerprint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TargetHealth_slow(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_slow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Slow, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.SlowTest) graphql.Marshaler {
+			return ec.marshalOSlowTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTest(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_slow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SlowTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TargetHealth_flaky(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_flaky(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Flaky, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.FlakyTest) graphql.Marshaler {
+			return ec.marshalOFlakyTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTest(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_flaky(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FlakyTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TargetHealth_crashing(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_crashing(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Crashing, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.CrashingTest) graphql.Marshaler {
+			return ec.marshalOCrashingTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTest(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_crashing(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TargetHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_CrashingTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _TargetMetrics_id(ctx context.Context, field graphql.CollectedField, obj *ent.TargetMetrics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -15808,6 +17978,460 @@ func (ec *executionContext) fieldContext_TestBaseline_recent(_ context.Context, 
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_sources(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_sources(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Sources, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_sources(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealth", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealth_source(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_source(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealth", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealth_logScanning(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_logScanning(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LogScanning, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_logScanning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealth", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealth_windowStart(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_windowStart(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.WindowStart, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_windowStart(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealth", field, false, false, errors.New("field of type Time does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealth_totals(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_totals(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Totals, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.TestHealthTotals) graphql.Marshaler {
+			return ec.marshalNTestHealthTotals2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTestHealthTotals(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_totals(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TestHealthTotals(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_sharedProblems(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_sharedProblems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SharedProblems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.HealthFingerprint) graphql.Marshaler {
+			return ec.marshalNHealthFingerprint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐHealthFingerprintᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_sharedProblems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HealthFingerprint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_slowest(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_slowest(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Slowest, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.SlowTest) graphql.Marshaler {
+			return ec.marshalNSlowTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTestᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_slowest(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SlowTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_slowedDown(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_slowedDown(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SlowedDown, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.SlowTest) graphql.Marshaler {
+			return ec.marshalNSlowTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTestᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_slowedDown(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SlowTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_flaky(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_flaky(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Flaky, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.FlakyTest) graphql.Marshaler {
+			return ec.marshalNFlakyTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTestᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_flaky(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FlakyTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_crashing(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_crashing(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Crashing, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.CrashingTest) graphql.Marshaler {
+			return ec.marshalNCrashingTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTestᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_crashing(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_CrashingTest(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealth_testSpecificErrors(ctx context.Context, field graphql.CollectedField, obj *model.TestHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealth_testSpecificErrors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TestSpecificErrors, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.TargetFingerprint) graphql.Marshaler {
+			return ec.marshalNTargetFingerprint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetFingerprintᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealth_testSpecificErrors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TestHealth",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TargetFingerprint(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TestHealthTotals_testTimeMs(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_testTimeMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TestTimeMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_testTimeMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealthTotals_labels(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_labels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Labels, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_labels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealthTotals_flakyLabels(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_flakyLabels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FlakyLabels, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_flakyLabels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealthTotals_crashingLabels(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_crashingLabels(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CrashingLabels, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_crashingLabels(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealthTotals_sharedProblems(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_sharedProblems(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SharedProblems, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_sharedProblems(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _TestHealthTotals_labelsWithBadExceptions(ctx context.Context, field graphql.CollectedField, obj *model.TestHealthTotals) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TestHealthTotals_labelsWithBadExceptions(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LabelsWithBadExceptions, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TestHealthTotals_labelsWithBadExceptions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TestHealthTotals", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
 func (ec *executionContext) _TestResult_id(ctx context.Context, field graphql.CollectedField, obj *ent.TestResult) (ret graphql.Marshaler) {
@@ -43673,6 +46297,65 @@ func (ec *executionContext) _ConnectionMetadata(ctx context.Context, sel ast.Sel
 	return out
 }
 
+var crashingTestImplementors = []string{"CrashingTest"}
+
+func (ec *executionContext) _CrashingTest(ctx context.Context, sel ast.SelectionSet, obj *model.CrashingTest) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, crashingTestImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("CrashingTest")
+		case "label":
+			out.Values[i] = ec._CrashingTest_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runs":
+			out.Values[i] = ec._CrashingTest_runs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "crashes":
+			out.Values[i] = ec._CrashingTest_crashes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeouts":
+			out.Values[i] = ec._CrashingTest_timeouts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "daily":
+			out.Values[i] = ec._CrashingTest_daily(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var cumulativeMetricsImplementors = []string{"CumulativeMetrics", "Node"}
 
 func (ec *executionContext) _CumulativeMetrics(ctx context.Context, sel ast.SelectionSet, obj *ent.CumulativeMetrics) graphql.Marshaler {
@@ -43766,6 +46449,75 @@ func (ec *executionContext) _CumulativeMetrics(ctx context.Context, sel ast.Sele
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var dailyPointImplementors = []string{"DailyPoint"}
+
+func (ec *executionContext) _DailyPoint(ctx context.Context, sel ast.SelectionSet, obj *model.DailyPoint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, dailyPointImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("DailyPoint")
+		case "day":
+			out.Values[i] = ec._DailyPoint_day(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runs":
+			out.Values[i] = ec._DailyPoint_runs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "medianMs":
+			out.Values[i] = ec._DailyPoint_medianMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._DailyPoint_failed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flaky":
+			out.Values[i] = ec._DailyPoint_flaky(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "crashes":
+			out.Values[i] = ec._DailyPoint_crashes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "errorLines":
+			out.Values[i] = ec._DailyPoint_errorLines(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -44719,6 +47471,70 @@ func (ec *executionContext) _FilePath(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
+var flakyTestImplementors = []string{"FlakyTest"}
+
+func (ec *executionContext) _FlakyTest(ctx context.Context, sel ast.SelectionSet, obj *model.FlakyTest) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, flakyTestImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("FlakyTest")
+		case "label":
+			out.Values[i] = ec._FlakyTest_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runs":
+			out.Values[i] = ec._FlakyTest_runs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flakyDays":
+			out.Values[i] = ec._FlakyTest_flakyDays(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flakyRuns":
+			out.Values[i] = ec._FlakyTest_flakyRuns(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._FlakyTest_failed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "daily":
+			out.Values[i] = ec._FlakyTest_daily(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var garbageMetricsImplementors = []string{"GarbageMetrics", "Node"}
 
 func (ec *executionContext) _GarbageMetrics(ctx context.Context, sel ast.SelectionSet, obj *ent.GarbageMetrics) graphql.Marshaler {
@@ -44812,6 +47628,115 @@ func (ec *executionContext) _GarbageMetrics(ctx context.Context, sel ast.Selecti
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var healthFingerprintImplementors = []string{"HealthFingerprint"}
+
+func (ec *executionContext) _HealthFingerprint(ctx context.Context, sel ast.SelectionSet, obj *model.HealthFingerprint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, healthFingerprintImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("HealthFingerprint")
+		case "id":
+			out.Values[i] = ec._HealthFingerprint_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._HealthFingerprint_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "exceptionType":
+			out.Values[i] = ec._HealthFingerprint_exceptionType(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._HealthFingerprint_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "topFrame":
+			out.Values[i] = ec._HealthFingerprint_topFrame(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "bad":
+			out.Values[i] = ec._HealthFingerprint_bad(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "excerpt":
+			out.Values[i] = ec._HealthFingerprint_excerpt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "targets":
+			out.Values[i] = ec._HealthFingerprint_targets(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runsWith":
+			out.Values[i] = ec._HealthFingerprint_runsWith(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "occurrences":
+			out.Values[i] = ec._HealthFingerprint_occurrences(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "retryLines":
+			out.Values[i] = ec._HealthFingerprint_retryLines(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "firstSeen":
+			out.Values[i] = ec._HealthFingerprint_firstSeen(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastSeen":
+			out.Values[i] = ec._HealthFingerprint_lastSeen(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "exampleInvocationID":
+			out.Values[i] = ec._HealthFingerprint_exampleInvocationID(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "exampleLabels":
+			out.Values[i] = ec._HealthFingerprint_exampleLabels(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -47382,6 +50307,50 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "testHealth":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_testHealth(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "targetHealth":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_targetHealth(ctx, field)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -47568,6 +50537,75 @@ func (ec *executionContext) _ShardPoint(ctx context.Context, sel ast.SelectionSe
 			}
 		case "durationMs":
 			out.Values[i] = ec._ShardPoint_durationMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var slowTestImplementors = []string{"SlowTest"}
+
+func (ec *executionContext) _SlowTest(ctx context.Context, sel ast.SelectionSet, obj *model.SlowTest) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, slowTestImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SlowTest")
+		case "label":
+			out.Values[i] = ec._SlowTest_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runs":
+			out.Values[i] = ec._SlowTest_runs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "totalMs":
+			out.Values[i] = ec._SlowTest_totalMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "medianMs":
+			out.Values[i] = ec._SlowTest_medianMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "earlierMedianMs":
+			out.Values[i] = ec._SlowTest_earlierMedianMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "recentMedianMs":
+			out.Values[i] = ec._SlowTest_recentMedianMs(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "daily":
+			out.Values[i] = ec._SlowTest_daily(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -48162,6 +51200,134 @@ func (ec *executionContext) _TargetEdge(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var targetFingerprintImplementors = []string{"TargetFingerprint"}
+
+func (ec *executionContext) _TargetFingerprint(ctx context.Context, sel ast.SelectionSet, obj *model.TargetFingerprint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, targetFingerprintImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TargetFingerprint")
+		case "label":
+			out.Values[i] = ec._TargetFingerprint_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "fingerprint":
+			out.Values[i] = ec._TargetFingerprint_fingerprint(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "runsWith":
+			out.Values[i] = ec._TargetFingerprint_runsWith(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "occurrences":
+			out.Values[i] = ec._TargetFingerprint_occurrences(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "shared":
+			out.Values[i] = ec._TargetFingerprint_shared(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var targetHealthImplementors = []string{"TargetHealth"}
+
+func (ec *executionContext) _TargetHealth(ctx context.Context, sel ast.SelectionSet, obj *model.TargetHealth) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, targetHealthImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TargetHealth")
+		case "label":
+			out.Values[i] = ec._TargetHealth_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "source":
+			out.Values[i] = ec._TargetHealth_source(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "daily":
+			out.Values[i] = ec._TargetHealth_daily(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "fingerprints":
+			out.Values[i] = ec._TargetHealth_fingerprints(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "slow":
+			out.Values[i] = ec._TargetHealth_slow(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "flaky":
+			out.Values[i] = ec._TargetHealth_flaky(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "crashing":
+			out.Values[i] = ec._TargetHealth_crashing(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var targetMetricsImplementors = []string{"TargetMetrics", "Node"}
 
 func (ec *executionContext) _TargetMetrics(ctx context.Context, sel ast.SelectionSet, obj *ent.TargetMetrics) graphql.Marshaler {
@@ -48311,6 +51477,159 @@ func (ec *executionContext) _TestBaseline(ctx context.Context, sel ast.Selection
 			}
 		case "recent":
 			out.Values[i] = ec._TestBaseline_recent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var testHealthImplementors = []string{"TestHealth"}
+
+func (ec *executionContext) _TestHealth(ctx context.Context, sel ast.SelectionSet, obj *model.TestHealth) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, testHealthImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TestHealth")
+		case "sources":
+			out.Values[i] = ec._TestHealth_sources(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "source":
+			out.Values[i] = ec._TestHealth_source(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "logScanning":
+			out.Values[i] = ec._TestHealth_logScanning(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "windowStart":
+			out.Values[i] = ec._TestHealth_windowStart(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "totals":
+			out.Values[i] = ec._TestHealth_totals(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sharedProblems":
+			out.Values[i] = ec._TestHealth_sharedProblems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "slowest":
+			out.Values[i] = ec._TestHealth_slowest(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "slowedDown":
+			out.Values[i] = ec._TestHealth_slowedDown(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flaky":
+			out.Values[i] = ec._TestHealth_flaky(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "crashing":
+			out.Values[i] = ec._TestHealth_crashing(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "testSpecificErrors":
+			out.Values[i] = ec._TestHealth_testSpecificErrors(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var testHealthTotalsImplementors = []string{"TestHealthTotals"}
+
+func (ec *executionContext) _TestHealthTotals(ctx context.Context, sel ast.SelectionSet, obj *model.TestHealthTotals) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, testHealthTotalsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TestHealthTotals")
+		case "testTimeMs":
+			out.Values[i] = ec._TestHealthTotals_testTimeMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "labels":
+			out.Values[i] = ec._TestHealthTotals_labels(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flakyLabels":
+			out.Values[i] = ec._TestHealthTotals_flakyLabels(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "crashingLabels":
+			out.Values[i] = ec._TestHealthTotals_crashingLabels(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sharedProblems":
+			out.Values[i] = ec._TestHealthTotals_sharedProblems(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "labelsWithBadExceptions":
+			out.Values[i] = ec._TestHealthTotals_labelsWithBadExceptions(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -50630,6 +53949,32 @@ func (ec *executionContext) unmarshalNConnectionMetadataWhereInput2ᚖgithubᚗc
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalNCrashingTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTestᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.CrashingTest) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNCrashingTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTest(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNCrashingTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTest(ctx context.Context, sel ast.SelectionSet, v *model.CrashingTest) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._CrashingTest(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNCumulativeMetricsWhereInput2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐCumulativeMetricsWhereInput(ctx context.Context, v any) (*ent.CumulativeMetricsWhereInput, error) {
 	res, err := ec.unmarshalInputCumulativeMetricsWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -50643,6 +53988,32 @@ func (ec *executionContext) unmarshalNCursor2entgoᚗioᚋcontribᚋentgqlᚐCur
 
 func (ec *executionContext) marshalNCursor2entgoᚗioᚋcontribᚋentgqlᚐCursor(ctx context.Context, sel ast.SelectionSet, v entgql.Cursor[int64]) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) marshalNDailyPoint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyPoint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNDailyPoint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPoint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNDailyPoint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐDailyPoint(ctx context.Context, sel ast.SelectionSet, v *model.DailyPoint) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._DailyPoint(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNDigest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐDigest(ctx context.Context, sel ast.SelectionSet, v *ent.Digest) graphql.Marshaler {
@@ -50710,6 +54081,48 @@ func (ec *executionContext) unmarshalNFileWhereInput2ᚖgithubᚗcomᚋbuildbarn
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalNFlakyTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTestᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlakyTest) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNFlakyTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTest(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNFlakyTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTest(ctx context.Context, sel ast.SelectionSet, v *model.FlakyTest) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._FlakyTest(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) marshalNGarbageMetrics2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐGarbageMetrics(ctx context.Context, sel ast.SelectionSet, v *ent.GarbageMetrics) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -50723,6 +54136,32 @@ func (ec *executionContext) marshalNGarbageMetrics2ᚖgithubᚗcomᚋbuildbarn�
 func (ec *executionContext) unmarshalNGarbageMetricsWhereInput2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐGarbageMetricsWhereInput(ctx context.Context, v any) (*ent.GarbageMetricsWhereInput, error) {
 	res, err := ec.unmarshalInputGarbageMetricsWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNHealthFingerprint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐHealthFingerprintᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.HealthFingerprint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNHealthFingerprint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐHealthFingerprint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNHealthFingerprint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐHealthFingerprint(ctx context.Context, sel ast.SelectionSet, v *model.HealthFingerprint) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._HealthFingerprint(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
@@ -51073,6 +54512,32 @@ func (ec *executionContext) marshalNShardPoint2ᚖgithubᚗcomᚋbuildbarnᚋbb�
 	return ec._ShardPoint(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNSlowTest2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTestᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SlowTest) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSlowTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTest(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSlowTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTest(ctx context.Context, sel ast.SelectionSet, v *model.SlowTest) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._SlowTest(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNSourceControl2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐSourceControl(ctx context.Context, sel ast.SelectionSet, v *ent.SourceControl) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -51104,6 +54569,36 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 	return res
 }
 
+func (ec *executionContext) unmarshalNString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNString2string(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) unmarshalNSystemNetworkStatsWhereInput2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐSystemNetworkStatsWhereInput(ctx context.Context, v any) (*ent.SystemNetworkStatsWhereInput, error) {
 	res, err := ec.unmarshalInputSystemNetworkStatsWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -51131,6 +54626,32 @@ func (ec *executionContext) marshalNTargetConnection2ᚖgithubᚗcomᚋbuildbarn
 		return graphql.Null
 	}
 	return ec._TargetConnection(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTargetFingerprint2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetFingerprintᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TargetFingerprint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTargetFingerprint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetFingerprint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNTargetFingerprint2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetFingerprint(ctx context.Context, sel ast.SelectionSet, v *model.TargetFingerprint) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._TargetFingerprint(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNTargetMetricsWhereInput2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐTargetMetricsWhereInput(ctx context.Context, v any) (*ent.TargetMetricsWhereInput, error) {
@@ -51167,6 +54688,30 @@ func (ec *executionContext) marshalNTestBaseline2ᚖgithubᚗcomᚋbuildbarnᚋb
 		return graphql.Null
 	}
 	return ec._TestBaseline(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTestHealth2githubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTestHealth(ctx context.Context, sel ast.SelectionSet, v model.TestHealth) graphql.Marshaler {
+	return ec._TestHealth(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNTestHealth2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTestHealth(ctx context.Context, sel ast.SelectionSet, v *model.TestHealth) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._TestHealth(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTestHealthTotals2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTestHealthTotals(ctx context.Context, sel ast.SelectionSet, v *model.TestHealthTotals) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._TestHealthTotals(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNTestResult2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐTestResult(ctx context.Context, sel ast.SelectionSet, v *ent.TestResult) graphql.Marshaler {
@@ -52229,6 +55774,13 @@ func (ec *executionContext) unmarshalOConnectionMetadataWhereInput2ᚖgithubᚗc
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalOCrashingTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐCrashingTest(ctx context.Context, sel ast.SelectionSet, v *model.CrashingTest) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._CrashingTest(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalOCumulativeMetrics2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐCumulativeMetrics(ctx context.Context, sel ast.SelectionSet, v *ent.CumulativeMetrics) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
@@ -52477,6 +56029,13 @@ func (ec *executionContext) unmarshalOFileWhereInput2ᚖgithubᚗcomᚋbuildbarn
 	}
 	res, err := ec.unmarshalInputFileWhereInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOFlakyTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐFlakyTest(ctx context.Context, sel ast.SelectionSet, v *model.FlakyTest) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._FlakyTest(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
@@ -53388,6 +56947,13 @@ func (ec *executionContext) unmarshalORunnerCountWhereInput2ᚖgithubᚗcomᚋbu
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalOSlowTest2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐSlowTest(ctx context.Context, sel ast.SelectionSet, v *model.SlowTest) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._SlowTest(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalOSourceControl2ᚕᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐSourceControlᚄ(ctx context.Context, sel ast.SelectionSet, v []*ent.SourceControl) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
@@ -53576,6 +57142,13 @@ func (ec *executionContext) marshalOTargetEdge2ᚖgithubᚗcomᚋbuildbarnᚋbb�
 		return graphql.Null
 	}
 	return ec._TargetEdge(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOTargetHealth2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋinternalᚋgraphqlᚋmodelᚐTargetHealth(ctx context.Context, sel ast.SelectionSet, v *model.TargetHealth) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._TargetHealth(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOTargetMetrics2ᚖgithubᚗcomᚋbuildbarnᚋbbᚑportalᚋentᚋgenᚋentᚐTargetMetrics(ctx context.Context, sel ast.SelectionSet, v *ent.TargetMetrics) graphql.Marshaler {

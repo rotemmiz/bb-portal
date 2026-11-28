@@ -4,6 +4,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/graphql/helpers"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"github.com/buildbarn/bb-portal/internal/graphql/testinsights"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"google.golang.org/grpc/codes"
@@ -16,14 +17,19 @@ import (
 
 // The Resolver Type for DI
 type Resolver struct {
-	db       database.Client
-	insights *testinsights.Service
+	db         database.Client
+	insights   *testinsights.Service
+	testHealth *testhealth.Service
 }
 
 // NewSchema creates a graphql executable schema.
-func NewSchema(db database.Client) graphql.ExecutableSchema {
+func NewSchema(db database.Client, testHealthConfig testhealth.ServiceConfig) graphql.ExecutableSchema {
 	return NewExecutableSchema(Config{
-		Resolvers: &Resolver{db: db, insights: testinsights.NewService(db)},
+		Resolvers: &Resolver{
+			db:         db,
+			insights:   testinsights.NewService(db),
+			testHealth: testhealth.NewService(db, testHealthConfig),
+		},
 	})
 }
 
@@ -38,4 +44,13 @@ func targetDBIDFromGraphQLID(id string) (int64, error) {
 		return 0, status.Errorf(codes.InvalidArgument, "Expected the ID of a Target, got the ID of a %s", objType)
 	}
 	return dbID, nil
+}
+
+// intOrZero returns the value of an optional integer argument, or zero to
+// select the default.
+func intOrZero(v *int) int {
+	if v == nil {
+		return 0
+	}
+	return *v
 }

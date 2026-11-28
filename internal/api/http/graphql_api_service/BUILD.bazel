@@ -10,6 +10,7 @@ go_library(
         "//internal/database",
         "//internal/database/dbauthservice",
         "//internal/graphql",
+        "//internal/graphql/testhealth",
         "//pkg/proto/configuration/bb_portal",
         "@com_github_99designs_gqlgen//graphql",
         "@com_github_99designs_gqlgen//graphql/playground",

@@ -6,12 +6,13 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/aereal/otelgqlgen"
 	"github.com/buildbarn/bb-portal/internal/database"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"go.opentelemetry.io/otel/trace"
 )
 
 // NewGraphqlHandler creates a new GraphQL handler
-func NewGraphqlHandler(dbClient database.Client, tracerProvider trace.TracerProvider) *handler.Server {
-	srv := handler.New(NewSchema(dbClient))
+func NewGraphqlHandler(dbClient database.Client, tracerProvider trace.TracerProvider, testHealthConfig testhealth.ServiceConfig) *handler.Server {
+	srv := handler.New(NewSchema(dbClient, testHealthConfig))
 	srv.AddTransport(transport.POST{})
 	srv.Use(extension.Introspection{})
 	srv.Use(otelgqlgen.New(otelgqlgen.WithTracerProvider(tracerProvider)))

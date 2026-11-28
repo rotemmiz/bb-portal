@@ -101,3 +101,177 @@ extend type Query {
   """
   testShardHistory(targetID: ID!, invocationID: UUID): [ShardPoint!]!
 }
+
+"""
+Test health over a window of days, read from the daily rollups written by
+the test health analyzer. All lists are limited to one build source.
+"""
+type TestHealth {
+  """
+  The sources with rollups in the window.
+  """
+  sources: [String!]!
+  """
+  The source the lists are for, or null if there is no data.
+  """
+  source: String
+  """
+  Whether test logs are scanned. Without it, there are no fingerprints.
+  """
+  logScanning: Boolean!
+  """
+  The first day of the window (UTC midnight).
+  """
+  windowStart: Time!
+  totals: TestHealthTotals!
+  """
+  Fingerprints seen in many labels, which point at infrastructure rather
+  than at one test. Whether a fingerprint is shared is decided over all
+  labels, regardless of pathPrefix.
+  """
+  sharedProblems: [HealthFingerprint!]!
+  """
+  Labels by total test time.
+  """
+  slowest: [SlowTest!]!
+  """
+  Labels whose median over the last 3 days is at least 1.5 times, and more
+  than 5 s above, the median of the earlier days of the window, with at
+  least 5 runs on each side.
+  """
+  slowedDown: [SlowTest!]!
+  """
+  Labels with flaky days: days with a flaky run, or with both a passed and
+  a failed run.
+  """
+  flaky: [FlakyTest!]!
+  """
+  Labels with crashes: timeouts, exit codes other than 0 and 1, or crash
+  markers in the log.
+  """
+  crashing: [CrashingTest!]!
+  """
+  Fingerprints of single labels that are not shared, bad ones first.
+  """
+  testSpecificErrors: [TargetFingerprint!]!
+}
+
+type TestHealthTotals {
+  testTimeMs: Float!
+  labels: Int!
+  flakyLabels: Int!
+  crashingLabels: Int!
+  sharedProblems: Int!
+  labelsWithBadExceptions: Int!
+}
+
+"""
+A normalized error, exception or crash found in test logs. Counts are
+summed over all labels of the window.
+"""
+type HealthFingerprint {
+  id: ID!
+  kind: String!
+  exceptionType: String
+  message: String!
+  topFrame: String
+  """
+  Whether the exception type indicates a bug.
+  """
+  bad: Boolean!
+  excerpt: String!
+  """
+  The number of distinct labels it was seen in.
+  """
+  targets: Int!
+  """
+  The number of runs whose log contained it.
+  """
+  runsWith: Int!
+  occurrences: Int!
+  retryLines: Int!
+  firstSeen: Time!
+  lastSeen: Time!
+  exampleInvocationID: String
+  exampleLabels: [String!]!
+}
+
+type SlowTest {
+  label: String!
+  runs: Int!
+  totalMs: Float!
+  """
+  Approximate median duration over the window.
+  """
+  medianMs: Float
+  """
+  Approximate median duration before the last 3 days.
+  """
+  earlierMedianMs: Float
+  """
+  Approximate median duration over the last 3 days.
+  """
+  recentMedianMs: Float
+  daily: [DailyPoint!]!
+}
+
+type FlakyTest {
+  label: String!
+  runs: Int!
+  flakyDays: Int!
+  flakyRuns: Int!
+  failed: Int!
+  daily: [DailyPoint!]!
+}
+
+type CrashingTest {
+  label: String!
+  runs: Int!
+  crashes: Int!
+  timeouts: Int!
+  daily: [DailyPoint!]!
+}
+
+"""
+A fingerprint as seen in one label.
+"""
+type TargetFingerprint {
+  label: String!
+  fingerprint: HealthFingerprint!
+  runsWith: Int!
+  occurrences: Int!
+  shared: Boolean!
+}
+
+type DailyPoint {
+  day: Time!
+  runs: Int!
+  medianMs: Float
+  failed: Int!
+  flaky: Int!
+  crashes: Int!
+  errorLines: Int!
+}
+
+type TargetHealth {
+  label: String!
+  source: String
+  daily: [DailyPoint!]!
+  fingerprints: [TargetFingerprint!]!
+  slow: SlowTest
+  flaky: FlakyTest
+  crashing: CrashingTest
+}
+
+extend type Query {
+  """
+  Test health of one source over the last windowDays days. Without a
+  source, the configured default source is used. pathPrefix limits the
+  lists to labels starting with it.
+  """
+  testHealth(source: String, windowDays: Int = 14, pathPrefix: String, limit: Int = 100): TestHealth!
+  """
+  Test health of one label, or null if it has no data in the window.
+  """
+  targetHealth(label: String!, source: String, windowDays: Int = 14): TargetHealth
+}

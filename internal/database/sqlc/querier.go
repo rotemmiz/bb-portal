@@ -20,6 +20,9 @@ type Querier interface {
 	// Marks a claimed scan as done. Updates nothing if the claim has been
 	// taken over by another analyzer in the meantime.
 	CompleteTestHealthScan(ctx context.Context, arg CompleteTestHealthScanParams) (int64, error)
+	// Counts the labels of one source starting with path_prefix that had a
+	// bad fingerprint within a day range (inclusive).
+	CountTestHealthLabelsWithBadFingerprints(ctx context.Context, arg CountTestHealthLabelsWithBadFingerprintsParams) (int64, error)
 	//
 	// A function for creating authenticated
 	// users. It returns the ID and a bool
@@ -111,6 +114,9 @@ type Querier interface {
 	// Lists the daily rollups of the given instance names in a day range
 	// (inclusive), optionally restricted to one source.
 	ListTestHealthDaily(ctx context.Context, arg ListTestHealthDailyParams) ([]ListTestHealthDailyRow, error)
+	// Lists the daily rollups of the given labels of one source in a day range
+	// (inclusive). Rows of different instance names are returned separately.
+	ListTestHealthDailyForLabels(ctx context.Context, arg ListTestHealthDailyForLabelsParams) ([]ListTestHealthDailyForLabelsRow, error)
 	// Counts, per fingerprint, the distinct labels it was seen in within a
 	// day range (inclusive). Used to recognise fingerprints shared by many
 	// labels, which point at infrastructure rather than at one test.
@@ -118,6 +124,35 @@ type Querier interface {
 	// Lists, per label, the fingerprints seen in a day range (inclusive),
 	// with their counts summed over the range.
 	ListTestHealthFingerprintsByLabel(ctx context.Context, arg ListTestHealthFingerprintsByLabelParams) ([]ListTestHealthFingerprintsByLabelRow, error)
+	// Lists the fingerprints of one label of one source within a day range
+	// (inclusive), bad ones first, then the ones in most runs. Fingerprints
+	// are identified by hash, merging instance names. The label_ columns are
+	// the counts of the label; targets and the other counts are over all
+	// labels, so that shared fingerprints can be recognised.
+	ListTestHealthLabelFingerprints(ctx context.Context, arg ListTestHealthLabelFingerprintsParams) ([]ListTestHealthLabelFingerprintsRow, error)
+	// Sums the daily rollups of one source per label over a day range
+	// (inclusive), merging instance names. Days from recent_from on are
+	// recent, the others earlier. A label-day is flaky when it has a flaky
+	// run, or both a passed and a failed run. The histograms of the recent
+	// and the earlier days are summed element-wise.
+	ListTestHealthLabelStats(ctx context.Context, arg ListTestHealthLabelStatsParams) ([]ListTestHealthLabelStatsRow, error)
+	// Lists the fingerprints of one source seen in at least min_targets
+	// distinct labels within a day range (inclusive), most labels first.
+	// Fingerprints are identified by hash, merging instance names. Whether a
+	// fingerprint is shared is decided over all labels; path_prefix only
+	// hides fingerprints none of whose labels start with it. total is the
+	// number of matching fingerprints before the limit.
+	ListTestHealthSharedFingerprints(ctx context.Context, arg ListTestHealthSharedFingerprintsParams) ([]ListTestHealthSharedFingerprintsRow, error)
+	// Lists the sources with daily rollups of the given instance names in a
+	// day range (inclusive).
+	ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]string, error)
+	// Lists, per label starting with path_prefix, the fingerprints of one
+	// source within a day range (inclusive) that are seen in fewer than
+	// min_targets distinct labels in all. Bad fingerprints come first, then
+	// the ones in most runs. Fingerprints are identified by hash, merging
+	// instance names. The label_ columns are the counts of the label, the
+	// others are summed over all labels.
+	ListTestHealthSpecificFingerprints(ctx context.Context, arg ListTestHealthSpecificFingerprintsParams) ([]ListTestHealthSpecificFingerprintsRow, error)
 	// The newest attempts first, capped at lim as a safeguard against targets
 	// with an unusually large number of shards and runs.
 	ListTestShardHistory(ctx context.Context, arg ListTestShardHistoryParams) ([]ListTestShardHistoryRow, error)

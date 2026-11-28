@@ -1,0 +1,24 @@
+{
+  "testHealth": {
+    "crashing": [],
+    "flaky": [],
+    "logScanning": true,
+    "sharedProblems": [],
+    "slowedDown": [],
+    "slowest": [],
+    "source": "unknown",
+    "sources": [
+      "main"
+    ],
+    "testSpecificErrors": [],
+    "totals": {
+      "crashingLabels": 0,
+      "flakyLabels": 0,
+      "labels": 0,
+      "labelsWithBadExceptions": 0,
+      "sharedProblems": 0,
+      "testTimeMs": 0
+    },
+    "windowStart": "2025-03-07T00:00:00Z"
+  }
+}

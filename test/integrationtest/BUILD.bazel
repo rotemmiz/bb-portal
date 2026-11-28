@@ -9,6 +9,7 @@ go_test(
     ],
     data = glob(["testdata/**"]) + ["//frontend:generated_graphql_files"],
     deps = [
+        "//ent/gen/ent/bazelinvocation",
         "//ent/gen/ent/runtime",
         "//internal/api/http/bepuploader",
         "//internal/database",
@@ -17,6 +18,9 @@ go_test(
         "//internal/database/dbauthservice",
         "//internal/database/embedded",
         "//internal/graphql",
+        "//internal/graphql/testhealth",
+        "//internal/testhealth/extract",
+        "//internal/testhealth/store",
         "//pkg/authmetadataextraction",
         "//pkg/proto/configuration/bb_portal",
         "//pkg/testkit",

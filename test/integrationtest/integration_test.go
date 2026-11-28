@@ -27,8 +27,11 @@ import (
 // Run `bazel run //test/integrationtest:integrationtest_test -- --update-golden` to update golden files.
 
 const (
-	bepFolderPath        = "testdata/bepfiles"
-	goldenFolderPath     = "testdata/golden"
+	bepFolderPath    = "testdata/bepfiles"
+	goldenFolderPath = "testdata/golden"
+	// queryFolderPath holds operations that are not (yet) used by the
+	// frontend.
+	queryFolderPath      = "testdata/queries"
 	consumerContractFile = "../../frontend/src/graphql/__generated__/persisted-documents.json"
 )
 
@@ -952,6 +955,59 @@ var (
 				},
 			},
 		},
+		{
+			name: "TestHealth",
+			saveDataLevel: &bb_portal.BuildEventStreamService_SaveDataLevel{
+				Level: &bb_portal.BuildEventStreamService_SaveDataLevel_BasicAndTarget{
+					BasicAndTarget: &emptypb.Empty{},
+				},
+			},
+			bepFileTestCases: []bepFileTestCase{
+				{bepFile: successfulBazelTest},
+				{bepFile: failedBazelTest},
+			},
+			// The analyzer does not run here: its rollups are written
+			// from the saved tests, with made up log findings. The
+			// tests pass and fail on the last day, which makes the
+			// failing test flaky on that day.
+			seed: seedTestHealth(
+				seededInvocation{bepFile: successfulBazelTest, daysAgo: 6},
+				seededInvocation{bepFile: successfulBazelTest, daysAgo: 1},
+				seededInvocation{bepFile: failedBazelTest, daysAgo: 1},
+			),
+			graphqlTestCases: graphqlTestTable{
+				"TestHealthApi": {
+					"default source": {},
+					"path prefix": {
+						variables: testkit.Variables{
+							"pathPrefix": "//react",
+						},
+					},
+					"limit": {
+						variables: testkit.Variables{
+							"limit": 2,
+						},
+					},
+					"unknown source": {
+						variables: testkit.Variables{
+							"source": "unknown",
+						},
+					},
+				},
+				"TargetHealthApi": {
+					"failing label": {
+						variables: testkit.Variables{
+							"label": "//next.js/pages:jest_test",
+						},
+					},
+					"unknown label": {
+						variables: testkit.Variables{
+							"label": "//does/not:exist",
+						},
+					},
+				},
+			},
+		},
 	}
 )
 
@@ -961,7 +1017,7 @@ var (
 // running a series of queries against the GraphQL API, comparing the results
 // against golden files stored in the testdata/golden folder.
 func TestFromBesToGraphql(t *testing.T) {
-	queryRegistry := testkit.LoadQueryRegistry(t, "", consumerContractFile)
+	queryRegistry := testkit.LoadQueryRegistry(t, queryFolderPath, consumerContractFile)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -991,6 +1047,10 @@ func runTestCase(t *testing.T, queryRegistry *testkit.QueryRegistry, testCase te
 			checkIfErrorMatches(t, bepFileTestCase.wantErr, err)
 			require.NoError(t, file.Close())
 		})
+	}
+
+	if testCase.seed != nil {
+		testCase.seed(ctx, t, db)
 	}
 
 	graphqlServer := startGraphqlHTTPServer(t, db)

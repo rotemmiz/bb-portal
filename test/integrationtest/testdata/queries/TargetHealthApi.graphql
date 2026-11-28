@@ -1,0 +1,63 @@
+fragment TargetHealthDailyPoint on DailyPoint {
+  day
+  runs
+  medianMs
+  failed
+  flaky
+  crashes
+  errorLines
+}
+
+query TargetHealthApi($label: String!, $source: String, $windowDays: Int) {
+  targetHealth(label: $label, source: $source, windowDays: $windowDays) {
+    label
+    source
+    daily {
+      ...TargetHealthDailyPoint
+    }
+    fingerprints {
+      label
+      runsWith
+      occurrences
+      shared
+      fingerprint {
+        id
+        kind
+        exceptionType
+        message
+        topFrame
+        bad
+        excerpt
+        targets
+        runsWith
+        occurrences
+        retryLines
+        firstSeen
+        lastSeen
+        exampleInvocationID
+        exampleLabels
+      }
+    }
+    slow {
+      label
+      runs
+      totalMs
+      medianMs
+      earlierMedianMs
+      recentMedianMs
+    }
+    flaky {
+      label
+      runs
+      flakyDays
+      flakyRuns
+      failed
+    }
+    crashing {
+      label
+      runs
+      crashes
+      timeouts
+    }
+  }
+}

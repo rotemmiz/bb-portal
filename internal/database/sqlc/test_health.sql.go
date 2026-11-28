@@ -86,6 +86,44 @@ func (q *Queries) CompleteTestHealthScan(ctx context.Context, arg CompleteTestHe
 	return result.RowsAffected(), nil
 }
 
+const countTestHealthLabelsWithBadFingerprints = `-- name: CountTestHealthLabelsWithBadFingerprints :one
+SELECT count(DISTINCT tfd.label)::bigint AS labels
+FROM test_health_target_fingerprint_dailies tfd
+JOIN test_health_fingerprints fp
+    ON fp.id = tfd.fingerprint_id
+JOIN instance_names inst
+    ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+WHERE inst.name = ANY($1::text[])
+    AND tfd.day >= $2::date
+    AND tfd.day <= $3::date
+    AND tfd.source = $4::text
+    AND fp.bad
+    AND starts_with(tfd.label, $5::text)
+`
+
+type CountTestHealthLabelsWithBadFingerprintsParams struct {
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	PathPrefix    string
+}
+
+// Counts the labels of one source starting with path_prefix that had a
+// bad fingerprint within a day range (inclusive).
+func (q *Queries) CountTestHealthLabelsWithBadFingerprints(ctx context.Context, arg CountTestHealthLabelsWithBadFingerprintsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTestHealthLabelsWithBadFingerprints,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.PathPrefix,
+	)
+	var labels int64
+	err := row.Scan(&labels)
+	return labels, err
+}
+
 const deleteExpiredTestHealth = `-- name: DeleteExpiredTestHealth :one
 WITH deleted_daily AS (
     DELETE FROM test_health_dailies
@@ -426,6 +464,83 @@ func (q *Queries) ListTestHealthDaily(ctx context.Context, arg ListTestHealthDai
 	return items, nil
 }
 
+const listTestHealthDailyForLabels = `-- name: ListTestHealthDailyForLabels :many
+SELECT
+    d.label,
+    d.day,
+    d.uncached_runs,
+    d.failed,
+    d.flaky,
+    d.crashes,
+    d.duration_histogram,
+    d.error_lines
+FROM test_health_dailies d
+JOIN instance_names inst
+    ON inst.id = d.instance_name_test_health_dailies
+WHERE inst.name = ANY($1::text[])
+    AND d.day >= $2::date
+    AND d.day <= $3::date
+    AND d.source = $4::text
+    AND d.label = ANY($5::text[])
+ORDER BY d.label COLLATE "C", d.day
+`
+
+type ListTestHealthDailyForLabelsParams struct {
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	Labels        []string
+}
+
+type ListTestHealthDailyForLabelsRow struct {
+	Label             string
+	Day               pgtype.Date
+	UncachedRuns      int64
+	Failed            int64
+	Flaky             int64
+	Crashes           int64
+	DurationHistogram []byte
+	ErrorLines        int64
+}
+
+// Lists the daily rollups of the given labels of one source in a day range
+// (inclusive). Rows of different instance names are returned separately.
+func (q *Queries) ListTestHealthDailyForLabels(ctx context.Context, arg ListTestHealthDailyForLabelsParams) ([]ListTestHealthDailyForLabelsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthDailyForLabels,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.Labels,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthDailyForLabelsRow
+	for rows.Next() {
+		var i ListTestHealthDailyForLabelsRow
+		if err := rows.Scan(
+			&i.Label,
+			&i.Day,
+			&i.UncachedRuns,
+			&i.Failed,
+			&i.Flaky,
+			&i.Crashes,
+			&i.DurationHistogram,
+			&i.ErrorLines,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTestHealthFingerprintLabelCounts = `-- name: ListTestHealthFingerprintLabelCounts :many
 SELECT
     tfd.fingerprint_id,
@@ -572,6 +687,686 @@ func (q *Queries) ListTestHealthFingerprintsByLabel(ctx context.Context, arg Lis
 			&i.RetryLines,
 			&i.ExampleInvocationID,
 			&i.ExampleLogDigest,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthLabelFingerprints = `-- name: ListTestHealthLabelFingerprints :many
+WITH mine AS (
+    SELECT
+        fp.hash,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY($2::text[])
+        AND tfd.day >= $3::date
+        AND tfd.day <= $4::date
+        AND tfd.source = $5::text
+        AND tfd.label = $6::text
+    GROUP BY fp.hash
+), pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY($2::text[])
+        AND tfd.day >= $3::date
+        AND tfd.day <= $4::date
+        AND tfd.source = $5::text
+        AND fp.hash IN (SELECT hash FROM mine)
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels
+    FROM pairs
+    GROUP BY hash
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY($2::text[])
+        AND f.hash IN (SELECT hash FROM mine)
+    GROUP BY f.hash
+)
+SELECT
+    mine.runs_with::bigint AS label_runs_with,
+    mine.occurrences::bigint AS label_occurrences,
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    mine.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels
+FROM mine
+JOIN fps
+    ON fps.hash = mine.hash
+JOIN meta
+    ON meta.hash = mine.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+ORDER BY meta.bad DESC, mine.runs_with DESC, mine.occurrences DESC, mine.hash
+LIMIT $1::int
+`
+
+type ListTestHealthLabelFingerprintsParams struct {
+	Lim           int32
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	Label         string
+}
+
+type ListTestHealthLabelFingerprintsRow struct {
+	LabelRunsWith       int64
+	LabelOccurrences    int64
+	Hash                []byte
+	Kind                string
+	ExceptionType       string
+	NormalizedMessage   string
+	TopFrame            string
+	Excerpt             string
+	Bad                 bool
+	FirstSeen           pgtype.Timestamptz
+	LastSeen            pgtype.Timestamptz
+	Targets             int64
+	RunsWith            int64
+	Occurrences         int64
+	RetryLines          int64
+	ExampleInvocationID pgtype.UUID
+	ExampleLabels       []byte
+}
+
+// Lists the fingerprints of one label of one source within a day range
+// (inclusive), bad ones first, then the ones in most runs. Fingerprints
+// are identified by hash, merging instance names. The label_ columns are
+// the counts of the label; targets and the other counts are over all
+// labels, so that shared fingerprints can be recognised.
+func (q *Queries) ListTestHealthLabelFingerprints(ctx context.Context, arg ListTestHealthLabelFingerprintsParams) ([]ListTestHealthLabelFingerprintsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthLabelFingerprints,
+		arg.Lim,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.Label,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthLabelFingerprintsRow
+	for rows.Next() {
+		var i ListTestHealthLabelFingerprintsRow
+		if err := rows.Scan(
+			&i.LabelRunsWith,
+			&i.LabelOccurrences,
+			&i.Hash,
+			&i.Kind,
+			&i.ExceptionType,
+			&i.NormalizedMessage,
+			&i.TopFrame,
+			&i.Excerpt,
+			&i.Bad,
+			&i.FirstSeen,
+			&i.LastSeen,
+			&i.Targets,
+			&i.RunsWith,
+			&i.Occurrences,
+			&i.RetryLines,
+			&i.ExampleInvocationID,
+			&i.ExampleLabels,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthLabelStats = `-- name: ListTestHealthLabelStats :many
+WITH d AS (
+    SELECT
+        d.label,
+        d.day,
+        d.uncached_runs,
+        d.passed,
+        d.failed,
+        d.flaky,
+        d.timeouts,
+        d.crashes,
+        d.duration_sum_ms,
+        d.duration_histogram,
+        d.day >= $1::date AS recent
+    FROM test_health_dailies d
+    JOIN instance_names inst
+        ON inst.id = d.instance_name_test_health_dailies
+    WHERE inst.name = ANY($2::text[])
+        AND d.day >= $3::date
+        AND d.day <= $4::date
+        AND d.source = $5::text
+        AND starts_with(d.label, $6::text)
+), per_day AS (
+    SELECT
+        label,
+        day,
+        sum(uncached_runs) AS runs,
+        sum(passed) AS passed,
+        sum(failed) AS failed,
+        sum(flaky) AS flaky,
+        sum(timeouts) AS timeouts,
+        sum(crashes) AS crashes,
+        sum(duration_sum_ms) AS duration_sum_ms,
+        bool_or(recent) AS recent
+    FROM d
+    GROUP BY label, day
+), stats AS (
+    SELECT
+        label,
+        sum(runs) AS runs,
+        sum(duration_sum_ms) AS total_ms,
+        sum(failed) AS failed,
+        sum(flaky) AS flaky_runs,
+        count(*) FILTER (WHERE flaky > 0 OR (passed > 0 AND failed > 0)) AS flaky_days,
+        sum(crashes) AS crashes,
+        sum(timeouts) AS timeouts,
+        COALESCE(sum(runs) FILTER (WHERE recent), 0) AS recent_runs,
+        COALESCE(sum(runs) FILTER (WHERE NOT recent), 0) AS earlier_runs
+    FROM per_day
+    GROUP BY label
+), buckets AS (
+    SELECT
+        d.label,
+        d.recent,
+        e.i,
+        sum(e.c::bigint) AS c
+    FROM d
+    CROSS JOIN LATERAL jsonb_array_elements_text(d.duration_histogram) WITH ORDINALITY AS e(c, i)
+    GROUP BY d.label, d.recent, e.i
+), histograms AS (
+    SELECT
+        label,
+        jsonb_agg(c ORDER BY i) FILTER (WHERE recent) AS recent_histogram,
+        jsonb_agg(c ORDER BY i) FILTER (WHERE NOT recent) AS earlier_histogram
+    FROM buckets
+    GROUP BY label
+)
+SELECT
+    s.label::text AS label,
+    s.runs::bigint AS runs,
+    s.total_ms::bigint AS total_ms,
+    s.failed::bigint AS failed,
+    s.flaky_runs::bigint AS flaky_runs,
+    s.flaky_days::bigint AS flaky_days,
+    s.crashes::bigint AS crashes,
+    s.timeouts::bigint AS timeouts,
+    s.recent_runs::bigint AS recent_runs,
+    s.earlier_runs::bigint AS earlier_runs,
+    COALESCE(h.recent_histogram, '[]'::jsonb)::jsonb AS recent_histogram,
+    COALESCE(h.earlier_histogram, '[]'::jsonb)::jsonb AS earlier_histogram
+FROM stats s
+LEFT JOIN histograms h
+    ON h.label = s.label
+ORDER BY s.label COLLATE "C"
+`
+
+type ListTestHealthLabelStatsParams struct {
+	RecentFrom    pgtype.Date
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	PathPrefix    string
+}
+
+type ListTestHealthLabelStatsRow struct {
+	Label            string
+	Runs             int64
+	TotalMs          int64
+	Failed           int64
+	FlakyRuns        int64
+	FlakyDays        int64
+	Crashes          int64
+	Timeouts         int64
+	RecentRuns       int64
+	EarlierRuns      int64
+	RecentHistogram  []byte
+	EarlierHistogram []byte
+}
+
+// Sums the daily rollups of one source per label over a day range
+// (inclusive), merging instance names. Days from recent_from on are
+// recent, the others earlier. A label-day is flaky when it has a flaky
+// run, or both a passed and a failed run. The histograms of the recent
+// and the earlier days are summed element-wise.
+func (q *Queries) ListTestHealthLabelStats(ctx context.Context, arg ListTestHealthLabelStatsParams) ([]ListTestHealthLabelStatsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthLabelStats,
+		arg.RecentFrom,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.PathPrefix,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthLabelStatsRow
+	for rows.Next() {
+		var i ListTestHealthLabelStatsRow
+		if err := rows.Scan(
+			&i.Label,
+			&i.Runs,
+			&i.TotalMs,
+			&i.Failed,
+			&i.FlakyRuns,
+			&i.FlakyDays,
+			&i.Crashes,
+			&i.Timeouts,
+			&i.RecentRuns,
+			&i.EarlierRuns,
+			&i.RecentHistogram,
+			&i.EarlierHistogram,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthSharedFingerprints = `-- name: ListTestHealthSharedFingerprints :many
+WITH pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        max(tfd.day) AS last_day
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY($2::text[])
+        AND tfd.day >= $3::date
+        AND tfd.day <= $4::date
+        AND tfd.source = $5::text
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        (array_agg(example_invocation_id ORDER BY last_day DESC)
+            FILTER (WHERE example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels,
+        bool_or(starts_with(label, $6::text)) AS matches_prefix
+    FROM pairs
+    GROUP BY hash
+    HAVING count(*) >= $7::bigint
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY($2::text[])
+        AND f.hash IN (SELECT hash FROM fps WHERE matches_prefix)
+    GROUP BY f.hash
+)
+SELECT
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    fps.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels,
+    (count(*) OVER ())::bigint AS total
+FROM fps
+JOIN meta
+    ON meta.hash = fps.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+WHERE fps.matches_prefix
+ORDER BY fps.targets DESC, fps.runs_with DESC, fps.hash
+LIMIT $1::int
+`
+
+type ListTestHealthSharedFingerprintsParams struct {
+	Lim           int32
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	PathPrefix    string
+	MinTargets    int64
+}
+
+type ListTestHealthSharedFingerprintsRow struct {
+	Hash                []byte
+	Kind                string
+	ExceptionType       string
+	NormalizedMessage   string
+	TopFrame            string
+	Excerpt             string
+	Bad                 bool
+	FirstSeen           pgtype.Timestamptz
+	LastSeen            pgtype.Timestamptz
+	Targets             int64
+	RunsWith            int64
+	Occurrences         int64
+	RetryLines          int64
+	ExampleInvocationID pgtype.UUID
+	ExampleLabels       []byte
+	Total               int64
+}
+
+// Lists the fingerprints of one source seen in at least min_targets
+// distinct labels within a day range (inclusive), most labels first.
+// Fingerprints are identified by hash, merging instance names. Whether a
+// fingerprint is shared is decided over all labels; path_prefix only
+// hides fingerprints none of whose labels start with it. total is the
+// number of matching fingerprints before the limit.
+func (q *Queries) ListTestHealthSharedFingerprints(ctx context.Context, arg ListTestHealthSharedFingerprintsParams) ([]ListTestHealthSharedFingerprintsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthSharedFingerprints,
+		arg.Lim,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.PathPrefix,
+		arg.MinTargets,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthSharedFingerprintsRow
+	for rows.Next() {
+		var i ListTestHealthSharedFingerprintsRow
+		if err := rows.Scan(
+			&i.Hash,
+			&i.Kind,
+			&i.ExceptionType,
+			&i.NormalizedMessage,
+			&i.TopFrame,
+			&i.Excerpt,
+			&i.Bad,
+			&i.FirstSeen,
+			&i.LastSeen,
+			&i.Targets,
+			&i.RunsWith,
+			&i.Occurrences,
+			&i.RetryLines,
+			&i.ExampleInvocationID,
+			&i.ExampleLabels,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthSources = `-- name: ListTestHealthSources :many
+SELECT DISTINCT d.source::text AS source
+FROM test_health_dailies d
+JOIN instance_names inst
+    ON inst.id = d.instance_name_test_health_dailies
+WHERE inst.name = ANY($1::text[])
+    AND d.day >= $2::date
+    AND d.day <= $3::date
+ORDER BY 1
+`
+
+type ListTestHealthSourcesParams struct {
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+}
+
+// Lists the sources with daily rollups of the given instance names in a
+// day range (inclusive).
+func (q *Queries) ListTestHealthSources(ctx context.Context, arg ListTestHealthSourcesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTestHealthSources, arg.InstanceNames, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var source string
+		if err := rows.Scan(&source); err != nil {
+			return nil, err
+		}
+		items = append(items, source)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthSpecificFingerprints = `-- name: ListTestHealthSpecificFingerprints :many
+WITH pairs AS (
+    SELECT
+        fp.hash,
+        tfd.label,
+        sum(tfd.runs_with) AS runs_with,
+        sum(tfd.occurrences) AS occurrences,
+        sum(tfd.retry_lines) AS retry_lines,
+        (array_agg(tfd.example_invocation_id ORDER BY tfd.day DESC)
+            FILTER (WHERE tfd.example_invocation_id IS NOT NULL))[1] AS example_invocation_id,
+        max(tfd.day) AS last_day
+    FROM test_health_target_fingerprint_dailies tfd
+    JOIN test_health_fingerprints fp
+        ON fp.id = tfd.fingerprint_id
+    JOIN instance_names inst
+        ON inst.id = tfd.instance_name_test_health_target_fingerprint_dailies
+    WHERE inst.name = ANY($3::text[])
+        AND tfd.day >= $4::date
+        AND tfd.day <= $5::date
+        AND tfd.source = $6::text
+    GROUP BY fp.hash, tfd.label
+), fps AS (
+    SELECT
+        hash,
+        count(*) AS targets,
+        sum(runs_with) AS runs_with,
+        sum(occurrences) AS occurrences,
+        sum(retry_lines) AS retry_lines,
+        to_jsonb((array_agg(label ORDER BY runs_with DESC, label COLLATE "C"))[1:5]) AS example_labels
+    FROM pairs
+    GROUP BY hash
+    HAVING count(*) < $7::bigint
+), meta AS (
+    SELECT
+        f.hash,
+        min(f.id) AS representative_id,
+        bool_or(f.bad) AS bad,
+        min(f.first_seen) AS first_seen,
+        max(f.last_seen) AS last_seen
+    FROM test_health_fingerprints f
+    JOIN instance_names inst
+        ON inst.id = f.instance_name_test_health_fingerprints
+    WHERE inst.name = ANY($3::text[])
+        AND f.hash IN (SELECT hash FROM fps)
+    GROUP BY f.hash
+)
+SELECT
+    p.label::text AS label,
+    p.runs_with::bigint AS label_runs_with,
+    p.occurrences::bigint AS label_occurrences,
+    fps.hash::bytea AS hash,
+    rep.kind::text AS kind,
+    rep.exception_type::text AS exception_type,
+    rep.normalized_message::text AS normalized_message,
+    rep.top_frame::text AS top_frame,
+    rep.excerpt::text AS excerpt,
+    meta.bad::boolean AS bad,
+    meta.first_seen::timestamptz AS first_seen,
+    meta.last_seen::timestamptz AS last_seen,
+    fps.targets::bigint AS targets,
+    fps.runs_with::bigint AS runs_with,
+    fps.occurrences::bigint AS occurrences,
+    fps.retry_lines::bigint AS retry_lines,
+    p.example_invocation_id::uuid AS example_invocation_id,
+    COALESCE(fps.example_labels, '[]'::jsonb)::jsonb AS example_labels
+FROM pairs p
+JOIN fps
+    ON fps.hash = p.hash
+JOIN meta
+    ON meta.hash = p.hash
+JOIN test_health_fingerprints rep
+    ON rep.id = meta.representative_id
+WHERE starts_with(p.label, $1::text)
+ORDER BY meta.bad DESC, p.runs_with DESC, p.occurrences DESC, p.label COLLATE "C", p.hash
+LIMIT $2::int
+`
+
+type ListTestHealthSpecificFingerprintsParams struct {
+	PathPrefix    string
+	Lim           int32
+	InstanceNames []string
+	FromDay       pgtype.Date
+	ToDay         pgtype.Date
+	Source        string
+	MinTargets    int64
+}
+
+type ListTestHealthSpecificFingerprintsRow struct {
+	Label               string
+	LabelRunsWith       int64
+	LabelOccurrences    int64
+	Hash                []byte
+	Kind                string
+	ExceptionType       string
+	NormalizedMessage   string
+	TopFrame            string
+	Excerpt             string
+	Bad                 bool
+	FirstSeen           pgtype.Timestamptz
+	LastSeen            pgtype.Timestamptz
+	Targets             int64
+	RunsWith            int64
+	Occurrences         int64
+	RetryLines          int64
+	ExampleInvocationID pgtype.UUID
+	ExampleLabels       []byte
+}
+
+// Lists, per label starting with path_prefix, the fingerprints of one
+// source within a day range (inclusive) that are seen in fewer than
+// min_targets distinct labels in all. Bad fingerprints come first, then
+// the ones in most runs. Fingerprints are identified by hash, merging
+// instance names. The label_ columns are the counts of the label, the
+// others are summed over all labels.
+func (q *Queries) ListTestHealthSpecificFingerprints(ctx context.Context, arg ListTestHealthSpecificFingerprintsParams) ([]ListTestHealthSpecificFingerprintsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthSpecificFingerprints,
+		arg.PathPrefix,
+		arg.Lim,
+		arg.InstanceNames,
+		arg.FromDay,
+		arg.ToDay,
+		arg.Source,
+		arg.MinTargets,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthSpecificFingerprintsRow
+	for rows.Next() {
+		var i ListTestHealthSpecificFingerprintsRow
+		if err := rows.Scan(
+			&i.Label,
+			&i.LabelRunsWith,
+			&i.LabelOccurrences,
+			&i.Hash,
+			&i.Kind,
+			&i.ExceptionType,
+			&i.NormalizedMessage,
+			&i.TopFrame,
+			&i.Excerpt,
+			&i.Bad,
+			&i.FirstSeen,
+			&i.LastSeen,
+			&i.Targets,
+			&i.RunsWith,
+			&i.Occurrences,
+			&i.RetryLines,
+			&i.ExampleInvocationID,
+			&i.ExampleLabels,
 		); err != nil {
 			return nil, err
 		}

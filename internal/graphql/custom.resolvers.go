@@ -18,6 +18,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/internal/graphql/helpers"
 	"github.com/buildbarn/bb-portal/internal/graphql/model"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/google/uuid"
 )
@@ -122,4 +123,23 @@ func (r *queryResolver) TestShardHistory(ctx context.Context, targetID string, i
 		return nil, err
 	}
 	return r.insights.ShardHistory(ctx, targetDBID, invocationID)
+}
+
+// TestHealth is the resolver for the testHealth field.
+func (r *queryResolver) TestHealth(ctx context.Context, source *string, windowDays *int, pathPrefix *string, limit *int) (*model.TestHealth, error) {
+	return r.testHealth.Health(ctx, testhealth.HealthArgs{
+		Source:     source,
+		WindowDays: intOrZero(windowDays),
+		PathPrefix: pathPrefix,
+		Limit:      intOrZero(limit),
+	})
+}
+
+// TargetHealth is the resolver for the targetHealth field.
+func (r *queryResolver) TargetHealth(ctx context.Context, label string, source *string, windowDays *int) (*model.TargetHealth, error) {
+	return r.testHealth.Target(ctx, testhealth.TargetArgs{
+		Label:      label,
+		Source:     source,
+		WindowDays: intOrZero(windowDays),
+	})
 }

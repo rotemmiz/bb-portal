@@ -13,6 +13,56 @@ type BaselineRun struct {
 	Status     string `json:"status"`
 }
 
+type CrashingTest struct {
+	Label    string        `json:"label"`
+	Runs     int           `json:"runs"`
+	Crashes  int           `json:"crashes"`
+	Timeouts int           `json:"timeouts"`
+	Daily    []*DailyPoint `json:"daily"`
+}
+
+type DailyPoint struct {
+	Day        time.Time `json:"day"`
+	Runs       int       `json:"runs"`
+	MedianMs   *float64  `json:"medianMs,omitempty"`
+	Failed     int       `json:"failed"`
+	Flaky      int       `json:"flaky"`
+	Crashes    int       `json:"crashes"`
+	ErrorLines int       `json:"errorLines"`
+}
+
+type FlakyTest struct {
+	Label     string        `json:"label"`
+	Runs      int           `json:"runs"`
+	FlakyDays int           `json:"flakyDays"`
+	FlakyRuns int           `json:"flakyRuns"`
+	Failed    int           `json:"failed"`
+	Daily     []*DailyPoint `json:"daily"`
+}
+
+// A normalized error, exception or crash found in test logs. Counts are
+// summed over all labels of the window.
+type HealthFingerprint struct {
+	ID            string  `json:"id"`
+	Kind          string  `json:"kind"`
+	ExceptionType *string `json:"exceptionType,omitempty"`
+	Message       string  `json:"message"`
+	TopFrame      *string `json:"topFrame,omitempty"`
+	// Whether the exception type indicates a bug.
+	Bad     bool   `json:"bad"`
+	Excerpt string `json:"excerpt"`
+	// The number of distinct labels it was seen in.
+	Targets int `json:"targets"`
+	// The number of runs whose log contained it.
+	RunsWith            int       `json:"runsWith"`
+	Occurrences         int       `json:"occurrences"`
+	RetryLines          int       `json:"retryLines"`
+	FirstSeen           time.Time `json:"firstSeen"`
+	LastSeen            time.Time `json:"lastSeen"`
+	ExampleInvocationID *string   `json:"exampleInvocationID,omitempty"`
+	ExampleLabels       []string  `json:"exampleLabels"`
+}
+
 type InvocationTestOverview struct {
 	InvocationID uuid.UUID  `json:"invocationID"`
 	StartedAt    *time.Time `json:"startedAt,omitempty"`
@@ -46,6 +96,38 @@ type ShardPoint struct {
 	DurationMs int    `json:"durationMs"`
 }
 
+type SlowTest struct {
+	Label   string  `json:"label"`
+	Runs    int     `json:"runs"`
+	TotalMs float64 `json:"totalMs"`
+	// Approximate median duration over the window.
+	MedianMs *float64 `json:"medianMs,omitempty"`
+	// Approximate median duration before the last 3 days.
+	EarlierMedianMs *float64 `json:"earlierMedianMs,omitempty"`
+	// Approximate median duration over the last 3 days.
+	RecentMedianMs *float64      `json:"recentMedianMs,omitempty"`
+	Daily          []*DailyPoint `json:"daily"`
+}
+
+// A fingerprint as seen in one label.
+type TargetFingerprint struct {
+	Label       string             `json:"label"`
+	Fingerprint *HealthFingerprint `json:"fingerprint"`
+	RunsWith    int                `json:"runsWith"`
+	Occurrences int                `json:"occurrences"`
+	Shared      bool               `json:"shared"`
+}
+
+type TargetHealth struct {
+	Label        string               `json:"label"`
+	Source       *string              `json:"source,omitempty"`
+	Daily        []*DailyPoint        `json:"daily"`
+	Fingerprints []*TargetFingerprint `json:"fingerprints"`
+	Slow         *SlowTest            `json:"slow,omitempty"`
+	Flaky        *FlakyTest           `json:"flaky,omitempty"`
+	Crashing     *CrashingTest        `json:"crashing,omitempty"`
+}
+
 // Recent uncached runs of the same target in earlier invocations.
 type TestBaseline struct {
 	TestSummaryID string   `json:"testSummaryID"`
@@ -53,6 +135,47 @@ type TestBaseline struct {
 	RunCount      int      `json:"runCount"`
 	// Oldest to newest.
 	Recent []*BaselineRun `json:"recent"`
+}
+
+// Test health over a window of days, read from the daily rollups written by
+// the test health analyzer. All lists are limited to one build source.
+type TestHealth struct {
+	// The sources with rollups in the window.
+	Sources []string `json:"sources"`
+	// The source the lists are for, or null if there is no data.
+	Source *string `json:"source,omitempty"`
+	// Whether test logs are scanned. Without it, there are no fingerprints.
+	LogScanning bool `json:"logScanning"`
+	// The first day of the window (UTC midnight).
+	WindowStart time.Time         `json:"windowStart"`
+	Totals      *TestHealthTotals `json:"totals"`
+	// Fingerprints seen in many labels, which point at infrastructure rather
+	// than at one test. Whether a fingerprint is shared is decided over all
+	// labels, regardless of pathPrefix.
+	SharedProblems []*HealthFingerprint `json:"sharedProblems"`
+	// Labels by total test time.
+	Slowest []*SlowTest `json:"slowest"`
+	// Labels whose median over the last 3 days is at least 1.5 times, and more
+	// than 5 s above, the median of the earlier days of the window, with at
+	// least 5 runs on each side.
+	SlowedDown []*SlowTest `json:"slowedDown"`
+	// Labels with flaky days: days with a flaky run, or with both a passed and
+	// a failed run.
+	Flaky []*FlakyTest `json:"flaky"`
+	// Labels with crashes: timeouts, exit codes other than 0 and 1, or crash
+	// markers in the log.
+	Crashing []*CrashingTest `json:"crashing"`
+	// Fingerprints of single labels that are not shared, bad ones first.
+	TestSpecificErrors []*TargetFingerprint `json:"testSpecificErrors"`
+}
+
+type TestHealthTotals struct {
+	TestTimeMs              float64 `json:"testTimeMs"`
+	Labels                  int     `json:"labels"`
+	FlakyLabels             int     `json:"flakyLabels"`
+	CrashingLabels          int     `json:"crashingLabels"`
+	SharedProblems          int     `json:"sharedProblems"`
+	LabelsWithBadExceptions int     `json:"labelsWithBadExceptions"`
 }
 
 type TestRunPoint struct {

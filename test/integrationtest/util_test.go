@@ -5,15 +5,21 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"sort"
 	"testing"
+	"time"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
 	"github.com/buildbarn/bb-portal/internal/api/http/bepuploader"
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/buildeventrecorder"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/embedded"
 	"github.com/buildbarn/bb-portal/internal/graphql"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
+	"github.com/buildbarn/bb-portal/internal/testhealth/extract"
+	"github.com/buildbarn/bb-portal/internal/testhealth/store"
 	"github.com/buildbarn/bb-portal/pkg/authmetadataextraction"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-storage/pkg/auth"
@@ -21,6 +27,7 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/digest"
 	"github.com/buildbarn/bb-storage/pkg/jmespath"
 	jmespath_config "github.com/buildbarn/bb-storage/pkg/proto/configuration/jmespath"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace"
@@ -67,8 +74,89 @@ func setupTestBepUploader(t *testing.T, db database.Client, testCase testCase) *
 	return bepUploader
 }
 
+// testHealthNow is the time the test health queries are answered at. The
+// seeded rollups fall on the days before it.
+var testHealthNow = time.Date(2025, 3, 20, 12, 0, 0, 0, time.UTC)
+
+var testHealthConfig = testhealth.ServiceConfig{
+	DefaultSource: "main",
+	LogScanning:   true,
+	// Low enough for the few labels of the BEP files to share a
+	// fingerprint.
+	SharedMinTargets: 2,
+	Now:              func() time.Time { return testHealthNow },
+}
+
+// seededInvocation is an invocation whose tests are written to the test
+// health rollups daysAgo days before testHealthNow.
+type seededInvocation struct {
+	bepFile bepFile
+	daysAgo int
+}
+
+// seedTestHealth writes test health rollups of the given invocations, as
+// the analyzer would. All attempts count as uncached, so that every label
+// of the BEP files gets a rollup. Every label gets a fingerprint shared by
+// all labels, and the first label of each invocation also a bad one of its
+// own.
+func seedTestHealth(invocations ...seededInvocation) func(ctx context.Context, t *testing.T, db database.Client) {
+	return func(ctx context.Context, t *testing.T, db database.Client) {
+		ctx = dbauthservice.NewContextWithDbAuthServiceBypass(ctx)
+		shared := extract.Finding{
+			Hash:       [16]byte{1},
+			Kind:       extract.KindError,
+			Message:    "connection to <HOST> refused",
+			Count:      2,
+			RetryLines: 1,
+			Excerpt:    "ERROR: connection to localhost:1234 refused",
+		}
+		specific := extract.Finding{
+			Hash:          [16]byte{2},
+			Kind:          extract.KindException,
+			ExceptionType: "NullPointerException",
+			Message:       "value is <N>",
+			TopFrame:      "example.Widget.render",
+			Bad:           true,
+			Count:         1,
+			Excerpt:       "NullPointerException: value is 0\n\tat example.Widget.render",
+		}
+		for _, seeded := range invocations {
+			invocationID := uuid.MustParse(seeded.bepFile.invocationID)
+			inv, err := db.Ent().BazelInvocation.Query().Where(bazelinvocation.InvocationID(invocationID)).Only(ctx)
+			require.NoError(t, err)
+			attempts, err := db.Sqlc().ListInvocationTestAttempts(ctx, inv.ID)
+			require.NoError(t, err)
+			for i := range attempts {
+				attempts[i].Cached = false
+			}
+			rollups := store.BuildRollups(attempts)
+			labels := make([]string, 0, len(rollups))
+			for label := range rollups {
+				labels = append(labels, label)
+			}
+			sort.Strings(labels)
+			findings := map[string][]store.LogFindings{}
+			for j, label := range labels {
+				logFindings := store.LogFindings{Digest: "0123abcd-10", Findings: []extract.Finding{shared}}
+				if j == 0 {
+					logFindings.Findings = append(logFindings.Findings, specific)
+				}
+				findings[label] = []store.LogFindings{logFindings}
+				for _, a := range attempts {
+					if a.Label == label {
+						rollups[label].AddLog(a, extract.Result{ErrorLines: 2, Exceptions: len(logFindings.Findings) - 1})
+						break
+					}
+				}
+			}
+			day := testHealthNow.AddDate(0, 0, -seeded.daysAgo)
+			require.NoError(t, (&store.Store{}).WriteInvocation(ctx, db, day, "main", rollups, findings, invocationID))
+		}
+	}
+}
+
 func startGraphqlHTTPServer(t *testing.T, db database.Client) *httptest.Server {
-	srv := graphql.NewGraphqlHandler(db, trace.NewNoopTracerProvider())
+	srv := graphql.NewGraphqlHandler(db, trace.NewNoopTracerProvider(), testHealthConfig)
 
 	// Bypass DB auth service for integration tests.
 	srv.AroundOperations(func(ctx context.Context, next gqlgen.OperationHandler) gqlgen.ResponseHandler {

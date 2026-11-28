@@ -12,6 +12,7 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/graphql"
+	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	auth_configuration "github.com/buildbarn/bb-storage/pkg/auth/configuration"
 	"github.com/buildbarn/bb-storage/pkg/clock"
@@ -25,7 +26,8 @@ import (
 )
 
 // StartGraphqlAPIService creates a new service that serves the graphql API and
-// associated endpoints.
+// associated endpoints. testHealthConfig configures the test health
+// queries.
 func StartGraphqlAPIService(
 	configuration *bb_portal.GraphqlApiService,
 	siblingsGroup program.Group,
@@ -34,6 +36,7 @@ func StartGraphqlAPIService(
 	router *http.ServeMux,
 	tracerProvider trace.TracerProvider,
 	dbClient database.Client,
+	testHealthConfig testhealth.ServiceConfig,
 ) error {
 	if dbClient == nil {
 		return status.Error(codes.NotFound, "No Database configured")
@@ -52,7 +55,7 @@ func StartGraphqlAPIService(
 
 	dbAuthService := dbauthservice.NewDbAuthService(dbClient.Ent(), clock.SystemClock, readAuthorizer, time.Second*5)
 
-	srv := graphql.NewGraphqlHandler(dbClient, tracerProvider)
+	srv := graphql.NewGraphqlHandler(dbClient, tracerProvider, testHealthConfig)
 	srv.AroundOperations(func(ctx context.Context, next gqlgen.OperationHandler) gqlgen.ResponseHandler {
 		return next(dbauthservice.NewContextWithDbAuthService(ctx, dbAuthService))
 	})

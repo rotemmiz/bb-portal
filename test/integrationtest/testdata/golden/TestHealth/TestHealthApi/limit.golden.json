@@ -1,0 +1,159 @@
+{
+  "testHealth": {
+    "crashing": [],
+    "flaky": [
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1041.2502929101652,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 4,
+            "failed": 1,
+            "flaky": 0,
+            "medianMs": 1041.2502929101652,
+            "runs": 2
+          }
+        ],
+        "failed": 1,
+        "flakyDays": 1,
+        "flakyRuns": 0,
+        "label": "//next.js/pages:jest_test",
+        "runs": 3
+      }
+    ],
+    "logScanning": true,
+    "sharedProblems": [
+      {
+        "bad": false,
+        "exampleInvocationID": "10a37e86-6e2b-4adb-83dd-c2906f42bdd6",
+        "exampleLabels": [
+          "//next.js/pages:jest_test",
+          "//next.js:build_smoke_test",
+          "//next.js:build_test",
+          "//react-webpack:build_smoke_test",
+          "//react/src:lint"
+        ],
+        "exceptionType": null,
+        "excerpt": "ERROR: connection to localhost:1234 refused",
+        "firstSeen": "2025-03-14T12:00:00Z",
+        "id": "01000000000000000000000000000000",
+        "kind": "error",
+        "lastSeen": "2025-03-19T12:00:00Z",
+        "message": "connection to \u003cHOST\u003e refused",
+        "occurrences": 50,
+        "retryLines": 25,
+        "runsWith": 25,
+        "targets": 11,
+        "topFrame": null
+      }
+    ],
+    "slowedDown": [],
+    "slowest": [
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1041.2502929101652,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 4,
+            "failed": 1,
+            "flaky": 0,
+            "medianMs": 1041.2502929101652,
+            "runs": 2
+          }
+        ],
+        "earlierMedianMs": 1041.2502929101652,
+        "label": "//next.js/pages:jest_test",
+        "medianMs": 1041.2502929101652,
+        "recentMedianMs": 1041.2502929101652,
+        "runs": 3,
+        "totalMs": 3650
+      },
+      {
+        "daily": [
+          {
+            "crashes": 0,
+            "day": "2025-03-14T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1626.9535826721328,
+            "runs": 1
+          },
+          {
+            "crashes": 0,
+            "day": "2025-03-19T00:00:00Z",
+            "errorLines": 2,
+            "failed": 0,
+            "flaky": 0,
+            "medianMs": 1626.9535826721328,
+            "runs": 1
+          }
+        ],
+        "earlierMedianMs": 1626.9535826721328,
+        "label": "//react/src:test",
+        "medianMs": 1626.9535826721328,
+        "recentMedianMs": 1626.9535826721328,
+        "runs": 2,
+        "totalMs": 3430
+      }
+    ],
+    "source": "main",
+    "sources": [
+      "main"
+    ],
+    "testSpecificErrors": [
+      {
+        "fingerprint": {
+          "bad": true,
+          "exampleInvocationID": "10a37e86-6e2b-4adb-83dd-c2906f42bdd6",
+          "exampleLabels": [
+            "//next.js/pages:jest_test"
+          ],
+          "exceptionType": "NullPointerException",
+          "excerpt": "NullPointerException: value is 0\n\tat example.Widget.render",
+          "firstSeen": "2025-03-14T12:00:00Z",
+          "id": "02000000000000000000000000000000",
+          "kind": "exception",
+          "lastSeen": "2025-03-19T12:00:00Z",
+          "message": "value is \u003cN\u003e",
+          "occurrences": 3,
+          "retryLines": 0,
+          "runsWith": 3,
+          "targets": 1,
+          "topFrame": "example.Widget.render"
+        },
+        "label": "//next.js/pages:jest_test",
+        "occurrences": 3,
+        "runsWith": 3,
+        "shared": false
+      }
+    ],
+    "totals": {
+      "crashingLabels": 0,
+      "flakyLabels": 1,
+      "labels": 11,
+      "labelsWithBadExceptions": 1,
+      "sharedProblems": 1,
+      "testTimeMs": 12582
+    },
+    "windowStart": "2025-03-07T00:00:00Z"
+  }
+}

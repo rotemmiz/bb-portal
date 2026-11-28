@@ -2,6 +2,9 @@ package integrationtest
 
 import (
 	"context"
+	"testing"
+
+	"github.com/buildbarn/bb-portal/internal/database"
 
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
 	"github.com/buildbarn/bb-portal/pkg/testkit"
@@ -40,5 +43,7 @@ type testCase struct {
 	buildKey         string
 	mockUUID         *string
 	bepFileTestCases []bepFileTestCase
+	// seed, if set, adds data after the BEP files are saved.
+	seed             func(ctx context.Context, t *testing.T, db database.Client)
 	graphqlTestCases graphqlTestTable
 }
