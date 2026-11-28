@@ -215,6 +215,75 @@ func HasFilePathsWith(preds ...predicate.FilePath) predicate.InstanceName {
 	})
 }
 
+// HasTestHealthDailies applies the HasEdge predicate on the "test_health_dailies" edge.
+func HasTestHealthDailies() predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, TestHealthDailiesTable, TestHealthDailiesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTestHealthDailiesWith applies the HasEdge predicate on the "test_health_dailies" edge with a given conditions (other predicates).
+func HasTestHealthDailiesWith(preds ...predicate.TestHealthDaily) predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := newTestHealthDailiesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTestHealthFingerprints applies the HasEdge predicate on the "test_health_fingerprints" edge.
+func HasTestHealthFingerprints() predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, TestHealthFingerprintsTable, TestHealthFingerprintsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTestHealthFingerprintsWith applies the HasEdge predicate on the "test_health_fingerprints" edge with a given conditions (other predicates).
+func HasTestHealthFingerprintsWith(preds ...predicate.TestHealthFingerprint) predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := newTestHealthFingerprintsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTestHealthTargetFingerprintDailies applies the HasEdge predicate on the "test_health_target_fingerprint_dailies" edge.
+func HasTestHealthTargetFingerprintDailies() predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, TestHealthTargetFingerprintDailiesTable, TestHealthTargetFingerprintDailiesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTestHealthTargetFingerprintDailiesWith applies the HasEdge predicate on the "test_health_target_fingerprint_dailies" edge with a given conditions (other predicates).
+func HasTestHealthTargetFingerprintDailiesWith(preds ...predicate.TestHealthTargetFingerprintDaily) predicate.InstanceName {
+	return predicate.InstanceName(func(s *sql.Selector) {
+		step := newTestHealthTargetFingerprintDailiesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.InstanceName) predicate.InstanceName {
 	return predicate.InstanceName(sql.AndPredicates(predicates...))

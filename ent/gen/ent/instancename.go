@@ -34,16 +34,25 @@ type InstanceNameEdges struct {
 	Targets []*Target `json:"targets,omitempty"`
 	// FilePaths holds the value of the file_paths edge.
 	FilePaths []*FilePath `json:"file_paths,omitempty"`
+	// TestHealthDailies holds the value of the test_health_dailies edge.
+	TestHealthDailies []*TestHealthDaily `json:"test_health_dailies,omitempty"`
+	// TestHealthFingerprints holds the value of the test_health_fingerprints edge.
+	TestHealthFingerprints []*TestHealthFingerprint `json:"test_health_fingerprints,omitempty"`
+	// TestHealthTargetFingerprintDailies holds the value of the test_health_target_fingerprint_dailies edge.
+	TestHealthTargetFingerprintDailies []*TestHealthTargetFingerprintDaily `json:"test_health_target_fingerprint_dailies,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [7]bool
 	// totalCount holds the count of the edges above.
 	totalCount [4]map[string]int
 
-	namedBazelInvocations map[string][]*BazelInvocation
-	namedBuilds           map[string][]*Build
-	namedTargets          map[string][]*Target
-	namedFilePaths        map[string][]*FilePath
+	namedBazelInvocations                   map[string][]*BazelInvocation
+	namedBuilds                             map[string][]*Build
+	namedTargets                            map[string][]*Target
+	namedFilePaths                          map[string][]*FilePath
+	namedTestHealthDailies                  map[string][]*TestHealthDaily
+	namedTestHealthFingerprints             map[string][]*TestHealthFingerprint
+	namedTestHealthTargetFingerprintDailies map[string][]*TestHealthTargetFingerprintDaily
 }
 
 // BazelInvocationsOrErr returns the BazelInvocations value or an error if the edge
@@ -80,6 +89,33 @@ func (e InstanceNameEdges) FilePathsOrErr() ([]*FilePath, error) {
 		return e.FilePaths, nil
 	}
 	return nil, &NotLoadedError{edge: "file_paths"}
+}
+
+// TestHealthDailiesOrErr returns the TestHealthDailies value or an error if the edge
+// was not loaded in eager-loading.
+func (e InstanceNameEdges) TestHealthDailiesOrErr() ([]*TestHealthDaily, error) {
+	if e.loadedTypes[4] {
+		return e.TestHealthDailies, nil
+	}
+	return nil, &NotLoadedError{edge: "test_health_dailies"}
+}
+
+// TestHealthFingerprintsOrErr returns the TestHealthFingerprints value or an error if the edge
+// was not loaded in eager-loading.
+func (e InstanceNameEdges) TestHealthFingerprintsOrErr() ([]*TestHealthFingerprint, error) {
+	if e.loadedTypes[5] {
+		return e.TestHealthFingerprints, nil
+	}
+	return nil, &NotLoadedError{edge: "test_health_fingerprints"}
+}
+
+// TestHealthTargetFingerprintDailiesOrErr returns the TestHealthTargetFingerprintDailies value or an error if the edge
+// was not loaded in eager-loading.
+func (e InstanceNameEdges) TestHealthTargetFingerprintDailiesOrErr() ([]*TestHealthTargetFingerprintDaily, error) {
+	if e.loadedTypes[6] {
+		return e.TestHealthTargetFingerprintDailies, nil
+	}
+	return nil, &NotLoadedError{edge: "test_health_target_fingerprint_dailies"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -149,6 +185,21 @@ func (_m *InstanceName) QueryTargets() *TargetQuery {
 // QueryFilePaths queries the "file_paths" edge of the InstanceName entity.
 func (_m *InstanceName) QueryFilePaths() *FilePathQuery {
 	return NewInstanceNameClient(_m.config).QueryFilePaths(_m)
+}
+
+// QueryTestHealthDailies queries the "test_health_dailies" edge of the InstanceName entity.
+func (_m *InstanceName) QueryTestHealthDailies() *TestHealthDailyQuery {
+	return NewInstanceNameClient(_m.config).QueryTestHealthDailies(_m)
+}
+
+// QueryTestHealthFingerprints queries the "test_health_fingerprints" edge of the InstanceName entity.
+func (_m *InstanceName) QueryTestHealthFingerprints() *TestHealthFingerprintQuery {
+	return NewInstanceNameClient(_m.config).QueryTestHealthFingerprints(_m)
+}
+
+// QueryTestHealthTargetFingerprintDailies queries the "test_health_target_fingerprint_dailies" edge of the InstanceName entity.
+func (_m *InstanceName) QueryTestHealthTargetFingerprintDailies() *TestHealthTargetFingerprintDailyQuery {
+	return NewInstanceNameClient(_m.config).QueryTestHealthTargetFingerprintDailies(_m)
 }
 
 // Update returns a builder for updating this InstanceName.
@@ -273,6 +324,78 @@ func (_m *InstanceName) appendNamedFilePaths(name string, edges ...*FilePath) {
 		_m.Edges.namedFilePaths[name] = []*FilePath{}
 	} else {
 		_m.Edges.namedFilePaths[name] = append(_m.Edges.namedFilePaths[name], edges...)
+	}
+}
+
+// NamedTestHealthDailies returns the TestHealthDailies named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *InstanceName) NamedTestHealthDailies(name string) ([]*TestHealthDaily, error) {
+	if _m.Edges.namedTestHealthDailies == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedTestHealthDailies[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *InstanceName) appendNamedTestHealthDailies(name string, edges ...*TestHealthDaily) {
+	if _m.Edges.namedTestHealthDailies == nil {
+		_m.Edges.namedTestHealthDailies = make(map[string][]*TestHealthDaily)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedTestHealthDailies[name] = []*TestHealthDaily{}
+	} else {
+		_m.Edges.namedTestHealthDailies[name] = append(_m.Edges.namedTestHealthDailies[name], edges...)
+	}
+}
+
+// NamedTestHealthFingerprints returns the TestHealthFingerprints named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *InstanceName) NamedTestHealthFingerprints(name string) ([]*TestHealthFingerprint, error) {
+	if _m.Edges.namedTestHealthFingerprints == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedTestHealthFingerprints[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *InstanceName) appendNamedTestHealthFingerprints(name string, edges ...*TestHealthFingerprint) {
+	if _m.Edges.namedTestHealthFingerprints == nil {
+		_m.Edges.namedTestHealthFingerprints = make(map[string][]*TestHealthFingerprint)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedTestHealthFingerprints[name] = []*TestHealthFingerprint{}
+	} else {
+		_m.Edges.namedTestHealthFingerprints[name] = append(_m.Edges.namedTestHealthFingerprints[name], edges...)
+	}
+}
+
+// NamedTestHealthTargetFingerprintDailies returns the TestHealthTargetFingerprintDailies named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *InstanceName) NamedTestHealthTargetFingerprintDailies(name string) ([]*TestHealthTargetFingerprintDaily, error) {
+	if _m.Edges.namedTestHealthTargetFingerprintDailies == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedTestHealthTargetFingerprintDailies[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *InstanceName) appendNamedTestHealthTargetFingerprintDailies(name string, edges ...*TestHealthTargetFingerprintDaily) {
+	if _m.Edges.namedTestHealthTargetFingerprintDailies == nil {
+		_m.Edges.namedTestHealthTargetFingerprintDailies = make(map[string][]*TestHealthTargetFingerprintDaily)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedTestHealthTargetFingerprintDailies[name] = []*TestHealthTargetFingerprintDaily{}
+	} else {
+		_m.Edges.namedTestHealthTargetFingerprintDailies[name] = append(_m.Edges.namedTestHealthTargetFingerprintDailies[name], edges...)
 	}
 }
 

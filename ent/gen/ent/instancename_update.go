@@ -16,6 +16,9 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/instancename"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/predicate"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 )
 
 // InstanceNameUpdate is the builder for updating InstanceName entities.
@@ -89,6 +92,51 @@ func (_u *InstanceNameUpdate) AddFilePaths(v ...*FilePath) *InstanceNameUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddFilePathIDs(ids...)
+}
+
+// AddTestHealthDailyIDs adds the "test_health_dailies" edge to the TestHealthDaily entity by IDs.
+func (_u *InstanceNameUpdate) AddTestHealthDailyIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.AddTestHealthDailyIDs(ids...)
+	return _u
+}
+
+// AddTestHealthDailies adds the "test_health_dailies" edges to the TestHealthDaily entity.
+func (_u *InstanceNameUpdate) AddTestHealthDailies(v ...*TestHealthDaily) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthDailyIDs(ids...)
+}
+
+// AddTestHealthFingerprintIDs adds the "test_health_fingerprints" edge to the TestHealthFingerprint entity by IDs.
+func (_u *InstanceNameUpdate) AddTestHealthFingerprintIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.AddTestHealthFingerprintIDs(ids...)
+	return _u
+}
+
+// AddTestHealthFingerprints adds the "test_health_fingerprints" edges to the TestHealthFingerprint entity.
+func (_u *InstanceNameUpdate) AddTestHealthFingerprints(v ...*TestHealthFingerprint) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthFingerprintIDs(ids...)
+}
+
+// AddTestHealthTargetFingerprintDailyIDs adds the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity by IDs.
+func (_u *InstanceNameUpdate) AddTestHealthTargetFingerprintDailyIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.AddTestHealthTargetFingerprintDailyIDs(ids...)
+	return _u
+}
+
+// AddTestHealthTargetFingerprintDailies adds the "test_health_target_fingerprint_dailies" edges to the TestHealthTargetFingerprintDaily entity.
+func (_u *InstanceNameUpdate) AddTestHealthTargetFingerprintDailies(v ...*TestHealthTargetFingerprintDaily) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthTargetFingerprintDailyIDs(ids...)
 }
 
 // Mutation returns the InstanceNameMutation object of the builder.
@@ -178,6 +226,69 @@ func (_u *InstanceNameUpdate) RemoveFilePaths(v ...*FilePath) *InstanceNameUpdat
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveFilePathIDs(ids...)
+}
+
+// ClearTestHealthDailies clears all "test_health_dailies" edges to the TestHealthDaily entity.
+func (_u *InstanceNameUpdate) ClearTestHealthDailies() *InstanceNameUpdate {
+	_u.mutation.ClearTestHealthDailies()
+	return _u
+}
+
+// RemoveTestHealthDailyIDs removes the "test_health_dailies" edge to TestHealthDaily entities by IDs.
+func (_u *InstanceNameUpdate) RemoveTestHealthDailyIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.RemoveTestHealthDailyIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthDailies removes "test_health_dailies" edges to TestHealthDaily entities.
+func (_u *InstanceNameUpdate) RemoveTestHealthDailies(v ...*TestHealthDaily) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthDailyIDs(ids...)
+}
+
+// ClearTestHealthFingerprints clears all "test_health_fingerprints" edges to the TestHealthFingerprint entity.
+func (_u *InstanceNameUpdate) ClearTestHealthFingerprints() *InstanceNameUpdate {
+	_u.mutation.ClearTestHealthFingerprints()
+	return _u
+}
+
+// RemoveTestHealthFingerprintIDs removes the "test_health_fingerprints" edge to TestHealthFingerprint entities by IDs.
+func (_u *InstanceNameUpdate) RemoveTestHealthFingerprintIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.RemoveTestHealthFingerprintIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthFingerprints removes "test_health_fingerprints" edges to TestHealthFingerprint entities.
+func (_u *InstanceNameUpdate) RemoveTestHealthFingerprints(v ...*TestHealthFingerprint) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthFingerprintIDs(ids...)
+}
+
+// ClearTestHealthTargetFingerprintDailies clears all "test_health_target_fingerprint_dailies" edges to the TestHealthTargetFingerprintDaily entity.
+func (_u *InstanceNameUpdate) ClearTestHealthTargetFingerprintDailies() *InstanceNameUpdate {
+	_u.mutation.ClearTestHealthTargetFingerprintDailies()
+	return _u
+}
+
+// RemoveTestHealthTargetFingerprintDailyIDs removes the "test_health_target_fingerprint_dailies" edge to TestHealthTargetFingerprintDaily entities by IDs.
+func (_u *InstanceNameUpdate) RemoveTestHealthTargetFingerprintDailyIDs(ids ...int64) *InstanceNameUpdate {
+	_u.mutation.RemoveTestHealthTargetFingerprintDailyIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthTargetFingerprintDailies removes "test_health_target_fingerprint_dailies" edges to TestHealthTargetFingerprintDaily entities.
+func (_u *InstanceNameUpdate) RemoveTestHealthTargetFingerprintDailies(v ...*TestHealthTargetFingerprintDaily) *InstanceNameUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthTargetFingerprintDailyIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -396,6 +507,141 @@ func (_u *InstanceNameUpdate) sqlSave(ctx context.Context) (_node int, err error
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.TestHealthDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthDailiesIDs(); len(nodes) > 0 && !_u.mutation.TestHealthDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthFingerprintsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthFingerprintsIDs(); len(nodes) > 0 && !_u.mutation.TestHealthFingerprintsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthFingerprintsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthTargetFingerprintDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthTargetFingerprintDailiesIDs(); len(nodes) > 0 && !_u.mutation.TestHealthTargetFingerprintDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthTargetFingerprintDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{instancename.Label}
@@ -474,6 +720,51 @@ func (_u *InstanceNameUpdateOne) AddFilePaths(v ...*FilePath) *InstanceNameUpdat
 		ids[i] = v[i].ID
 	}
 	return _u.AddFilePathIDs(ids...)
+}
+
+// AddTestHealthDailyIDs adds the "test_health_dailies" edge to the TestHealthDaily entity by IDs.
+func (_u *InstanceNameUpdateOne) AddTestHealthDailyIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.AddTestHealthDailyIDs(ids...)
+	return _u
+}
+
+// AddTestHealthDailies adds the "test_health_dailies" edges to the TestHealthDaily entity.
+func (_u *InstanceNameUpdateOne) AddTestHealthDailies(v ...*TestHealthDaily) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthDailyIDs(ids...)
+}
+
+// AddTestHealthFingerprintIDs adds the "test_health_fingerprints" edge to the TestHealthFingerprint entity by IDs.
+func (_u *InstanceNameUpdateOne) AddTestHealthFingerprintIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.AddTestHealthFingerprintIDs(ids...)
+	return _u
+}
+
+// AddTestHealthFingerprints adds the "test_health_fingerprints" edges to the TestHealthFingerprint entity.
+func (_u *InstanceNameUpdateOne) AddTestHealthFingerprints(v ...*TestHealthFingerprint) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthFingerprintIDs(ids...)
+}
+
+// AddTestHealthTargetFingerprintDailyIDs adds the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity by IDs.
+func (_u *InstanceNameUpdateOne) AddTestHealthTargetFingerprintDailyIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.AddTestHealthTargetFingerprintDailyIDs(ids...)
+	return _u
+}
+
+// AddTestHealthTargetFingerprintDailies adds the "test_health_target_fingerprint_dailies" edges to the TestHealthTargetFingerprintDaily entity.
+func (_u *InstanceNameUpdateOne) AddTestHealthTargetFingerprintDailies(v ...*TestHealthTargetFingerprintDaily) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTestHealthTargetFingerprintDailyIDs(ids...)
 }
 
 // Mutation returns the InstanceNameMutation object of the builder.
@@ -563,6 +854,69 @@ func (_u *InstanceNameUpdateOne) RemoveFilePaths(v ...*FilePath) *InstanceNameUp
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveFilePathIDs(ids...)
+}
+
+// ClearTestHealthDailies clears all "test_health_dailies" edges to the TestHealthDaily entity.
+func (_u *InstanceNameUpdateOne) ClearTestHealthDailies() *InstanceNameUpdateOne {
+	_u.mutation.ClearTestHealthDailies()
+	return _u
+}
+
+// RemoveTestHealthDailyIDs removes the "test_health_dailies" edge to TestHealthDaily entities by IDs.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthDailyIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.RemoveTestHealthDailyIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthDailies removes "test_health_dailies" edges to TestHealthDaily entities.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthDailies(v ...*TestHealthDaily) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthDailyIDs(ids...)
+}
+
+// ClearTestHealthFingerprints clears all "test_health_fingerprints" edges to the TestHealthFingerprint entity.
+func (_u *InstanceNameUpdateOne) ClearTestHealthFingerprints() *InstanceNameUpdateOne {
+	_u.mutation.ClearTestHealthFingerprints()
+	return _u
+}
+
+// RemoveTestHealthFingerprintIDs removes the "test_health_fingerprints" edge to TestHealthFingerprint entities by IDs.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthFingerprintIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.RemoveTestHealthFingerprintIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthFingerprints removes "test_health_fingerprints" edges to TestHealthFingerprint entities.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthFingerprints(v ...*TestHealthFingerprint) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthFingerprintIDs(ids...)
+}
+
+// ClearTestHealthTargetFingerprintDailies clears all "test_health_target_fingerprint_dailies" edges to the TestHealthTargetFingerprintDaily entity.
+func (_u *InstanceNameUpdateOne) ClearTestHealthTargetFingerprintDailies() *InstanceNameUpdateOne {
+	_u.mutation.ClearTestHealthTargetFingerprintDailies()
+	return _u
+}
+
+// RemoveTestHealthTargetFingerprintDailyIDs removes the "test_health_target_fingerprint_dailies" edge to TestHealthTargetFingerprintDaily entities by IDs.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthTargetFingerprintDailyIDs(ids ...int64) *InstanceNameUpdateOne {
+	_u.mutation.RemoveTestHealthTargetFingerprintDailyIDs(ids...)
+	return _u
+}
+
+// RemoveTestHealthTargetFingerprintDailies removes "test_health_target_fingerprint_dailies" edges to TestHealthTargetFingerprintDaily entities.
+func (_u *InstanceNameUpdateOne) RemoveTestHealthTargetFingerprintDailies(v ...*TestHealthTargetFingerprintDaily) *InstanceNameUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTestHealthTargetFingerprintDailyIDs(ids...)
 }
 
 // Where appends a list predicates to the InstanceNameUpdate builder.
@@ -804,6 +1158,141 @@ func (_u *InstanceNameUpdateOne) sqlSave(ctx context.Context) (_node *InstanceNa
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(filepath.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthDailiesIDs(); len(nodes) > 0 && !_u.mutation.TestHealthDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthFingerprintsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthFingerprintsIDs(); len(nodes) > 0 && !_u.mutation.TestHealthFingerprintsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthFingerprintsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthTargetFingerprintDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTestHealthTargetFingerprintDailiesIDs(); len(nodes) > 0 && !_u.mutation.TestHealthTargetFingerprintDailiesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthTargetFingerprintDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

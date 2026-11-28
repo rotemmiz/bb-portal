@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "store",
+    srcs = ["doc.go"],
+    importpath = "github.com/buildbarn/bb-portal/internal/testhealth/store",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "store_test",
+    srcs = ["store_test.go"],
+    deps = [
+        "//ent/gen/ent/runtime",
+        "//internal/database/dbauthservice",
+        "//internal/database/embedded",
+        "//internal/database/sqlc",
+        "//test/testutils",
+        "@com_github_jackc_pgx_v5//pgtype",
+        "@com_github_stretchr_testify//require",
+    ],
+)

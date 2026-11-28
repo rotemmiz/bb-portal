@@ -45,6 +45,10 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetmetrics"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testactionoutput"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testresult"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testtarget"
@@ -63,7 +67,7 @@ import (
 
 // schemaGraph holds a representation of ent/schema at runtime.
 var schemaGraph = func() *sqlgraph.Schema {
-	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 50)}
+	graph := &sqlgraph.Schema{Nodes: make([]*sqlgraph.Node, 54)}
 	graph.Nodes[0] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   action.Table,
@@ -767,6 +771,97 @@ var schemaGraph = func() *sqlgraph.Schema {
 	}
 	graph.Nodes[41] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
+			Table:   testhealthdaily.Table,
+			Columns: testhealthdaily.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: testhealthdaily.FieldID,
+			},
+		},
+		Type: "TestHealthDaily",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			testhealthdaily.FieldSource:            {Type: field.TypeString, Column: testhealthdaily.FieldSource},
+			testhealthdaily.FieldLabel:             {Type: field.TypeString, Column: testhealthdaily.FieldLabel},
+			testhealthdaily.FieldDay:               {Type: field.TypeTime, Column: testhealthdaily.FieldDay},
+			testhealthdaily.FieldUncachedRuns:      {Type: field.TypeInt64, Column: testhealthdaily.FieldUncachedRuns},
+			testhealthdaily.FieldPassed:            {Type: field.TypeInt64, Column: testhealthdaily.FieldPassed},
+			testhealthdaily.FieldFailed:            {Type: field.TypeInt64, Column: testhealthdaily.FieldFailed},
+			testhealthdaily.FieldFlaky:             {Type: field.TypeInt64, Column: testhealthdaily.FieldFlaky},
+			testhealthdaily.FieldTimeouts:          {Type: field.TypeInt64, Column: testhealthdaily.FieldTimeouts},
+			testhealthdaily.FieldCrashes:           {Type: field.TypeInt64, Column: testhealthdaily.FieldCrashes},
+			testhealthdaily.FieldDurationSumMs:     {Type: field.TypeInt64, Column: testhealthdaily.FieldDurationSumMs},
+			testhealthdaily.FieldDurationHistogram: {Type: field.TypeJSON, Column: testhealthdaily.FieldDurationHistogram},
+			testhealthdaily.FieldLogsScanned:       {Type: field.TypeInt64, Column: testhealthdaily.FieldLogsScanned},
+			testhealthdaily.FieldErrorLines:        {Type: field.TypeInt64, Column: testhealthdaily.FieldErrorLines},
+			testhealthdaily.FieldExceptions:        {Type: field.TypeInt64, Column: testhealthdaily.FieldExceptions},
+		},
+	}
+	graph.Nodes[42] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   testhealthfingerprint.Table,
+			Columns: testhealthfingerprint.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: testhealthfingerprint.FieldID,
+			},
+		},
+		Type: "TestHealthFingerprint",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			testhealthfingerprint.FieldHash:              {Type: field.TypeBytes, Column: testhealthfingerprint.FieldHash},
+			testhealthfingerprint.FieldKind:              {Type: field.TypeString, Column: testhealthfingerprint.FieldKind},
+			testhealthfingerprint.FieldExceptionType:     {Type: field.TypeString, Column: testhealthfingerprint.FieldExceptionType},
+			testhealthfingerprint.FieldNormalizedMessage: {Type: field.TypeString, Column: testhealthfingerprint.FieldNormalizedMessage},
+			testhealthfingerprint.FieldTopFrame:          {Type: field.TypeString, Column: testhealthfingerprint.FieldTopFrame},
+			testhealthfingerprint.FieldBad:               {Type: field.TypeBool, Column: testhealthfingerprint.FieldBad},
+			testhealthfingerprint.FieldExcerpt:           {Type: field.TypeString, Column: testhealthfingerprint.FieldExcerpt},
+			testhealthfingerprint.FieldFirstSeen:         {Type: field.TypeTime, Column: testhealthfingerprint.FieldFirstSeen},
+			testhealthfingerprint.FieldLastSeen:          {Type: field.TypeTime, Column: testhealthfingerprint.FieldLastSeen},
+		},
+	}
+	graph.Nodes[43] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   testhealthscan.Table,
+			Columns: testhealthscan.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: testhealthscan.FieldID,
+			},
+		},
+		Type: "TestHealthScan",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			testhealthscan.FieldState:       {Type: field.TypeEnum, Column: testhealthscan.FieldState},
+			testhealthscan.FieldClaimedAt:   {Type: field.TypeTime, Column: testhealthscan.FieldClaimedAt},
+			testhealthscan.FieldClaimedBy:   {Type: field.TypeString, Column: testhealthscan.FieldClaimedBy},
+			testhealthscan.FieldCompletedAt: {Type: field.TypeTime, Column: testhealthscan.FieldCompletedAt},
+			testhealthscan.FieldLogsScanned: {Type: field.TypeInt64, Column: testhealthscan.FieldLogsScanned},
+			testhealthscan.FieldBytesRead:   {Type: field.TypeInt64, Column: testhealthscan.FieldBytesRead},
+			testhealthscan.FieldReadErrors:  {Type: field.TypeInt64, Column: testhealthscan.FieldReadErrors},
+		},
+	}
+	graph.Nodes[44] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
+			Table:   testhealthtargetfingerprintdaily.Table,
+			Columns: testhealthtargetfingerprintdaily.Columns,
+			ID: &sqlgraph.FieldSpec{
+				Type:   field.TypeInt64,
+				Column: testhealthtargetfingerprintdaily.FieldID,
+			},
+		},
+		Type: "TestHealthTargetFingerprintDaily",
+		Fields: map[string]*sqlgraph.FieldSpec{
+			testhealthtargetfingerprintdaily.FieldSource:              {Type: field.TypeString, Column: testhealthtargetfingerprintdaily.FieldSource},
+			testhealthtargetfingerprintdaily.FieldLabel:               {Type: field.TypeString, Column: testhealthtargetfingerprintdaily.FieldLabel},
+			testhealthtargetfingerprintdaily.FieldFingerprintID:       {Type: field.TypeInt64, Column: testhealthtargetfingerprintdaily.FieldFingerprintID},
+			testhealthtargetfingerprintdaily.FieldDay:                 {Type: field.TypeTime, Column: testhealthtargetfingerprintdaily.FieldDay},
+			testhealthtargetfingerprintdaily.FieldRunsWith:            {Type: field.TypeInt64, Column: testhealthtargetfingerprintdaily.FieldRunsWith},
+			testhealthtargetfingerprintdaily.FieldOccurrences:         {Type: field.TypeInt64, Column: testhealthtargetfingerprintdaily.FieldOccurrences},
+			testhealthtargetfingerprintdaily.FieldRetryLines:          {Type: field.TypeInt64, Column: testhealthtargetfingerprintdaily.FieldRetryLines},
+			testhealthtargetfingerprintdaily.FieldExampleInvocationID: {Type: field.TypeUUID, Column: testhealthtargetfingerprintdaily.FieldExampleInvocationID},
+			testhealthtargetfingerprintdaily.FieldExampleLogDigest:    {Type: field.TypeString, Column: testhealthtargetfingerprintdaily.FieldExampleLogDigest},
+		},
+	}
+	graph.Nodes[45] = &sqlgraph.Node{
+		NodeSpec: sqlgraph.NodeSpec{
 			Table:   testresult.Table,
 			Columns: testresult.Columns,
 			ID: &sqlgraph.FieldSpec{
@@ -792,7 +887,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			testresult.FieldTimingBreakdown:         {Type: field.TypeJSON, Column: testresult.FieldTimingBreakdown},
 		},
 	}
-	graph.Nodes[42] = &sqlgraph.Node{
+	graph.Nodes[46] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   testsummary.Table,
 			Columns: testsummary.Columns,
@@ -814,7 +909,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			testsummary.FieldTotalRunDurationInMs: {Type: field.TypeInt64, Column: testsummary.FieldTotalRunDurationInMs},
 		},
 	}
-	graph.Nodes[43] = &sqlgraph.Node{
+	graph.Nodes[47] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   testtarget.Table,
 			Columns: testtarget.Columns,
@@ -828,7 +923,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			testtarget.FieldTargetID: {Type: field.TypeInt64, Column: testtarget.FieldTargetID},
 		},
 	}
-	graph.Nodes[44] = &sqlgraph.Node{
+	graph.Nodes[48] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   timingmetrics.Table,
 			Columns: timingmetrics.Columns,
@@ -847,7 +942,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			timingmetrics.FieldCriticalPathTimeInMs:      {Type: field.TypeInt64, Column: timingmetrics.FieldCriticalPathTimeInMs},
 		},
 	}
-	graph.Nodes[45] = &sqlgraph.Node{
+	graph.Nodes[49] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   workerid.Table,
 			Columns: workerid.Columns,
@@ -861,7 +956,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			workerid.FieldWorkerID: {Type: field.TypeUint32, Column: workerid.FieldWorkerID},
 		},
 	}
-	graph.Nodes[46] = &sqlgraph.Node{
+	graph.Nodes[50] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   workermetrics.Table,
 			Columns: workermetrics.Columns,
@@ -884,7 +979,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			workermetrics.FieldPriorActionsExecuted: {Type: field.TypeInt64, Column: workermetrics.FieldPriorActionsExecuted},
 		},
 	}
-	graph.Nodes[47] = &sqlgraph.Node{
+	graph.Nodes[51] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   workerpoolmetrics.Table,
 			Columns: workerpoolmetrics.Columns,
@@ -896,7 +991,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 		Type:   "WorkerPoolMetrics",
 		Fields: map[string]*sqlgraph.FieldSpec{},
 	}
-	graph.Nodes[48] = &sqlgraph.Node{
+	graph.Nodes[52] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   workerpoolstats.Table,
 			Columns: workerpoolstats.Columns,
@@ -919,7 +1014,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			workerpoolstats.FieldAliveCount:                         {Type: field.TypeInt64, Column: workerpoolstats.FieldAliveCount},
 		},
 	}
-	graph.Nodes[49] = &sqlgraph.Node{
+	graph.Nodes[53] = &sqlgraph.Node{
 		NodeSpec: sqlgraph.NodeSpec{
 			Table:   workerstats.Table,
 			Columns: workerstats.Columns,
@@ -1259,6 +1354,18 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"BazelInvocation",
 		"TargetKindMapping",
+	)
+	graph.MustAddE(
+		"test_health_scan",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+		},
+		"BazelInvocation",
+		"TestHealthScan",
 	)
 	graph.MustAddE(
 		"source_control",
@@ -1717,6 +1824,42 @@ var schemaGraph = func() *sqlgraph.Schema {
 		"FilePath",
 	)
 	graph.MustAddE(
+		"test_health_dailies",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+		},
+		"InstanceName",
+		"TestHealthDaily",
+	)
+	graph.MustAddE(
+		"test_health_fingerprints",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+		},
+		"InstanceName",
+		"TestHealthFingerprint",
+	)
+	graph.MustAddE(
+		"test_health_target_fingerprint_dailies",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+		},
+		"InstanceName",
+		"TestHealthTargetFingerprintDaily",
+	)
+	graph.MustAddE(
 		"bazel_invocation",
 		&sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -2171,6 +2314,66 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		"TestActionOutput",
 		"File",
+	)
+	graph.MustAddE(
+		"instance_name",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   testhealthdaily.InstanceNameTable,
+			Columns: []string{testhealthdaily.InstanceNameColumn},
+			Bidi:    false,
+		},
+		"TestHealthDaily",
+		"InstanceName",
+	)
+	graph.MustAddE(
+		"instance_name",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   testhealthfingerprint.InstanceNameTable,
+			Columns: []string{testhealthfingerprint.InstanceNameColumn},
+			Bidi:    false,
+		},
+		"TestHealthFingerprint",
+		"InstanceName",
+	)
+	graph.MustAddE(
+		"bazel_invocation",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: true,
+			Table:   testhealthscan.BazelInvocationTable,
+			Columns: []string{testhealthscan.BazelInvocationColumn},
+			Bidi:    false,
+		},
+		"TestHealthScan",
+		"BazelInvocation",
+	)
+	graph.MustAddE(
+		"instance_name",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   testhealthtargetfingerprintdaily.InstanceNameTable,
+			Columns: []string{testhealthtargetfingerprintdaily.InstanceNameColumn},
+			Bidi:    false,
+		},
+		"TestHealthTargetFingerprintDaily",
+		"InstanceName",
+	)
+	graph.MustAddE(
+		"fingerprint",
+		&sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   testhealthtargetfingerprintdaily.FingerprintTable,
+			Columns: []string{testhealthtargetfingerprintdaily.FingerprintColumn},
+			Bidi:    false,
+		},
+		"TestHealthTargetFingerprintDaily",
+		"TestHealthFingerprint",
 	)
 	graph.MustAddE(
 		"test_summary",
@@ -3323,6 +3526,20 @@ func (f *BazelInvocationFilter) WhereHasTargetKindMappings() {
 // WhereHasTargetKindMappingsWith applies a predicate to check if query has an edge target_kind_mappings with a given conditions (other predicates).
 func (f *BazelInvocationFilter) WhereHasTargetKindMappingsWith(preds ...predicate.TargetKindMapping) {
 	f.Where(entql.HasEdgeWith("target_kind_mappings", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasTestHealthScan applies a predicate to check if query has an edge test_health_scan.
+func (f *BazelInvocationFilter) WhereHasTestHealthScan() {
+	f.Where(entql.HasEdge("test_health_scan"))
+}
+
+// WhereHasTestHealthScanWith applies a predicate to check if query has an edge test_health_scan with a given conditions (other predicates).
+func (f *BazelInvocationFilter) WhereHasTestHealthScanWith(preds ...predicate.TestHealthScan) {
+	f.Where(entql.HasEdgeWith("test_health_scan", sqlgraph.WrapFunc(func(s *sql.Selector) {
 		for _, p := range preds {
 			p(s)
 		}
@@ -4931,6 +5148,48 @@ func (f *InstanceNameFilter) WhereHasFilePathsWith(preds ...predicate.FilePath) 
 	})))
 }
 
+// WhereHasTestHealthDailies applies a predicate to check if query has an edge test_health_dailies.
+func (f *InstanceNameFilter) WhereHasTestHealthDailies() {
+	f.Where(entql.HasEdge("test_health_dailies"))
+}
+
+// WhereHasTestHealthDailiesWith applies a predicate to check if query has an edge test_health_dailies with a given conditions (other predicates).
+func (f *InstanceNameFilter) WhereHasTestHealthDailiesWith(preds ...predicate.TestHealthDaily) {
+	f.Where(entql.HasEdgeWith("test_health_dailies", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasTestHealthFingerprints applies a predicate to check if query has an edge test_health_fingerprints.
+func (f *InstanceNameFilter) WhereHasTestHealthFingerprints() {
+	f.Where(entql.HasEdge("test_health_fingerprints"))
+}
+
+// WhereHasTestHealthFingerprintsWith applies a predicate to check if query has an edge test_health_fingerprints with a given conditions (other predicates).
+func (f *InstanceNameFilter) WhereHasTestHealthFingerprintsWith(preds ...predicate.TestHealthFingerprint) {
+	f.Where(entql.HasEdgeWith("test_health_fingerprints", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasTestHealthTargetFingerprintDailies applies a predicate to check if query has an edge test_health_target_fingerprint_dailies.
+func (f *InstanceNameFilter) WhereHasTestHealthTargetFingerprintDailies() {
+	f.Where(entql.HasEdge("test_health_target_fingerprint_dailies"))
+}
+
+// WhereHasTestHealthTargetFingerprintDailiesWith applies a predicate to check if query has an edge test_health_target_fingerprint_dailies with a given conditions (other predicates).
+func (f *InstanceNameFilter) WhereHasTestHealthTargetFingerprintDailiesWith(preds ...predicate.TestHealthTargetFingerprintDaily) {
+	f.Where(entql.HasEdgeWith("test_health_target_fingerprint_dailies", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
 // addPredicate implements the predicateAdder interface.
 func (_q *InvocationTagQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
@@ -6299,6 +6558,431 @@ func (f *TestActionOutputFilter) WhereHasFileWith(preds ...predicate.File) {
 }
 
 // addPredicate implements the predicateAdder interface.
+func (_q *TestHealthDailyQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the TestHealthDailyQuery builder.
+func (_q *TestHealthDailyQuery) Filter() *TestHealthDailyFilter {
+	return &TestHealthDailyFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *TestHealthDailyMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the TestHealthDailyMutation builder.
+func (m *TestHealthDailyMutation) Filter() *TestHealthDailyFilter {
+	return &TestHealthDailyFilter{config: m.config, predicateAdder: m}
+}
+
+// TestHealthDailyFilter provides a generic filtering capability at runtime for TestHealthDailyQuery.
+type TestHealthDailyFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *TestHealthDailyFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[41].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *TestHealthDailyFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldID))
+}
+
+// WhereSource applies the entql string predicate on the source field.
+func (f *TestHealthDailyFilter) WhereSource(p entql.StringP) {
+	f.Where(p.Field(testhealthdaily.FieldSource))
+}
+
+// WhereLabel applies the entql string predicate on the label field.
+func (f *TestHealthDailyFilter) WhereLabel(p entql.StringP) {
+	f.Where(p.Field(testhealthdaily.FieldLabel))
+}
+
+// WhereDay applies the entql time.Time predicate on the day field.
+func (f *TestHealthDailyFilter) WhereDay(p entql.TimeP) {
+	f.Where(p.Field(testhealthdaily.FieldDay))
+}
+
+// WhereUncachedRuns applies the entql int64 predicate on the uncached_runs field.
+func (f *TestHealthDailyFilter) WhereUncachedRuns(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldUncachedRuns))
+}
+
+// WherePassed applies the entql int64 predicate on the passed field.
+func (f *TestHealthDailyFilter) WherePassed(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldPassed))
+}
+
+// WhereFailed applies the entql int64 predicate on the failed field.
+func (f *TestHealthDailyFilter) WhereFailed(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldFailed))
+}
+
+// WhereFlaky applies the entql int64 predicate on the flaky field.
+func (f *TestHealthDailyFilter) WhereFlaky(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldFlaky))
+}
+
+// WhereTimeouts applies the entql int64 predicate on the timeouts field.
+func (f *TestHealthDailyFilter) WhereTimeouts(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldTimeouts))
+}
+
+// WhereCrashes applies the entql int64 predicate on the crashes field.
+func (f *TestHealthDailyFilter) WhereCrashes(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldCrashes))
+}
+
+// WhereDurationSumMs applies the entql int64 predicate on the duration_sum_ms field.
+func (f *TestHealthDailyFilter) WhereDurationSumMs(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldDurationSumMs))
+}
+
+// WhereDurationHistogram applies the entql json.RawMessage predicate on the duration_histogram field.
+func (f *TestHealthDailyFilter) WhereDurationHistogram(p entql.BytesP) {
+	f.Where(p.Field(testhealthdaily.FieldDurationHistogram))
+}
+
+// WhereLogsScanned applies the entql int64 predicate on the logs_scanned field.
+func (f *TestHealthDailyFilter) WhereLogsScanned(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldLogsScanned))
+}
+
+// WhereErrorLines applies the entql int64 predicate on the error_lines field.
+func (f *TestHealthDailyFilter) WhereErrorLines(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldErrorLines))
+}
+
+// WhereExceptions applies the entql int64 predicate on the exceptions field.
+func (f *TestHealthDailyFilter) WhereExceptions(p entql.Int64P) {
+	f.Where(p.Field(testhealthdaily.FieldExceptions))
+}
+
+// WhereHasInstanceName applies a predicate to check if query has an edge instance_name.
+func (f *TestHealthDailyFilter) WhereHasInstanceName() {
+	f.Where(entql.HasEdge("instance_name"))
+}
+
+// WhereHasInstanceNameWith applies a predicate to check if query has an edge instance_name with a given conditions (other predicates).
+func (f *TestHealthDailyFilter) WhereHasInstanceNameWith(preds ...predicate.InstanceName) {
+	f.Where(entql.HasEdgeWith("instance_name", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *TestHealthFingerprintQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the TestHealthFingerprintQuery builder.
+func (_q *TestHealthFingerprintQuery) Filter() *TestHealthFingerprintFilter {
+	return &TestHealthFingerprintFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *TestHealthFingerprintMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the TestHealthFingerprintMutation builder.
+func (m *TestHealthFingerprintMutation) Filter() *TestHealthFingerprintFilter {
+	return &TestHealthFingerprintFilter{config: m.config, predicateAdder: m}
+}
+
+// TestHealthFingerprintFilter provides a generic filtering capability at runtime for TestHealthFingerprintQuery.
+type TestHealthFingerprintFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *TestHealthFingerprintFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[42].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *TestHealthFingerprintFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(testhealthfingerprint.FieldID))
+}
+
+// WhereHash applies the entql []byte predicate on the hash field.
+func (f *TestHealthFingerprintFilter) WhereHash(p entql.BytesP) {
+	f.Where(p.Field(testhealthfingerprint.FieldHash))
+}
+
+// WhereKind applies the entql string predicate on the kind field.
+func (f *TestHealthFingerprintFilter) WhereKind(p entql.StringP) {
+	f.Where(p.Field(testhealthfingerprint.FieldKind))
+}
+
+// WhereExceptionType applies the entql string predicate on the exception_type field.
+func (f *TestHealthFingerprintFilter) WhereExceptionType(p entql.StringP) {
+	f.Where(p.Field(testhealthfingerprint.FieldExceptionType))
+}
+
+// WhereNormalizedMessage applies the entql string predicate on the normalized_message field.
+func (f *TestHealthFingerprintFilter) WhereNormalizedMessage(p entql.StringP) {
+	f.Where(p.Field(testhealthfingerprint.FieldNormalizedMessage))
+}
+
+// WhereTopFrame applies the entql string predicate on the top_frame field.
+func (f *TestHealthFingerprintFilter) WhereTopFrame(p entql.StringP) {
+	f.Where(p.Field(testhealthfingerprint.FieldTopFrame))
+}
+
+// WhereBad applies the entql bool predicate on the bad field.
+func (f *TestHealthFingerprintFilter) WhereBad(p entql.BoolP) {
+	f.Where(p.Field(testhealthfingerprint.FieldBad))
+}
+
+// WhereExcerpt applies the entql string predicate on the excerpt field.
+func (f *TestHealthFingerprintFilter) WhereExcerpt(p entql.StringP) {
+	f.Where(p.Field(testhealthfingerprint.FieldExcerpt))
+}
+
+// WhereFirstSeen applies the entql time.Time predicate on the first_seen field.
+func (f *TestHealthFingerprintFilter) WhereFirstSeen(p entql.TimeP) {
+	f.Where(p.Field(testhealthfingerprint.FieldFirstSeen))
+}
+
+// WhereLastSeen applies the entql time.Time predicate on the last_seen field.
+func (f *TestHealthFingerprintFilter) WhereLastSeen(p entql.TimeP) {
+	f.Where(p.Field(testhealthfingerprint.FieldLastSeen))
+}
+
+// WhereHasInstanceName applies a predicate to check if query has an edge instance_name.
+func (f *TestHealthFingerprintFilter) WhereHasInstanceName() {
+	f.Where(entql.HasEdge("instance_name"))
+}
+
+// WhereHasInstanceNameWith applies a predicate to check if query has an edge instance_name with a given conditions (other predicates).
+func (f *TestHealthFingerprintFilter) WhereHasInstanceNameWith(preds ...predicate.InstanceName) {
+	f.Where(entql.HasEdgeWith("instance_name", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *TestHealthScanQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the TestHealthScanQuery builder.
+func (_q *TestHealthScanQuery) Filter() *TestHealthScanFilter {
+	return &TestHealthScanFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *TestHealthScanMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the TestHealthScanMutation builder.
+func (m *TestHealthScanMutation) Filter() *TestHealthScanFilter {
+	return &TestHealthScanFilter{config: m.config, predicateAdder: m}
+}
+
+// TestHealthScanFilter provides a generic filtering capability at runtime for TestHealthScanQuery.
+type TestHealthScanFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *TestHealthScanFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[43].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *TestHealthScanFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(testhealthscan.FieldID))
+}
+
+// WhereState applies the entql string predicate on the state field.
+func (f *TestHealthScanFilter) WhereState(p entql.StringP) {
+	f.Where(p.Field(testhealthscan.FieldState))
+}
+
+// WhereClaimedAt applies the entql time.Time predicate on the claimed_at field.
+func (f *TestHealthScanFilter) WhereClaimedAt(p entql.TimeP) {
+	f.Where(p.Field(testhealthscan.FieldClaimedAt))
+}
+
+// WhereClaimedBy applies the entql string predicate on the claimed_by field.
+func (f *TestHealthScanFilter) WhereClaimedBy(p entql.StringP) {
+	f.Where(p.Field(testhealthscan.FieldClaimedBy))
+}
+
+// WhereCompletedAt applies the entql time.Time predicate on the completed_at field.
+func (f *TestHealthScanFilter) WhereCompletedAt(p entql.TimeP) {
+	f.Where(p.Field(testhealthscan.FieldCompletedAt))
+}
+
+// WhereLogsScanned applies the entql int64 predicate on the logs_scanned field.
+func (f *TestHealthScanFilter) WhereLogsScanned(p entql.Int64P) {
+	f.Where(p.Field(testhealthscan.FieldLogsScanned))
+}
+
+// WhereBytesRead applies the entql int64 predicate on the bytes_read field.
+func (f *TestHealthScanFilter) WhereBytesRead(p entql.Int64P) {
+	f.Where(p.Field(testhealthscan.FieldBytesRead))
+}
+
+// WhereReadErrors applies the entql int64 predicate on the read_errors field.
+func (f *TestHealthScanFilter) WhereReadErrors(p entql.Int64P) {
+	f.Where(p.Field(testhealthscan.FieldReadErrors))
+}
+
+// WhereHasBazelInvocation applies a predicate to check if query has an edge bazel_invocation.
+func (f *TestHealthScanFilter) WhereHasBazelInvocation() {
+	f.Where(entql.HasEdge("bazel_invocation"))
+}
+
+// WhereHasBazelInvocationWith applies a predicate to check if query has an edge bazel_invocation with a given conditions (other predicates).
+func (f *TestHealthScanFilter) WhereHasBazelInvocationWith(preds ...predicate.BazelInvocation) {
+	f.Where(entql.HasEdgeWith("bazel_invocation", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
+func (_q *TestHealthTargetFingerprintDailyQuery) addPredicate(pred func(s *sql.Selector)) {
+	_q.predicates = append(_q.predicates, pred)
+}
+
+// Filter returns a Filter implementation to apply filters on the TestHealthTargetFingerprintDailyQuery builder.
+func (_q *TestHealthTargetFingerprintDailyQuery) Filter() *TestHealthTargetFingerprintDailyFilter {
+	return &TestHealthTargetFingerprintDailyFilter{config: _q.config, predicateAdder: _q}
+}
+
+// addPredicate implements the predicateAdder interface.
+func (m *TestHealthTargetFingerprintDailyMutation) addPredicate(pred func(s *sql.Selector)) {
+	m.predicates = append(m.predicates, pred)
+}
+
+// Filter returns an entql.Where implementation to apply filters on the TestHealthTargetFingerprintDailyMutation builder.
+func (m *TestHealthTargetFingerprintDailyMutation) Filter() *TestHealthTargetFingerprintDailyFilter {
+	return &TestHealthTargetFingerprintDailyFilter{config: m.config, predicateAdder: m}
+}
+
+// TestHealthTargetFingerprintDailyFilter provides a generic filtering capability at runtime for TestHealthTargetFingerprintDailyQuery.
+type TestHealthTargetFingerprintDailyFilter struct {
+	predicateAdder
+	config
+}
+
+// Where applies the entql predicate on the query filter.
+func (f *TestHealthTargetFingerprintDailyFilter) Where(p entql.P) {
+	f.addPredicate(func(s *sql.Selector) {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[44].Type, p, s); err != nil {
+			s.AddError(err)
+		}
+	})
+}
+
+// WhereID applies the entql int64 predicate on the id field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereID(p entql.Int64P) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldID))
+}
+
+// WhereSource applies the entql string predicate on the source field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereSource(p entql.StringP) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldSource))
+}
+
+// WhereLabel applies the entql string predicate on the label field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereLabel(p entql.StringP) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldLabel))
+}
+
+// WhereFingerprintID applies the entql int64 predicate on the fingerprint_id field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereFingerprintID(p entql.Int64P) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldFingerprintID))
+}
+
+// WhereDay applies the entql time.Time predicate on the day field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereDay(p entql.TimeP) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldDay))
+}
+
+// WhereRunsWith applies the entql int64 predicate on the runs_with field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereRunsWith(p entql.Int64P) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldRunsWith))
+}
+
+// WhereOccurrences applies the entql int64 predicate on the occurrences field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereOccurrences(p entql.Int64P) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldOccurrences))
+}
+
+// WhereRetryLines applies the entql int64 predicate on the retry_lines field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereRetryLines(p entql.Int64P) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldRetryLines))
+}
+
+// WhereExampleInvocationID applies the entql [16]byte predicate on the example_invocation_id field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereExampleInvocationID(p entql.ValueP) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldExampleInvocationID))
+}
+
+// WhereExampleLogDigest applies the entql string predicate on the example_log_digest field.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereExampleLogDigest(p entql.StringP) {
+	f.Where(p.Field(testhealthtargetfingerprintdaily.FieldExampleLogDigest))
+}
+
+// WhereHasInstanceName applies a predicate to check if query has an edge instance_name.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereHasInstanceName() {
+	f.Where(entql.HasEdge("instance_name"))
+}
+
+// WhereHasInstanceNameWith applies a predicate to check if query has an edge instance_name with a given conditions (other predicates).
+func (f *TestHealthTargetFingerprintDailyFilter) WhereHasInstanceNameWith(preds ...predicate.InstanceName) {
+	f.Where(entql.HasEdgeWith("instance_name", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// WhereHasFingerprint applies a predicate to check if query has an edge fingerprint.
+func (f *TestHealthTargetFingerprintDailyFilter) WhereHasFingerprint() {
+	f.Where(entql.HasEdge("fingerprint"))
+}
+
+// WhereHasFingerprintWith applies a predicate to check if query has an edge fingerprint with a given conditions (other predicates).
+func (f *TestHealthTargetFingerprintDailyFilter) WhereHasFingerprintWith(preds ...predicate.TestHealthFingerprint) {
+	f.Where(entql.HasEdgeWith("fingerprint", sqlgraph.WrapFunc(func(s *sql.Selector) {
+		for _, p := range preds {
+			p(s)
+		}
+	})))
+}
+
+// addPredicate implements the predicateAdder interface.
 func (_q *TestResultQuery) addPredicate(pred func(s *sql.Selector)) {
 	_q.predicates = append(_q.predicates, pred)
 }
@@ -6327,7 +7011,7 @@ type TestResultFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TestResultFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[41].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[45].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6479,7 +7163,7 @@ type TestSummaryFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TestSummaryFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[42].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[46].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6592,7 +7276,7 @@ type TestTargetFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TestTargetFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[43].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[47].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6651,7 +7335,7 @@ type TimingMetricsFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *TimingMetricsFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[44].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[48].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6735,7 +7419,7 @@ type WorkerIDFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *WorkerIDFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[45].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[49].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6794,7 +7478,7 @@ type WorkerMetricsFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *WorkerMetricsFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[46].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[50].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6926,7 +7610,7 @@ type WorkerPoolMetricsFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *WorkerPoolMetricsFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[47].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[51].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -6994,7 +7678,7 @@ type WorkerPoolStatsFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *WorkerPoolStatsFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[48].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[52].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})
@@ -7098,7 +7782,7 @@ type WorkerStatsFilter struct {
 // Where applies the entql predicate on the query filter.
 func (f *WorkerStatsFilter) Where(p entql.P) {
 	f.addPredicate(func(s *sql.Selector) {
-		if err := schemaGraph.EvalP(schemaGraph.Nodes[49].Type, p, s); err != nil {
+		if err := schemaGraph.EvalP(schemaGraph.Nodes[53].Type, p, s); err != nil {
 			s.AddError(err)
 		}
 	})

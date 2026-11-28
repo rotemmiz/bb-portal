@@ -30,6 +30,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/predicate"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/sourcecontrol"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
 )
 
 // BazelInvocationQuery is the builder for querying BazelInvocation entities.
@@ -53,6 +54,7 @@ type BazelInvocationQuery struct {
 	withProfile                  *FileQuery
 	withInvocationTargets        *InvocationTargetQuery
 	withTargetKindMappings       *TargetKindMappingQuery
+	withTestHealthScan           *TestHealthScanQuery
 	withSourceControl            *SourceControlQuery
 	withFKs                      bool
 	modifiers                    []func(*sql.Selector)
@@ -409,6 +411,28 @@ func (_q *BazelInvocationQuery) QueryTargetKindMappings() *TargetKindMappingQuer
 	return query
 }
 
+// QueryTestHealthScan chains the current query on the "test_health_scan" edge.
+func (_q *BazelInvocationQuery) QueryTestHealthScan() *TestHealthScanQuery {
+	query := (&TestHealthScanClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(bazelinvocation.Table, bazelinvocation.FieldID, selector),
+			sqlgraph.To(testhealthscan.Table, testhealthscan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, bazelinvocation.TestHealthScanTable, bazelinvocation.TestHealthScanColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QuerySourceControl chains the current query on the "source_control" edge.
 func (_q *BazelInvocationQuery) QuerySourceControl() *SourceControlQuery {
 	query := (&SourceControlClient{config: _q.config}).Query()
@@ -637,6 +661,7 @@ func (_q *BazelInvocationQuery) Clone() *BazelInvocationQuery {
 		withProfile:             _q.withProfile.Clone(),
 		withInvocationTargets:   _q.withInvocationTargets.Clone(),
 		withTargetKindMappings:  _q.withTargetKindMappings.Clone(),
+		withTestHealthScan:      _q.withTestHealthScan.Clone(),
 		withSourceControl:       _q.withSourceControl.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -798,6 +823,17 @@ func (_q *BazelInvocationQuery) WithTargetKindMappings(opts ...func(*TargetKindM
 	return _q
 }
 
+// WithTestHealthScan tells the query-builder to eager-load the nodes that are connected to
+// the "test_health_scan" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *BazelInvocationQuery) WithTestHealthScan(opts ...func(*TestHealthScanQuery)) *BazelInvocationQuery {
+	query := (&TestHealthScanClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTestHealthScan = query
+	return _q
+}
+
 // WithSourceControl tells the query-builder to eager-load the nodes that are connected to
 // the "source_control" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *BazelInvocationQuery) WithSourceControl(opts ...func(*SourceControlQuery)) *BazelInvocationQuery {
@@ -894,7 +930,7 @@ func (_q *BazelInvocationQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 		nodes       = []*BazelInvocation{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [15]bool{
+		loadedTypes = [16]bool{
 			_q.withInstanceName != nil,
 			_q.withBuild != nil,
 			_q.withAuthenticatedUser != nil,
@@ -909,6 +945,7 @@ func (_q *BazelInvocationQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 			_q.withProfile != nil,
 			_q.withInvocationTargets != nil,
 			_q.withTargetKindMappings != nil,
+			_q.withTestHealthScan != nil,
 			_q.withSourceControl != nil,
 		}
 	)
@@ -1033,6 +1070,12 @@ func (_q *BazelInvocationQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 			func(n *BazelInvocation, e *TargetKindMapping) {
 				n.Edges.TargetKindMappings = append(n.Edges.TargetKindMappings, e)
 			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTestHealthScan; query != nil {
+		if err := _q.loadTestHealthScan(ctx, query, nodes, nil,
+			func(n *BazelInvocation, e *TestHealthScan) { n.Edges.TestHealthScan = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1522,6 +1565,34 @@ func (_q *BazelInvocationQuery) loadTargetKindMappings(ctx context.Context, quer
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "bazel_invocation_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *BazelInvocationQuery) loadTestHealthScan(ctx context.Context, query *TestHealthScanQuery, nodes []*BazelInvocation, init func(*BazelInvocation), assign func(*BazelInvocation, *TestHealthScan)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*BazelInvocation)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	query.withFKs = true
+	query.Where(predicate.TestHealthScan(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(bazelinvocation.TestHealthScanColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.bazel_invocation_test_health_scan
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "bazel_invocation_test_health_scan" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "bazel_invocation_test_health_scan" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

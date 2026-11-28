@@ -15,6 +15,10 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/invocationtarget"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/privacy"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testtarget"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
@@ -147,6 +151,58 @@ func (TestTarget) Policy() ent.Policy {
 				testtarget.EdgeTarget,
 				entql.HasEdgeWith(
 					target.EdgeInstanceName,
+					entql.FieldIn(instancename.FieldName, authorizedInstanceNames...),
+				),
+			)
+		})
+	})
+}
+
+// Policy for TestHealthDaily.
+func (TestHealthDaily) Policy() ent.Policy {
+	return privacy.FilterFunc(func(ctx context.Context, f privacy.Filter) error {
+		return privacyFilterFunc(ctx, f, func(f privacy.Filter, authorizedInstanceNames []any) entql.P {
+			return entql.HasEdgeWith(
+				testhealthdaily.EdgeInstanceName,
+				entql.FieldIn(instancename.FieldName, authorizedInstanceNames...),
+			)
+		})
+	})
+}
+
+// Policy for TestHealthFingerprint.
+func (TestHealthFingerprint) Policy() ent.Policy {
+	return privacy.FilterFunc(func(ctx context.Context, f privacy.Filter) error {
+		return privacyFilterFunc(ctx, f, func(f privacy.Filter, authorizedInstanceNames []any) entql.P {
+			return entql.HasEdgeWith(
+				testhealthfingerprint.EdgeInstanceName,
+				entql.FieldIn(instancename.FieldName, authorizedInstanceNames...),
+			)
+		})
+	})
+}
+
+// Policy for TestHealthTargetFingerprintDaily.
+func (TestHealthTargetFingerprintDaily) Policy() ent.Policy {
+	return privacy.FilterFunc(func(ctx context.Context, f privacy.Filter) error {
+		return privacyFilterFunc(ctx, f, func(f privacy.Filter, authorizedInstanceNames []any) entql.P {
+			return entql.HasEdgeWith(
+				testhealthtargetfingerprintdaily.EdgeInstanceName,
+				entql.FieldIn(instancename.FieldName, authorizedInstanceNames...),
+			)
+		})
+	})
+}
+
+// Policy for TestHealthScan. Visibility is inherited from the
+// invocation.
+func (TestHealthScan) Policy() ent.Policy {
+	return privacy.FilterFunc(func(ctx context.Context, f privacy.Filter) error {
+		return privacyFilterFunc(ctx, f, func(f privacy.Filter, authorizedInstanceNames []any) entql.P {
+			return entql.HasEdgeWith(
+				testhealthscan.EdgeBazelInvocation,
+				entql.HasEdgeWith(
+					bazelinvocation.EdgeInstanceName,
 					entql.FieldIn(instancename.FieldName, authorizedInstanceNames...),
 				),
 			)

@@ -129,6 +129,18 @@ type TargetMetrics func(*sql.Selector)
 // TestActionOutput is the predicate function for testactionoutput builders.
 type TestActionOutput func(*sql.Selector)
 
+// TestHealthDaily is the predicate function for testhealthdaily builders.
+type TestHealthDaily func(*sql.Selector)
+
+// TestHealthFingerprint is the predicate function for testhealthfingerprint builders.
+type TestHealthFingerprint func(*sql.Selector)
+
+// TestHealthScan is the predicate function for testhealthscan builders.
+type TestHealthScan func(*sql.Selector)
+
+// TestHealthTargetFingerprintDaily is the predicate function for testhealthtargetfingerprintdaily builders.
+type TestHealthTargetFingerprintDaily func(*sql.Selector)
+
 // TestResult is the predicate function for testresult builders.
 type TestResult func(*sql.Selector)
 

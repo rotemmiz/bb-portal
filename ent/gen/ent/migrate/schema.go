@@ -1290,6 +1290,168 @@ var (
 			},
 		},
 	}
+	// TestHealthDailiesColumns holds the columns for the "test_health_dailies" table.
+	TestHealthDailiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "source", Type: field.TypeString},
+		{Name: "label", Type: field.TypeString},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "uncached_runs", Type: field.TypeInt64, Default: 0},
+		{Name: "passed", Type: field.TypeInt64, Default: 0},
+		{Name: "failed", Type: field.TypeInt64, Default: 0},
+		{Name: "flaky", Type: field.TypeInt64, Default: 0},
+		{Name: "timeouts", Type: field.TypeInt64, Default: 0},
+		{Name: "crashes", Type: field.TypeInt64, Default: 0},
+		{Name: "duration_sum_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "duration_histogram", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "integer[]"}},
+		{Name: "logs_scanned", Type: field.TypeInt64, Default: 0},
+		{Name: "error_lines", Type: field.TypeInt64, Default: 0},
+		{Name: "exceptions", Type: field.TypeInt64, Default: 0},
+		{Name: "instance_name_test_health_dailies", Type: field.TypeInt64},
+	}
+	// TestHealthDailiesTable holds the schema information for the "test_health_dailies" table.
+	TestHealthDailiesTable = &schema.Table{
+		Name:       "test_health_dailies",
+		Columns:    TestHealthDailiesColumns,
+		PrimaryKey: []*schema.Column{TestHealthDailiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "test_health_dailies_instance_names_test_health_dailies",
+				Columns:    []*schema.Column{TestHealthDailiesColumns[15]},
+				RefColumns: []*schema.Column{InstanceNamesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "testhealthdaily_source_label_day_instance_name_test_health_dailies",
+				Unique:  true,
+				Columns: []*schema.Column{TestHealthDailiesColumns[1], TestHealthDailiesColumns[2], TestHealthDailiesColumns[3], TestHealthDailiesColumns[15]},
+			},
+			{
+				Name:    "testhealthdaily_day",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthDailiesColumns[3]},
+			},
+		},
+	}
+	// TestHealthFingerprintsColumns holds the columns for the "test_health_fingerprints" table.
+	TestHealthFingerprintsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "hash", Type: field.TypeBytes},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "exception_type", Type: field.TypeString, Default: ""},
+		{Name: "normalized_message", Type: field.TypeString, Default: ""},
+		{Name: "top_frame", Type: field.TypeString, Default: ""},
+		{Name: "bad", Type: field.TypeBool, Default: false},
+		{Name: "excerpt", Type: field.TypeString, Default: ""},
+		{Name: "first_seen", Type: field.TypeTime},
+		{Name: "last_seen", Type: field.TypeTime},
+		{Name: "instance_name_test_health_fingerprints", Type: field.TypeInt64},
+	}
+	// TestHealthFingerprintsTable holds the schema information for the "test_health_fingerprints" table.
+	TestHealthFingerprintsTable = &schema.Table{
+		Name:       "test_health_fingerprints",
+		Columns:    TestHealthFingerprintsColumns,
+		PrimaryKey: []*schema.Column{TestHealthFingerprintsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "test_health_fingerprints_instance_names_test_health_fingerprints",
+				Columns:    []*schema.Column{TestHealthFingerprintsColumns[10]},
+				RefColumns: []*schema.Column{InstanceNamesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "testhealthfingerprint_hash_instance_name_test_health_fingerprints",
+				Unique:  true,
+				Columns: []*schema.Column{TestHealthFingerprintsColumns[1], TestHealthFingerprintsColumns[10]},
+			},
+			{
+				Name:    "testhealthfingerprint_last_seen",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthFingerprintsColumns[9]},
+			},
+		},
+	}
+	// TestHealthScansColumns holds the columns for the "test_health_scans" table.
+	TestHealthScansColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"running", "done"}, Default: "running"},
+		{Name: "claimed_at", Type: field.TypeTime},
+		{Name: "claimed_by", Type: field.TypeString},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "logs_scanned", Type: field.TypeInt64, Default: 0},
+		{Name: "bytes_read", Type: field.TypeInt64, Default: 0},
+		{Name: "read_errors", Type: field.TypeInt64, Default: 0},
+		{Name: "bazel_invocation_test_health_scan", Type: field.TypeInt64, Unique: true},
+	}
+	// TestHealthScansTable holds the schema information for the "test_health_scans" table.
+	TestHealthScansTable = &schema.Table{
+		Name:       "test_health_scans",
+		Columns:    TestHealthScansColumns,
+		PrimaryKey: []*schema.Column{TestHealthScansColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "test_health_scans_bazel_invocations_test_health_scan",
+				Columns:    []*schema.Column{TestHealthScansColumns[8]},
+				RefColumns: []*schema.Column{BazelInvocationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// TestHealthTargetFingerprintDailiesColumns holds the columns for the "test_health_target_fingerprint_dailies" table.
+	TestHealthTargetFingerprintDailiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "source", Type: field.TypeString},
+		{Name: "label", Type: field.TypeString},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "runs_with", Type: field.TypeInt64, Default: 0},
+		{Name: "occurrences", Type: field.TypeInt64, Default: 0},
+		{Name: "retry_lines", Type: field.TypeInt64, Default: 0},
+		{Name: "example_invocation_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "example_log_digest", Type: field.TypeString, Default: ""},
+		{Name: "instance_name_test_health_target_fingerprint_dailies", Type: field.TypeInt64},
+		{Name: "fingerprint_id", Type: field.TypeInt64},
+	}
+	// TestHealthTargetFingerprintDailiesTable holds the schema information for the "test_health_target_fingerprint_dailies" table.
+	TestHealthTargetFingerprintDailiesTable = &schema.Table{
+		Name:       "test_health_target_fingerprint_dailies",
+		Columns:    TestHealthTargetFingerprintDailiesColumns,
+		PrimaryKey: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "test_health_target_fingerprint_dailies_instance_names_test_health_target_fingerprint_dailies",
+				Columns:    []*schema.Column{TestHealthTargetFingerprintDailiesColumns[9]},
+				RefColumns: []*schema.Column{InstanceNamesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "test_health_target_fingerprint_dailies_test_health_fingerprints_fingerprint",
+				Columns:    []*schema.Column{TestHealthTargetFingerprintDailiesColumns[10]},
+				RefColumns: []*schema.Column{TestHealthFingerprintsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "testhealthtargetfingerprintdaily_source_label_fingerprint_id_day_instance_name_test_health_target_fingerprint_dailies",
+				Unique:  true,
+				Columns: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[1], TestHealthTargetFingerprintDailiesColumns[2], TestHealthTargetFingerprintDailiesColumns[10], TestHealthTargetFingerprintDailiesColumns[3], TestHealthTargetFingerprintDailiesColumns[9]},
+			},
+			{
+				Name:    "testhealthtargetfingerprintdaily_fingerprint_id",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[10]},
+			},
+			{
+				Name:    "testhealthtargetfingerprintdaily_day",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[3]},
+			},
+		},
+	}
 	// TestResultsColumns holds the columns for the "test_results" table.
 	TestResultsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -1600,6 +1762,10 @@ var (
 		TargetKindMappingsTable,
 		TargetMetricsTable,
 		TestActionOutputsTable,
+		TestHealthDailiesTable,
+		TestHealthFingerprintsTable,
+		TestHealthScansTable,
+		TestHealthTargetFingerprintDailiesTable,
 		TestResultsTable,
 		TestSummariesTable,
 		TestTargetsTable,
@@ -1662,6 +1828,11 @@ func init() {
 	TargetMetricsTable.ForeignKeys[0].RefTable = MetricsTable
 	TestActionOutputsTable.ForeignKeys[0].RefTable = TestResultsTable
 	TestActionOutputsTable.ForeignKeys[1].RefTable = FilesTable
+	TestHealthDailiesTable.ForeignKeys[0].RefTable = InstanceNamesTable
+	TestHealthFingerprintsTable.ForeignKeys[0].RefTable = InstanceNamesTable
+	TestHealthScansTable.ForeignKeys[0].RefTable = BazelInvocationsTable
+	TestHealthTargetFingerprintDailiesTable.ForeignKeys[0].RefTable = InstanceNamesTable
+	TestHealthTargetFingerprintDailiesTable.ForeignKeys[1].RefTable = TestHealthFingerprintsTable
 	TestResultsTable.ForeignKeys[0].RefTable = TestSummariesTable
 	TestSummariesTable.ForeignKeys[0].RefTable = InvocationTargetsTable
 	TestTargetsTable.ForeignKeys[0].RefTable = TargetsTable

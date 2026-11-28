@@ -11,6 +11,13 @@ import (
 )
 
 type Querier interface {
+	// Claims an invocation for scanning. Returns 1 if the claim was taken, either because the invocation was never claimed
+	// or because the previous claim was running and stale. Returns 0 if
+	// somebody else holds a fresh claim or the scan is done.
+	ClaimTestHealthScan(ctx context.Context, arg ClaimTestHealthScanParams) (int64, error)
+	// Marks a claimed scan as done. Updates nothing if the claim has been
+	// taken over by another analyzer in the meantime.
+	CompleteTestHealthScan(ctx context.Context, arg CompleteTestHealthScanParams) (int64, error)
 	//
 	// A function for creating authenticated
 	// users. It returns the ID and a bool
@@ -46,6 +53,10 @@ type Querier interface {
 	// STAGE 2: Join the rest using the specific Target IDs we found
 	CreateTestSummariesBulk(ctx context.Context, arg CreateTestSummariesBulkParams) (int64, error)
 	CreateTestTargetsBulk(ctx context.Context, targetIds []int64) error
+	// Deletes daily rows and target-fingerprint rows older than cutoff, and
+	// fingerprints that have not been seen since cutoff and are not used by
+	// a remaining row. Returns the number of rows deleted.
+	DeleteExpiredTestHealth(ctx context.Context, cutoff pgtype.Date) (int64, error)
 	DeleteIncompleteLogsFromPages(ctx context.Context, arg DeleteIncompleteLogsFromPagesParams) (int64, error)
 	DeleteOldInvocationsFromPages(ctx context.Context, arg DeleteOldInvocationsFromPagesParams) (int64, error)
 	DeleteOrphanedTestTargetsFromPages(ctx context.Context, arg DeleteOrphanedTestTargetsFromPagesParams) (int64, error)
@@ -57,11 +68,17 @@ type Querier interface {
 	FindMappedTargets(ctx context.Context, arg FindMappedTargetsParams) ([]FindMappedTargetsRow, error)
 	FindTargets(ctx context.Context, arg FindTargetsParams) ([]FindTargetsRow, error)
 	GetInvocationForTests(ctx context.Context, invocationID pgtype.UUID) (GetInvocationForTestsRow, error)
+	// Returns what is needed to determine the source (e.g. branch or build
+	// kind) of an invocation. Tags are JSON arrays of {key, value} objects.
+	GetInvocationSourceInputs(ctx context.Context, bazelInvocationID int64) (GetInvocationSourceInputsRow, error)
 	GetInvocationsForLogCompactionFromPages(ctx context.Context, arg GetInvocationsForLogCompactionFromPagesParams) ([]GetInvocationsForLogCompactionFromPagesRow, error)
 	GetOrCreateEventMetadata(ctx context.Context, bazelInvocationID int64) (GetOrCreateEventMetadataRow, error)
 	InsertMissingDigests(ctx context.Context, arg InsertMissingDigestsParams) error
 	InsertMissingFilePaths(ctx context.Context, arg InsertMissingFilePathsParams) error
 	InsertMissingFiles(ctx context.Context, arg InsertMissingFilesParams) error
+	// Lists every test attempt of an invocation together with its test.log,
+	// if any. Callers decide which attempts count as uncached.
+	ListInvocationTestAttempts(ctx context.Context, bazelInvocationID int64) ([]ListInvocationTestAttemptsRow, error)
 	// For every test summary of an invocation, aggregates the (up to)
 	// baseline_runs most recent uncached runs of the same target that started
 	// in [window_start, started_at).
@@ -79,6 +96,25 @@ type Querier interface {
 	// several times slower for large invocations.
 	ListInvocationTestSummaryIDs(ctx context.Context, bazelInvocationID int64) ([]int64, error)
 	ListInvocationTests(ctx context.Context, bazelInvocationID int64) ([]ListInvocationTestsRow, error)
+	// Lists invocations whose tests should be rolled up by the test health
+	// analyzer, newest first: finished (or past the grace period after
+	// finishing), started within the backfill window, and either never
+	// claimed or claimed by an analyzer that has not finished since
+	// stale_cutoff.
+	//
+	// This takes no row locks: ingestion of late events must never wait for
+	// a scan. Claiming is done by ClaimTestHealthScan.
+	ListInvocationsReadyToScan(ctx context.Context, arg ListInvocationsReadyToScanParams) ([]ListInvocationsReadyToScanRow, error)
+	// Lists the daily rollups of the given instance names in a day range
+	// (inclusive), optionally restricted to one source.
+	ListTestHealthDaily(ctx context.Context, arg ListTestHealthDailyParams) ([]ListTestHealthDailyRow, error)
+	// Counts, per fingerprint, the distinct labels it was seen in within a
+	// day range (inclusive). Used to recognise fingerprints shared by many
+	// labels, which point at infrastructure rather than at one test.
+	ListTestHealthFingerprintLabelCounts(ctx context.Context, arg ListTestHealthFingerprintLabelCountsParams) ([]ListTestHealthFingerprintLabelCountsRow, error)
+	// Lists, per label, the fingerprints seen in a day range (inclusive),
+	// with their counts summed over the range.
+	ListTestHealthFingerprintsByLabel(ctx context.Context, arg ListTestHealthFingerprintsByLabelParams) ([]ListTestHealthFingerprintsByLabelRow, error)
 	// The newest attempts first, capped at lim as a safeguard against targets
 	// with an unusually large number of shards and runs.
 	ListTestShardHistory(ctx context.Context, arg ListTestShardHistoryParams) ([]ListTestShardHistoryRow, error)
@@ -97,6 +133,16 @@ type Querier interface {
 	UpdateCompletedInvocationWithEndTimeFromEventMetadata(ctx context.Context) (int64, error)
 	UpdateEventMetadata(ctx context.Context, arg UpdateEventMetadataParams) (int64, error)
 	UpdateTestSummariesBulk(ctx context.Context, arg UpdateTestSummariesBulkParams) (int64, error)
+	// Adds to the rollup of a label on a day. The histogram is added
+	// element-wise.
+	UpsertTestHealthDaily(ctx context.Context, arg UpsertTestHealthDailyParams) error
+	// Inserts a fingerprint, or widens the seen range of an existing one.
+	// The excerpt of an existing fingerprint is never changed. Returns the
+	// ID of the fingerprint.
+	UpsertTestHealthFingerprint(ctx context.Context, arg UpsertTestHealthFingerprintParams) (int64, error)
+	// Adds to the counts of a fingerprint for a label on a day. An existing
+	// example is kept.
+	UpsertTestHealthTargetFingerprintDaily(ctx context.Context, arg UpsertTestHealthTargetFingerprintDailyParams) error
 }
 
 var _ Querier = (*Queries)(nil)

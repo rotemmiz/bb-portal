@@ -22,6 +22,12 @@ const (
 	EdgeTargets = "targets"
 	// EdgeFilePaths holds the string denoting the file_paths edge name in mutations.
 	EdgeFilePaths = "file_paths"
+	// EdgeTestHealthDailies holds the string denoting the test_health_dailies edge name in mutations.
+	EdgeTestHealthDailies = "test_health_dailies"
+	// EdgeTestHealthFingerprints holds the string denoting the test_health_fingerprints edge name in mutations.
+	EdgeTestHealthFingerprints = "test_health_fingerprints"
+	// EdgeTestHealthTargetFingerprintDailies holds the string denoting the test_health_target_fingerprint_dailies edge name in mutations.
+	EdgeTestHealthTargetFingerprintDailies = "test_health_target_fingerprint_dailies"
 	// Table holds the table name of the instancename in the database.
 	Table = "instance_names"
 	// BazelInvocationsTable is the table that holds the bazel_invocations relation/edge.
@@ -52,6 +58,27 @@ const (
 	FilePathsInverseTable = "file_paths"
 	// FilePathsColumn is the table column denoting the file_paths relation/edge.
 	FilePathsColumn = "bep_instance_name_id"
+	// TestHealthDailiesTable is the table that holds the test_health_dailies relation/edge.
+	TestHealthDailiesTable = "test_health_dailies"
+	// TestHealthDailiesInverseTable is the table name for the TestHealthDaily entity.
+	// It exists in this package in order to avoid circular dependency with the "testhealthdaily" package.
+	TestHealthDailiesInverseTable = "test_health_dailies"
+	// TestHealthDailiesColumn is the table column denoting the test_health_dailies relation/edge.
+	TestHealthDailiesColumn = "instance_name_test_health_dailies"
+	// TestHealthFingerprintsTable is the table that holds the test_health_fingerprints relation/edge.
+	TestHealthFingerprintsTable = "test_health_fingerprints"
+	// TestHealthFingerprintsInverseTable is the table name for the TestHealthFingerprint entity.
+	// It exists in this package in order to avoid circular dependency with the "testhealthfingerprint" package.
+	TestHealthFingerprintsInverseTable = "test_health_fingerprints"
+	// TestHealthFingerprintsColumn is the table column denoting the test_health_fingerprints relation/edge.
+	TestHealthFingerprintsColumn = "instance_name_test_health_fingerprints"
+	// TestHealthTargetFingerprintDailiesTable is the table that holds the test_health_target_fingerprint_dailies relation/edge.
+	TestHealthTargetFingerprintDailiesTable = "test_health_target_fingerprint_dailies"
+	// TestHealthTargetFingerprintDailiesInverseTable is the table name for the TestHealthTargetFingerprintDaily entity.
+	// It exists in this package in order to avoid circular dependency with the "testhealthtargetfingerprintdaily" package.
+	TestHealthTargetFingerprintDailiesInverseTable = "test_health_target_fingerprint_dailies"
+	// TestHealthTargetFingerprintDailiesColumn is the table column denoting the test_health_target_fingerprint_dailies relation/edge.
+	TestHealthTargetFingerprintDailiesColumn = "instance_name_test_health_target_fingerprint_dailies"
 )
 
 // Columns holds all SQL columns for instancename fields.
@@ -138,6 +165,48 @@ func ByFilePaths(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newFilePathsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByTestHealthDailiesCount orders the results by test_health_dailies count.
+func ByTestHealthDailiesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newTestHealthDailiesStep(), opts...)
+	}
+}
+
+// ByTestHealthDailies orders the results by test_health_dailies terms.
+func ByTestHealthDailies(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTestHealthDailiesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByTestHealthFingerprintsCount orders the results by test_health_fingerprints count.
+func ByTestHealthFingerprintsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newTestHealthFingerprintsStep(), opts...)
+	}
+}
+
+// ByTestHealthFingerprints orders the results by test_health_fingerprints terms.
+func ByTestHealthFingerprints(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTestHealthFingerprintsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByTestHealthTargetFingerprintDailiesCount orders the results by test_health_target_fingerprint_dailies count.
+func ByTestHealthTargetFingerprintDailiesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newTestHealthTargetFingerprintDailiesStep(), opts...)
+	}
+}
+
+// ByTestHealthTargetFingerprintDailies orders the results by test_health_target_fingerprint_dailies terms.
+func ByTestHealthTargetFingerprintDailies(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTestHealthTargetFingerprintDailiesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newBazelInvocationsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -164,5 +233,26 @@ func newFilePathsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(FilePathsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, FilePathsTable, FilePathsColumn),
+	)
+}
+func newTestHealthDailiesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TestHealthDailiesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, TestHealthDailiesTable, TestHealthDailiesColumn),
+	)
+}
+func newTestHealthFingerprintsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TestHealthFingerprintsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, TestHealthFingerprintsTable, TestHealthFingerprintsColumn),
+	)
+}
+func newTestHealthTargetFingerprintDailiesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TestHealthTargetFingerprintDailiesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, TestHealthTargetFingerprintDailiesTable, TestHealthTargetFingerprintDailiesColumn),
 	)
 }

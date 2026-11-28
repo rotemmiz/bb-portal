@@ -1095,6 +1095,102 @@ func (f TestActionOutputMutationRuleFunc) EvalMutation(ctx context.Context, m en
 	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.TestActionOutputMutation", m)
 }
 
+// The TestHealthDailyQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type TestHealthDailyQueryRuleFunc func(context.Context, *ent.TestHealthDailyQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f TestHealthDailyQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TestHealthDailyQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.TestHealthDailyQuery", q)
+}
+
+// The TestHealthDailyMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type TestHealthDailyMutationRuleFunc func(context.Context, *ent.TestHealthDailyMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f TestHealthDailyMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.TestHealthDailyMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.TestHealthDailyMutation", m)
+}
+
+// The TestHealthFingerprintQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type TestHealthFingerprintQueryRuleFunc func(context.Context, *ent.TestHealthFingerprintQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f TestHealthFingerprintQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TestHealthFingerprintQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.TestHealthFingerprintQuery", q)
+}
+
+// The TestHealthFingerprintMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type TestHealthFingerprintMutationRuleFunc func(context.Context, *ent.TestHealthFingerprintMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f TestHealthFingerprintMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.TestHealthFingerprintMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.TestHealthFingerprintMutation", m)
+}
+
+// The TestHealthScanQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type TestHealthScanQueryRuleFunc func(context.Context, *ent.TestHealthScanQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f TestHealthScanQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TestHealthScanQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.TestHealthScanQuery", q)
+}
+
+// The TestHealthScanMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type TestHealthScanMutationRuleFunc func(context.Context, *ent.TestHealthScanMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f TestHealthScanMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.TestHealthScanMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.TestHealthScanMutation", m)
+}
+
+// The TestHealthTargetFingerprintDailyQueryRuleFunc type is an adapter to allow the use of ordinary
+// functions as a query rule.
+type TestHealthTargetFingerprintDailyQueryRuleFunc func(context.Context, *ent.TestHealthTargetFingerprintDailyQuery) error
+
+// EvalQuery return f(ctx, q).
+func (f TestHealthTargetFingerprintDailyQueryRuleFunc) EvalQuery(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.TestHealthTargetFingerprintDailyQuery); ok {
+		return f(ctx, q)
+	}
+	return Denyf("ent/privacy: unexpected query type %T, expect *ent.TestHealthTargetFingerprintDailyQuery", q)
+}
+
+// The TestHealthTargetFingerprintDailyMutationRuleFunc type is an adapter to allow the use of ordinary
+// functions as a mutation rule.
+type TestHealthTargetFingerprintDailyMutationRuleFunc func(context.Context, *ent.TestHealthTargetFingerprintDailyMutation) error
+
+// EvalMutation calls f(ctx, m).
+func (f TestHealthTargetFingerprintDailyMutationRuleFunc) EvalMutation(ctx context.Context, m ent.Mutation) error {
+	if m, ok := m.(*ent.TestHealthTargetFingerprintDailyMutation); ok {
+		return f(ctx, m)
+	}
+	return Denyf("ent/privacy: unexpected mutation type %T, expect *ent.TestHealthTargetFingerprintDailyMutation", m)
+}
+
 // The TestResultQueryRuleFunc type is an adapter to allow the use of ordinary
 // functions as a query rule.
 type TestResultQueryRuleFunc func(context.Context, *ent.TestResultQuery) error
@@ -1428,6 +1524,14 @@ func queryFilter(q ent.Query) (Filter, error) {
 		return q.Filter(), nil
 	case *ent.TestActionOutputQuery:
 		return q.Filter(), nil
+	case *ent.TestHealthDailyQuery:
+		return q.Filter(), nil
+	case *ent.TestHealthFingerprintQuery:
+		return q.Filter(), nil
+	case *ent.TestHealthScanQuery:
+		return q.Filter(), nil
+	case *ent.TestHealthTargetFingerprintDailyQuery:
+		return q.Filter(), nil
 	case *ent.TestResultQuery:
 		return q.Filter(), nil
 	case *ent.TestSummaryQuery:
@@ -1534,6 +1638,14 @@ func mutationFilter(m ent.Mutation) (Filter, error) {
 	case *ent.TargetMetricsMutation:
 		return m.Filter(), nil
 	case *ent.TestActionOutputMutation:
+		return m.Filter(), nil
+	case *ent.TestHealthDailyMutation:
+		return m.Filter(), nil
+	case *ent.TestHealthFingerprintMutation:
+		return m.Filter(), nil
+	case *ent.TestHealthScanMutation:
+		return m.Filter(), nil
+	case *ent.TestHealthTargetFingerprintDailyMutation:
 		return m.Filter(), nil
 	case *ent.TestResultMutation:
 		return m.Filter(), nil

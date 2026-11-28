@@ -53,6 +53,10 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetmetrics"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testactionoutput"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testresult"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testtarget"
@@ -75,56 +79,60 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAction                        = "Action"
-	TypeActionCacheStatistics         = "ActionCacheStatistics"
-	TypeActionData                    = "ActionData"
-	TypeActionSummary                 = "ActionSummary"
-	TypeArtifactMetrics               = "ArtifactMetrics"
-	TypeAuthenticatedUser             = "AuthenticatedUser"
-	TypeBazelInvocation               = "BazelInvocation"
-	TypeBuild                         = "Build"
-	TypeBuildGraphAspectCount         = "BuildGraphAspectCount"
-	TypeBuildGraphEvaluationStat      = "BuildGraphEvaluationStat"
-	TypeBuildGraphMetrics             = "BuildGraphMetrics"
-	TypeBuildGraphRuleClassCount      = "BuildGraphRuleClassCount"
-	TypeBuildLogChunk                 = "BuildLogChunk"
-	TypeBuildTag                      = "BuildTag"
-	TypeConfiguration                 = "Configuration"
-	TypeConnectionMetadata            = "ConnectionMetadata"
-	TypeCumulativeMetrics             = "CumulativeMetrics"
-	TypeDigest                        = "Digest"
-	TypeDynamicExecutionMetrics       = "DynamicExecutionMetrics"
-	TypeDynamicExecutionRaceStatistic = "DynamicExecutionRaceStatistic"
-	TypeEventMetadata                 = "EventMetadata"
-	TypeFile                          = "File"
-	TypeFilePath                      = "FilePath"
-	TypeGarbageMetrics                = "GarbageMetrics"
-	TypeIncompleteBuildLog            = "IncompleteBuildLog"
-	TypeInstanceName                  = "InstanceName"
-	TypeInvocationTag                 = "InvocationTag"
-	TypeInvocationTarget              = "InvocationTarget"
-	TypeMemoryMetrics                 = "MemoryMetrics"
-	TypeMetrics                       = "Metrics"
-	TypeMissDetail                    = "MissDetail"
-	TypeNetworkMetrics                = "NetworkMetrics"
-	TypePackageLoadMetrics            = "PackageLoadMetrics"
-	TypePackageMetrics                = "PackageMetrics"
-	TypeRunnerCount                   = "RunnerCount"
-	TypeSourceControl                 = "SourceControl"
-	TypeSystemNetworkStats            = "SystemNetworkStats"
-	TypeTarget                        = "Target"
-	TypeTargetKindMapping             = "TargetKindMapping"
-	TypeTargetMetrics                 = "TargetMetrics"
-	TypeTestActionOutput              = "TestActionOutput"
-	TypeTestResult                    = "TestResult"
-	TypeTestSummary                   = "TestSummary"
-	TypeTestTarget                    = "TestTarget"
-	TypeTimingMetrics                 = "TimingMetrics"
-	TypeWorkerID                      = "WorkerID"
-	TypeWorkerMetrics                 = "WorkerMetrics"
-	TypeWorkerPoolMetrics             = "WorkerPoolMetrics"
-	TypeWorkerPoolStats               = "WorkerPoolStats"
-	TypeWorkerStats                   = "WorkerStats"
+	TypeAction                           = "Action"
+	TypeActionCacheStatistics            = "ActionCacheStatistics"
+	TypeActionData                       = "ActionData"
+	TypeActionSummary                    = "ActionSummary"
+	TypeArtifactMetrics                  = "ArtifactMetrics"
+	TypeAuthenticatedUser                = "AuthenticatedUser"
+	TypeBazelInvocation                  = "BazelInvocation"
+	TypeBuild                            = "Build"
+	TypeBuildGraphAspectCount            = "BuildGraphAspectCount"
+	TypeBuildGraphEvaluationStat         = "BuildGraphEvaluationStat"
+	TypeBuildGraphMetrics                = "BuildGraphMetrics"
+	TypeBuildGraphRuleClassCount         = "BuildGraphRuleClassCount"
+	TypeBuildLogChunk                    = "BuildLogChunk"
+	TypeBuildTag                         = "BuildTag"
+	TypeConfiguration                    = "Configuration"
+	TypeConnectionMetadata               = "ConnectionMetadata"
+	TypeCumulativeMetrics                = "CumulativeMetrics"
+	TypeDigest                           = "Digest"
+	TypeDynamicExecutionMetrics          = "DynamicExecutionMetrics"
+	TypeDynamicExecutionRaceStatistic    = "DynamicExecutionRaceStatistic"
+	TypeEventMetadata                    = "EventMetadata"
+	TypeFile                             = "File"
+	TypeFilePath                         = "FilePath"
+	TypeGarbageMetrics                   = "GarbageMetrics"
+	TypeIncompleteBuildLog               = "IncompleteBuildLog"
+	TypeInstanceName                     = "InstanceName"
+	TypeInvocationTag                    = "InvocationTag"
+	TypeInvocationTarget                 = "InvocationTarget"
+	TypeMemoryMetrics                    = "MemoryMetrics"
+	TypeMetrics                          = "Metrics"
+	TypeMissDetail                       = "MissDetail"
+	TypeNetworkMetrics                   = "NetworkMetrics"
+	TypePackageLoadMetrics               = "PackageLoadMetrics"
+	TypePackageMetrics                   = "PackageMetrics"
+	TypeRunnerCount                      = "RunnerCount"
+	TypeSourceControl                    = "SourceControl"
+	TypeSystemNetworkStats               = "SystemNetworkStats"
+	TypeTarget                           = "Target"
+	TypeTargetKindMapping                = "TargetKindMapping"
+	TypeTargetMetrics                    = "TargetMetrics"
+	TypeTestActionOutput                 = "TestActionOutput"
+	TypeTestHealthDaily                  = "TestHealthDaily"
+	TypeTestHealthFingerprint            = "TestHealthFingerprint"
+	TypeTestHealthScan                   = "TestHealthScan"
+	TypeTestHealthTargetFingerprintDaily = "TestHealthTargetFingerprintDaily"
+	TypeTestResult                       = "TestResult"
+	TypeTestSummary                      = "TestSummary"
+	TypeTestTarget                       = "TestTarget"
+	TypeTimingMetrics                    = "TimingMetrics"
+	TypeWorkerID                         = "WorkerID"
+	TypeWorkerMetrics                    = "WorkerMetrics"
+	TypeWorkerPoolMetrics                = "WorkerPoolMetrics"
+	TypeWorkerPoolStats                  = "WorkerPoolStats"
+	TypeWorkerStats                      = "WorkerStats"
 )
 
 // ActionMutation represents an operation that mutates the Action nodes in the graph.
@@ -6620,6 +6628,8 @@ type BazelInvocationMutation struct {
 	target_kind_mappings             map[int64]struct{}
 	removedtarget_kind_mappings      map[int64]struct{}
 	clearedtarget_kind_mappings      bool
+	test_health_scan                 *int64
+	clearedtest_health_scan          bool
 	source_control                   map[int64]struct{}
 	removedsource_control            map[int64]struct{}
 	clearedsource_control            bool
@@ -8302,6 +8312,45 @@ func (m *BazelInvocationMutation) ResetTargetKindMappings() {
 	m.removedtarget_kind_mappings = nil
 }
 
+// SetTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by id.
+func (m *BazelInvocationMutation) SetTestHealthScanID(id int64) {
+	m.test_health_scan = &id
+}
+
+// ClearTestHealthScan clears the "test_health_scan" edge to the TestHealthScan entity.
+func (m *BazelInvocationMutation) ClearTestHealthScan() {
+	m.clearedtest_health_scan = true
+}
+
+// TestHealthScanCleared reports if the "test_health_scan" edge to the TestHealthScan entity was cleared.
+func (m *BazelInvocationMutation) TestHealthScanCleared() bool {
+	return m.clearedtest_health_scan
+}
+
+// TestHealthScanID returns the "test_health_scan" edge ID in the mutation.
+func (m *BazelInvocationMutation) TestHealthScanID() (id int64, exists bool) {
+	if m.test_health_scan != nil {
+		return *m.test_health_scan, true
+	}
+	return
+}
+
+// TestHealthScanIDs returns the "test_health_scan" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TestHealthScanID instead. It exists only for internal usage by the builders.
+func (m *BazelInvocationMutation) TestHealthScanIDs() (ids []int64) {
+	if id := m.test_health_scan; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTestHealthScan resets all changes to the "test_health_scan" edge.
+func (m *BazelInvocationMutation) ResetTestHealthScan() {
+	m.test_health_scan = nil
+	m.clearedtest_health_scan = false
+}
+
 // AddSourceControlIDs adds the "source_control" edge to the SourceControl entity by ids.
 func (m *BazelInvocationMutation) AddSourceControlIDs(ids ...int64) {
 	if m.source_control == nil {
@@ -8920,7 +8969,7 @@ func (m *BazelInvocationMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *BazelInvocationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 16)
 	if m.instance_name != nil {
 		edges = append(edges, bazelinvocation.EdgeInstanceName)
 	}
@@ -8962,6 +9011,9 @@ func (m *BazelInvocationMutation) AddedEdges() []string {
 	}
 	if m.target_kind_mappings != nil {
 		edges = append(edges, bazelinvocation.EdgeTargetKindMappings)
+	}
+	if m.test_health_scan != nil {
+		edges = append(edges, bazelinvocation.EdgeTestHealthScan)
 	}
 	if m.source_control != nil {
 		edges = append(edges, bazelinvocation.EdgeSourceControl)
@@ -9043,6 +9095,10 @@ func (m *BazelInvocationMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case bazelinvocation.EdgeTestHealthScan:
+		if id := m.test_health_scan; id != nil {
+			return []ent.Value{*id}
+		}
 	case bazelinvocation.EdgeSourceControl:
 		ids := make([]ent.Value, 0, len(m.source_control))
 		for id := range m.source_control {
@@ -9055,7 +9111,7 @@ func (m *BazelInvocationMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *BazelInvocationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 16)
 	if m.removedtags != nil {
 		edges = append(edges, bazelinvocation.EdgeTags)
 	}
@@ -9141,7 +9197,7 @@ func (m *BazelInvocationMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *BazelInvocationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 15)
+	edges := make([]string, 0, 16)
 	if m.clearedinstance_name {
 		edges = append(edges, bazelinvocation.EdgeInstanceName)
 	}
@@ -9184,6 +9240,9 @@ func (m *BazelInvocationMutation) ClearedEdges() []string {
 	if m.clearedtarget_kind_mappings {
 		edges = append(edges, bazelinvocation.EdgeTargetKindMappings)
 	}
+	if m.clearedtest_health_scan {
+		edges = append(edges, bazelinvocation.EdgeTestHealthScan)
+	}
 	if m.clearedsource_control {
 		edges = append(edges, bazelinvocation.EdgeSourceControl)
 	}
@@ -9222,6 +9281,8 @@ func (m *BazelInvocationMutation) EdgeCleared(name string) bool {
 		return m.clearedinvocation_targets
 	case bazelinvocation.EdgeTargetKindMappings:
 		return m.clearedtarget_kind_mappings
+	case bazelinvocation.EdgeTestHealthScan:
+		return m.clearedtest_health_scan
 	case bazelinvocation.EdgeSourceControl:
 		return m.clearedsource_control
 	}
@@ -9252,6 +9313,9 @@ func (m *BazelInvocationMutation) ClearEdge(name string) error {
 		return nil
 	case bazelinvocation.EdgeProfile:
 		m.ClearProfile()
+		return nil
+	case bazelinvocation.EdgeTestHealthScan:
+		m.ClearTestHealthScan()
 		return nil
 	}
 	return fmt.Errorf("unknown BazelInvocation unique edge %s", name)
@@ -9302,6 +9366,9 @@ func (m *BazelInvocationMutation) ResetEdge(name string) error {
 		return nil
 	case bazelinvocation.EdgeTargetKindMappings:
 		m.ResetTargetKindMappings()
+		return nil
+	case bazelinvocation.EdgeTestHealthScan:
+		m.ResetTestHealthScan()
 		return nil
 	case bazelinvocation.EdgeSourceControl:
 		m.ResetSourceControl()
@@ -21569,26 +21636,35 @@ func (m *IncompleteBuildLogMutation) ResetEdge(name string) error {
 // InstanceNameMutation represents an operation that mutates the InstanceName nodes in the graph.
 type InstanceNameMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *int64
-	name                     *string
-	clearedFields            map[string]struct{}
-	bazel_invocations        map[int64]struct{}
-	removedbazel_invocations map[int64]struct{}
-	clearedbazel_invocations bool
-	builds                   map[int64]struct{}
-	removedbuilds            map[int64]struct{}
-	clearedbuilds            bool
-	targets                  map[int64]struct{}
-	removedtargets           map[int64]struct{}
-	clearedtargets           bool
-	file_paths               map[int64]struct{}
-	removedfile_paths        map[int64]struct{}
-	clearedfile_paths        bool
-	done                     bool
-	oldValue                 func(context.Context) (*InstanceName, error)
-	predicates               []predicate.InstanceName
+	op                                            Op
+	typ                                           string
+	id                                            *int64
+	name                                          *string
+	clearedFields                                 map[string]struct{}
+	bazel_invocations                             map[int64]struct{}
+	removedbazel_invocations                      map[int64]struct{}
+	clearedbazel_invocations                      bool
+	builds                                        map[int64]struct{}
+	removedbuilds                                 map[int64]struct{}
+	clearedbuilds                                 bool
+	targets                                       map[int64]struct{}
+	removedtargets                                map[int64]struct{}
+	clearedtargets                                bool
+	file_paths                                    map[int64]struct{}
+	removedfile_paths                             map[int64]struct{}
+	clearedfile_paths                             bool
+	test_health_dailies                           map[int64]struct{}
+	removedtest_health_dailies                    map[int64]struct{}
+	clearedtest_health_dailies                    bool
+	test_health_fingerprints                      map[int64]struct{}
+	removedtest_health_fingerprints               map[int64]struct{}
+	clearedtest_health_fingerprints               bool
+	test_health_target_fingerprint_dailies        map[int64]struct{}
+	removedtest_health_target_fingerprint_dailies map[int64]struct{}
+	clearedtest_health_target_fingerprint_dailies bool
+	done                                          bool
+	oldValue                                      func(context.Context) (*InstanceName, error)
+	predicates                                    []predicate.InstanceName
 }
 
 var _ ent.Mutation = (*InstanceNameMutation)(nil)
@@ -21947,6 +22023,168 @@ func (m *InstanceNameMutation) ResetFilePaths() {
 	m.removedfile_paths = nil
 }
 
+// AddTestHealthDailyIDs adds the "test_health_dailies" edge to the TestHealthDaily entity by ids.
+func (m *InstanceNameMutation) AddTestHealthDailyIDs(ids ...int64) {
+	if m.test_health_dailies == nil {
+		m.test_health_dailies = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.test_health_dailies[ids[i]] = struct{}{}
+	}
+}
+
+// ClearTestHealthDailies clears the "test_health_dailies" edge to the TestHealthDaily entity.
+func (m *InstanceNameMutation) ClearTestHealthDailies() {
+	m.clearedtest_health_dailies = true
+}
+
+// TestHealthDailiesCleared reports if the "test_health_dailies" edge to the TestHealthDaily entity was cleared.
+func (m *InstanceNameMutation) TestHealthDailiesCleared() bool {
+	return m.clearedtest_health_dailies
+}
+
+// RemoveTestHealthDailyIDs removes the "test_health_dailies" edge to the TestHealthDaily entity by IDs.
+func (m *InstanceNameMutation) RemoveTestHealthDailyIDs(ids ...int64) {
+	if m.removedtest_health_dailies == nil {
+		m.removedtest_health_dailies = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.test_health_dailies, ids[i])
+		m.removedtest_health_dailies[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedTestHealthDailies returns the removed IDs of the "test_health_dailies" edge to the TestHealthDaily entity.
+func (m *InstanceNameMutation) RemovedTestHealthDailiesIDs() (ids []int64) {
+	for id := range m.removedtest_health_dailies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// TestHealthDailiesIDs returns the "test_health_dailies" edge IDs in the mutation.
+func (m *InstanceNameMutation) TestHealthDailiesIDs() (ids []int64) {
+	for id := range m.test_health_dailies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetTestHealthDailies resets all changes to the "test_health_dailies" edge.
+func (m *InstanceNameMutation) ResetTestHealthDailies() {
+	m.test_health_dailies = nil
+	m.clearedtest_health_dailies = false
+	m.removedtest_health_dailies = nil
+}
+
+// AddTestHealthFingerprintIDs adds the "test_health_fingerprints" edge to the TestHealthFingerprint entity by ids.
+func (m *InstanceNameMutation) AddTestHealthFingerprintIDs(ids ...int64) {
+	if m.test_health_fingerprints == nil {
+		m.test_health_fingerprints = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.test_health_fingerprints[ids[i]] = struct{}{}
+	}
+}
+
+// ClearTestHealthFingerprints clears the "test_health_fingerprints" edge to the TestHealthFingerprint entity.
+func (m *InstanceNameMutation) ClearTestHealthFingerprints() {
+	m.clearedtest_health_fingerprints = true
+}
+
+// TestHealthFingerprintsCleared reports if the "test_health_fingerprints" edge to the TestHealthFingerprint entity was cleared.
+func (m *InstanceNameMutation) TestHealthFingerprintsCleared() bool {
+	return m.clearedtest_health_fingerprints
+}
+
+// RemoveTestHealthFingerprintIDs removes the "test_health_fingerprints" edge to the TestHealthFingerprint entity by IDs.
+func (m *InstanceNameMutation) RemoveTestHealthFingerprintIDs(ids ...int64) {
+	if m.removedtest_health_fingerprints == nil {
+		m.removedtest_health_fingerprints = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.test_health_fingerprints, ids[i])
+		m.removedtest_health_fingerprints[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedTestHealthFingerprints returns the removed IDs of the "test_health_fingerprints" edge to the TestHealthFingerprint entity.
+func (m *InstanceNameMutation) RemovedTestHealthFingerprintsIDs() (ids []int64) {
+	for id := range m.removedtest_health_fingerprints {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// TestHealthFingerprintsIDs returns the "test_health_fingerprints" edge IDs in the mutation.
+func (m *InstanceNameMutation) TestHealthFingerprintsIDs() (ids []int64) {
+	for id := range m.test_health_fingerprints {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetTestHealthFingerprints resets all changes to the "test_health_fingerprints" edge.
+func (m *InstanceNameMutation) ResetTestHealthFingerprints() {
+	m.test_health_fingerprints = nil
+	m.clearedtest_health_fingerprints = false
+	m.removedtest_health_fingerprints = nil
+}
+
+// AddTestHealthTargetFingerprintDailyIDs adds the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity by ids.
+func (m *InstanceNameMutation) AddTestHealthTargetFingerprintDailyIDs(ids ...int64) {
+	if m.test_health_target_fingerprint_dailies == nil {
+		m.test_health_target_fingerprint_dailies = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.test_health_target_fingerprint_dailies[ids[i]] = struct{}{}
+	}
+}
+
+// ClearTestHealthTargetFingerprintDailies clears the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity.
+func (m *InstanceNameMutation) ClearTestHealthTargetFingerprintDailies() {
+	m.clearedtest_health_target_fingerprint_dailies = true
+}
+
+// TestHealthTargetFingerprintDailiesCleared reports if the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity was cleared.
+func (m *InstanceNameMutation) TestHealthTargetFingerprintDailiesCleared() bool {
+	return m.clearedtest_health_target_fingerprint_dailies
+}
+
+// RemoveTestHealthTargetFingerprintDailyIDs removes the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity by IDs.
+func (m *InstanceNameMutation) RemoveTestHealthTargetFingerprintDailyIDs(ids ...int64) {
+	if m.removedtest_health_target_fingerprint_dailies == nil {
+		m.removedtest_health_target_fingerprint_dailies = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.test_health_target_fingerprint_dailies, ids[i])
+		m.removedtest_health_target_fingerprint_dailies[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedTestHealthTargetFingerprintDailies returns the removed IDs of the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity.
+func (m *InstanceNameMutation) RemovedTestHealthTargetFingerprintDailiesIDs() (ids []int64) {
+	for id := range m.removedtest_health_target_fingerprint_dailies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// TestHealthTargetFingerprintDailiesIDs returns the "test_health_target_fingerprint_dailies" edge IDs in the mutation.
+func (m *InstanceNameMutation) TestHealthTargetFingerprintDailiesIDs() (ids []int64) {
+	for id := range m.test_health_target_fingerprint_dailies {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetTestHealthTargetFingerprintDailies resets all changes to the "test_health_target_fingerprint_dailies" edge.
+func (m *InstanceNameMutation) ResetTestHealthTargetFingerprintDailies() {
+	m.test_health_target_fingerprint_dailies = nil
+	m.clearedtest_health_target_fingerprint_dailies = false
+	m.removedtest_health_target_fingerprint_dailies = nil
+}
+
 // Where appends a list predicates to the InstanceNameMutation builder.
 func (m *InstanceNameMutation) Where(ps ...predicate.InstanceName) {
 	m.predicates = append(m.predicates, ps...)
@@ -22080,7 +22318,7 @@ func (m *InstanceNameMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *InstanceNameMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 7)
 	if m.bazel_invocations != nil {
 		edges = append(edges, instancename.EdgeBazelInvocations)
 	}
@@ -22092,6 +22330,15 @@ func (m *InstanceNameMutation) AddedEdges() []string {
 	}
 	if m.file_paths != nil {
 		edges = append(edges, instancename.EdgeFilePaths)
+	}
+	if m.test_health_dailies != nil {
+		edges = append(edges, instancename.EdgeTestHealthDailies)
+	}
+	if m.test_health_fingerprints != nil {
+		edges = append(edges, instancename.EdgeTestHealthFingerprints)
+	}
+	if m.test_health_target_fingerprint_dailies != nil {
+		edges = append(edges, instancename.EdgeTestHealthTargetFingerprintDailies)
 	}
 	return edges
 }
@@ -22124,13 +22371,31 @@ func (m *InstanceNameMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case instancename.EdgeTestHealthDailies:
+		ids := make([]ent.Value, 0, len(m.test_health_dailies))
+		for id := range m.test_health_dailies {
+			ids = append(ids, id)
+		}
+		return ids
+	case instancename.EdgeTestHealthFingerprints:
+		ids := make([]ent.Value, 0, len(m.test_health_fingerprints))
+		for id := range m.test_health_fingerprints {
+			ids = append(ids, id)
+		}
+		return ids
+	case instancename.EdgeTestHealthTargetFingerprintDailies:
+		ids := make([]ent.Value, 0, len(m.test_health_target_fingerprint_dailies))
+		for id := range m.test_health_target_fingerprint_dailies {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *InstanceNameMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 7)
 	if m.removedbazel_invocations != nil {
 		edges = append(edges, instancename.EdgeBazelInvocations)
 	}
@@ -22142,6 +22407,15 @@ func (m *InstanceNameMutation) RemovedEdges() []string {
 	}
 	if m.removedfile_paths != nil {
 		edges = append(edges, instancename.EdgeFilePaths)
+	}
+	if m.removedtest_health_dailies != nil {
+		edges = append(edges, instancename.EdgeTestHealthDailies)
+	}
+	if m.removedtest_health_fingerprints != nil {
+		edges = append(edges, instancename.EdgeTestHealthFingerprints)
+	}
+	if m.removedtest_health_target_fingerprint_dailies != nil {
+		edges = append(edges, instancename.EdgeTestHealthTargetFingerprintDailies)
 	}
 	return edges
 }
@@ -22174,13 +22448,31 @@ func (m *InstanceNameMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case instancename.EdgeTestHealthDailies:
+		ids := make([]ent.Value, 0, len(m.removedtest_health_dailies))
+		for id := range m.removedtest_health_dailies {
+			ids = append(ids, id)
+		}
+		return ids
+	case instancename.EdgeTestHealthFingerprints:
+		ids := make([]ent.Value, 0, len(m.removedtest_health_fingerprints))
+		for id := range m.removedtest_health_fingerprints {
+			ids = append(ids, id)
+		}
+		return ids
+	case instancename.EdgeTestHealthTargetFingerprintDailies:
+		ids := make([]ent.Value, 0, len(m.removedtest_health_target_fingerprint_dailies))
+		for id := range m.removedtest_health_target_fingerprint_dailies {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *InstanceNameMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 7)
 	if m.clearedbazel_invocations {
 		edges = append(edges, instancename.EdgeBazelInvocations)
 	}
@@ -22192,6 +22484,15 @@ func (m *InstanceNameMutation) ClearedEdges() []string {
 	}
 	if m.clearedfile_paths {
 		edges = append(edges, instancename.EdgeFilePaths)
+	}
+	if m.clearedtest_health_dailies {
+		edges = append(edges, instancename.EdgeTestHealthDailies)
+	}
+	if m.clearedtest_health_fingerprints {
+		edges = append(edges, instancename.EdgeTestHealthFingerprints)
+	}
+	if m.clearedtest_health_target_fingerprint_dailies {
+		edges = append(edges, instancename.EdgeTestHealthTargetFingerprintDailies)
 	}
 	return edges
 }
@@ -22208,6 +22509,12 @@ func (m *InstanceNameMutation) EdgeCleared(name string) bool {
 		return m.clearedtargets
 	case instancename.EdgeFilePaths:
 		return m.clearedfile_paths
+	case instancename.EdgeTestHealthDailies:
+		return m.clearedtest_health_dailies
+	case instancename.EdgeTestHealthFingerprints:
+		return m.clearedtest_health_fingerprints
+	case instancename.EdgeTestHealthTargetFingerprintDailies:
+		return m.clearedtest_health_target_fingerprint_dailies
 	}
 	return false
 }
@@ -22235,6 +22542,15 @@ func (m *InstanceNameMutation) ResetEdge(name string) error {
 		return nil
 	case instancename.EdgeFilePaths:
 		m.ResetFilePaths()
+		return nil
+	case instancename.EdgeTestHealthDailies:
+		m.ResetTestHealthDailies()
+		return nil
+	case instancename.EdgeTestHealthFingerprints:
+		m.ResetTestHealthFingerprints()
+		return nil
+	case instancename.EdgeTestHealthTargetFingerprintDailies:
+		m.ResetTestHealthTargetFingerprintDailies()
 		return nil
 	}
 	return fmt.Errorf("unknown InstanceName edge %s", name)
@@ -32883,6 +33199,4135 @@ func (m *TestActionOutputMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TestActionOutput edge %s", name)
+}
+
+// TestHealthDailyMutation represents an operation that mutates the TestHealthDaily nodes in the graph.
+type TestHealthDailyMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *int64
+	source                   *string
+	label                    *string
+	day                      *time.Time
+	uncached_runs            *int64
+	adduncached_runs         *int64
+	passed                   *int64
+	addpassed                *int64
+	failed                   *int64
+	addfailed                *int64
+	flaky                    *int64
+	addflaky                 *int64
+	timeouts                 *int64
+	addtimeouts              *int64
+	crashes                  *int64
+	addcrashes               *int64
+	duration_sum_ms          *int64
+	addduration_sum_ms       *int64
+	duration_histogram       *[]int
+	appendduration_histogram []int
+	logs_scanned             *int64
+	addlogs_scanned          *int64
+	error_lines              *int64
+	adderror_lines           *int64
+	exceptions               *int64
+	addexceptions            *int64
+	clearedFields            map[string]struct{}
+	instance_name            *int64
+	clearedinstance_name     bool
+	done                     bool
+	oldValue                 func(context.Context) (*TestHealthDaily, error)
+	predicates               []predicate.TestHealthDaily
+}
+
+var _ ent.Mutation = (*TestHealthDailyMutation)(nil)
+
+// testhealthdailyOption allows management of the mutation configuration using functional options.
+type testhealthdailyOption func(*TestHealthDailyMutation)
+
+// newTestHealthDailyMutation creates new mutation for the TestHealthDaily entity.
+func newTestHealthDailyMutation(c config, op Op, opts ...testhealthdailyOption) *TestHealthDailyMutation {
+	m := &TestHealthDailyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTestHealthDaily,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTestHealthDailyID sets the ID field of the mutation.
+func withTestHealthDailyID(id int64) testhealthdailyOption {
+	return func(m *TestHealthDailyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TestHealthDaily
+		)
+		m.oldValue = func(ctx context.Context) (*TestHealthDaily, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TestHealthDaily.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTestHealthDaily sets the old TestHealthDaily of the mutation.
+func withTestHealthDaily(node *TestHealthDaily) testhealthdailyOption {
+	return func(m *TestHealthDailyMutation) {
+		m.oldValue = func(context.Context) (*TestHealthDaily, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TestHealthDailyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TestHealthDailyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TestHealthDaily entities.
+func (m *TestHealthDailyMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TestHealthDailyMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TestHealthDailyMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TestHealthDaily.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSource sets the "source" field.
+func (m *TestHealthDailyMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *TestHealthDailyMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *TestHealthDailyMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *TestHealthDailyMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *TestHealthDailyMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *TestHealthDailyMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetDay sets the "day" field.
+func (m *TestHealthDailyMutation) SetDay(t time.Time) {
+	m.day = &t
+}
+
+// Day returns the value of the "day" field in the mutation.
+func (m *TestHealthDailyMutation) Day() (r time.Time, exists bool) {
+	v := m.day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDay returns the old "day" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldDay(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDay: %w", err)
+	}
+	return oldValue.Day, nil
+}
+
+// ResetDay resets all changes to the "day" field.
+func (m *TestHealthDailyMutation) ResetDay() {
+	m.day = nil
+}
+
+// SetUncachedRuns sets the "uncached_runs" field.
+func (m *TestHealthDailyMutation) SetUncachedRuns(i int64) {
+	m.uncached_runs = &i
+	m.adduncached_runs = nil
+}
+
+// UncachedRuns returns the value of the "uncached_runs" field in the mutation.
+func (m *TestHealthDailyMutation) UncachedRuns() (r int64, exists bool) {
+	v := m.uncached_runs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUncachedRuns returns the old "uncached_runs" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldUncachedRuns(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUncachedRuns is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUncachedRuns requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUncachedRuns: %w", err)
+	}
+	return oldValue.UncachedRuns, nil
+}
+
+// AddUncachedRuns adds i to the "uncached_runs" field.
+func (m *TestHealthDailyMutation) AddUncachedRuns(i int64) {
+	if m.adduncached_runs != nil {
+		*m.adduncached_runs += i
+	} else {
+		m.adduncached_runs = &i
+	}
+}
+
+// AddedUncachedRuns returns the value that was added to the "uncached_runs" field in this mutation.
+func (m *TestHealthDailyMutation) AddedUncachedRuns() (r int64, exists bool) {
+	v := m.adduncached_runs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUncachedRuns resets all changes to the "uncached_runs" field.
+func (m *TestHealthDailyMutation) ResetUncachedRuns() {
+	m.uncached_runs = nil
+	m.adduncached_runs = nil
+}
+
+// SetPassed sets the "passed" field.
+func (m *TestHealthDailyMutation) SetPassed(i int64) {
+	m.passed = &i
+	m.addpassed = nil
+}
+
+// Passed returns the value of the "passed" field in the mutation.
+func (m *TestHealthDailyMutation) Passed() (r int64, exists bool) {
+	v := m.passed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPassed returns the old "passed" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldPassed(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPassed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPassed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPassed: %w", err)
+	}
+	return oldValue.Passed, nil
+}
+
+// AddPassed adds i to the "passed" field.
+func (m *TestHealthDailyMutation) AddPassed(i int64) {
+	if m.addpassed != nil {
+		*m.addpassed += i
+	} else {
+		m.addpassed = &i
+	}
+}
+
+// AddedPassed returns the value that was added to the "passed" field in this mutation.
+func (m *TestHealthDailyMutation) AddedPassed() (r int64, exists bool) {
+	v := m.addpassed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPassed resets all changes to the "passed" field.
+func (m *TestHealthDailyMutation) ResetPassed() {
+	m.passed = nil
+	m.addpassed = nil
+}
+
+// SetFailed sets the "failed" field.
+func (m *TestHealthDailyMutation) SetFailed(i int64) {
+	m.failed = &i
+	m.addfailed = nil
+}
+
+// Failed returns the value of the "failed" field in the mutation.
+func (m *TestHealthDailyMutation) Failed() (r int64, exists bool) {
+	v := m.failed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFailed returns the old "failed" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldFailed(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFailed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFailed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFailed: %w", err)
+	}
+	return oldValue.Failed, nil
+}
+
+// AddFailed adds i to the "failed" field.
+func (m *TestHealthDailyMutation) AddFailed(i int64) {
+	if m.addfailed != nil {
+		*m.addfailed += i
+	} else {
+		m.addfailed = &i
+	}
+}
+
+// AddedFailed returns the value that was added to the "failed" field in this mutation.
+func (m *TestHealthDailyMutation) AddedFailed() (r int64, exists bool) {
+	v := m.addfailed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFailed resets all changes to the "failed" field.
+func (m *TestHealthDailyMutation) ResetFailed() {
+	m.failed = nil
+	m.addfailed = nil
+}
+
+// SetFlaky sets the "flaky" field.
+func (m *TestHealthDailyMutation) SetFlaky(i int64) {
+	m.flaky = &i
+	m.addflaky = nil
+}
+
+// Flaky returns the value of the "flaky" field in the mutation.
+func (m *TestHealthDailyMutation) Flaky() (r int64, exists bool) {
+	v := m.flaky
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFlaky returns the old "flaky" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldFlaky(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFlaky is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFlaky requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFlaky: %w", err)
+	}
+	return oldValue.Flaky, nil
+}
+
+// AddFlaky adds i to the "flaky" field.
+func (m *TestHealthDailyMutation) AddFlaky(i int64) {
+	if m.addflaky != nil {
+		*m.addflaky += i
+	} else {
+		m.addflaky = &i
+	}
+}
+
+// AddedFlaky returns the value that was added to the "flaky" field in this mutation.
+func (m *TestHealthDailyMutation) AddedFlaky() (r int64, exists bool) {
+	v := m.addflaky
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFlaky resets all changes to the "flaky" field.
+func (m *TestHealthDailyMutation) ResetFlaky() {
+	m.flaky = nil
+	m.addflaky = nil
+}
+
+// SetTimeouts sets the "timeouts" field.
+func (m *TestHealthDailyMutation) SetTimeouts(i int64) {
+	m.timeouts = &i
+	m.addtimeouts = nil
+}
+
+// Timeouts returns the value of the "timeouts" field in the mutation.
+func (m *TestHealthDailyMutation) Timeouts() (r int64, exists bool) {
+	v := m.timeouts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeouts returns the old "timeouts" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldTimeouts(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeouts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeouts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeouts: %w", err)
+	}
+	return oldValue.Timeouts, nil
+}
+
+// AddTimeouts adds i to the "timeouts" field.
+func (m *TestHealthDailyMutation) AddTimeouts(i int64) {
+	if m.addtimeouts != nil {
+		*m.addtimeouts += i
+	} else {
+		m.addtimeouts = &i
+	}
+}
+
+// AddedTimeouts returns the value that was added to the "timeouts" field in this mutation.
+func (m *TestHealthDailyMutation) AddedTimeouts() (r int64, exists bool) {
+	v := m.addtimeouts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTimeouts resets all changes to the "timeouts" field.
+func (m *TestHealthDailyMutation) ResetTimeouts() {
+	m.timeouts = nil
+	m.addtimeouts = nil
+}
+
+// SetCrashes sets the "crashes" field.
+func (m *TestHealthDailyMutation) SetCrashes(i int64) {
+	m.crashes = &i
+	m.addcrashes = nil
+}
+
+// Crashes returns the value of the "crashes" field in the mutation.
+func (m *TestHealthDailyMutation) Crashes() (r int64, exists bool) {
+	v := m.crashes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCrashes returns the old "crashes" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldCrashes(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCrashes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCrashes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCrashes: %w", err)
+	}
+	return oldValue.Crashes, nil
+}
+
+// AddCrashes adds i to the "crashes" field.
+func (m *TestHealthDailyMutation) AddCrashes(i int64) {
+	if m.addcrashes != nil {
+		*m.addcrashes += i
+	} else {
+		m.addcrashes = &i
+	}
+}
+
+// AddedCrashes returns the value that was added to the "crashes" field in this mutation.
+func (m *TestHealthDailyMutation) AddedCrashes() (r int64, exists bool) {
+	v := m.addcrashes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCrashes resets all changes to the "crashes" field.
+func (m *TestHealthDailyMutation) ResetCrashes() {
+	m.crashes = nil
+	m.addcrashes = nil
+}
+
+// SetDurationSumMs sets the "duration_sum_ms" field.
+func (m *TestHealthDailyMutation) SetDurationSumMs(i int64) {
+	m.duration_sum_ms = &i
+	m.addduration_sum_ms = nil
+}
+
+// DurationSumMs returns the value of the "duration_sum_ms" field in the mutation.
+func (m *TestHealthDailyMutation) DurationSumMs() (r int64, exists bool) {
+	v := m.duration_sum_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationSumMs returns the old "duration_sum_ms" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldDurationSumMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationSumMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationSumMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationSumMs: %w", err)
+	}
+	return oldValue.DurationSumMs, nil
+}
+
+// AddDurationSumMs adds i to the "duration_sum_ms" field.
+func (m *TestHealthDailyMutation) AddDurationSumMs(i int64) {
+	if m.addduration_sum_ms != nil {
+		*m.addduration_sum_ms += i
+	} else {
+		m.addduration_sum_ms = &i
+	}
+}
+
+// AddedDurationSumMs returns the value that was added to the "duration_sum_ms" field in this mutation.
+func (m *TestHealthDailyMutation) AddedDurationSumMs() (r int64, exists bool) {
+	v := m.addduration_sum_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDurationSumMs resets all changes to the "duration_sum_ms" field.
+func (m *TestHealthDailyMutation) ResetDurationSumMs() {
+	m.duration_sum_ms = nil
+	m.addduration_sum_ms = nil
+}
+
+// SetDurationHistogram sets the "duration_histogram" field.
+func (m *TestHealthDailyMutation) SetDurationHistogram(i []int) {
+	m.duration_histogram = &i
+	m.appendduration_histogram = nil
+}
+
+// DurationHistogram returns the value of the "duration_histogram" field in the mutation.
+func (m *TestHealthDailyMutation) DurationHistogram() (r []int, exists bool) {
+	v := m.duration_histogram
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationHistogram returns the old "duration_histogram" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldDurationHistogram(ctx context.Context) (v []int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationHistogram is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationHistogram requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationHistogram: %w", err)
+	}
+	return oldValue.DurationHistogram, nil
+}
+
+// AppendDurationHistogram adds i to the "duration_histogram" field.
+func (m *TestHealthDailyMutation) AppendDurationHistogram(i []int) {
+	m.appendduration_histogram = append(m.appendduration_histogram, i...)
+}
+
+// AppendedDurationHistogram returns the list of values that were appended to the "duration_histogram" field in this mutation.
+func (m *TestHealthDailyMutation) AppendedDurationHistogram() ([]int, bool) {
+	if len(m.appendduration_histogram) == 0 {
+		return nil, false
+	}
+	return m.appendduration_histogram, true
+}
+
+// ResetDurationHistogram resets all changes to the "duration_histogram" field.
+func (m *TestHealthDailyMutation) ResetDurationHistogram() {
+	m.duration_histogram = nil
+	m.appendduration_histogram = nil
+}
+
+// SetLogsScanned sets the "logs_scanned" field.
+func (m *TestHealthDailyMutation) SetLogsScanned(i int64) {
+	m.logs_scanned = &i
+	m.addlogs_scanned = nil
+}
+
+// LogsScanned returns the value of the "logs_scanned" field in the mutation.
+func (m *TestHealthDailyMutation) LogsScanned() (r int64, exists bool) {
+	v := m.logs_scanned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLogsScanned returns the old "logs_scanned" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldLogsScanned(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLogsScanned is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLogsScanned requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLogsScanned: %w", err)
+	}
+	return oldValue.LogsScanned, nil
+}
+
+// AddLogsScanned adds i to the "logs_scanned" field.
+func (m *TestHealthDailyMutation) AddLogsScanned(i int64) {
+	if m.addlogs_scanned != nil {
+		*m.addlogs_scanned += i
+	} else {
+		m.addlogs_scanned = &i
+	}
+}
+
+// AddedLogsScanned returns the value that was added to the "logs_scanned" field in this mutation.
+func (m *TestHealthDailyMutation) AddedLogsScanned() (r int64, exists bool) {
+	v := m.addlogs_scanned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLogsScanned resets all changes to the "logs_scanned" field.
+func (m *TestHealthDailyMutation) ResetLogsScanned() {
+	m.logs_scanned = nil
+	m.addlogs_scanned = nil
+}
+
+// SetErrorLines sets the "error_lines" field.
+func (m *TestHealthDailyMutation) SetErrorLines(i int64) {
+	m.error_lines = &i
+	m.adderror_lines = nil
+}
+
+// ErrorLines returns the value of the "error_lines" field in the mutation.
+func (m *TestHealthDailyMutation) ErrorLines() (r int64, exists bool) {
+	v := m.error_lines
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErrorLines returns the old "error_lines" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldErrorLines(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErrorLines is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErrorLines requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErrorLines: %w", err)
+	}
+	return oldValue.ErrorLines, nil
+}
+
+// AddErrorLines adds i to the "error_lines" field.
+func (m *TestHealthDailyMutation) AddErrorLines(i int64) {
+	if m.adderror_lines != nil {
+		*m.adderror_lines += i
+	} else {
+		m.adderror_lines = &i
+	}
+}
+
+// AddedErrorLines returns the value that was added to the "error_lines" field in this mutation.
+func (m *TestHealthDailyMutation) AddedErrorLines() (r int64, exists bool) {
+	v := m.adderror_lines
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetErrorLines resets all changes to the "error_lines" field.
+func (m *TestHealthDailyMutation) ResetErrorLines() {
+	m.error_lines = nil
+	m.adderror_lines = nil
+}
+
+// SetExceptions sets the "exceptions" field.
+func (m *TestHealthDailyMutation) SetExceptions(i int64) {
+	m.exceptions = &i
+	m.addexceptions = nil
+}
+
+// Exceptions returns the value of the "exceptions" field in the mutation.
+func (m *TestHealthDailyMutation) Exceptions() (r int64, exists bool) {
+	v := m.exceptions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExceptions returns the old "exceptions" field's value of the TestHealthDaily entity.
+// If the TestHealthDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthDailyMutation) OldExceptions(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExceptions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExceptions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExceptions: %w", err)
+	}
+	return oldValue.Exceptions, nil
+}
+
+// AddExceptions adds i to the "exceptions" field.
+func (m *TestHealthDailyMutation) AddExceptions(i int64) {
+	if m.addexceptions != nil {
+		*m.addexceptions += i
+	} else {
+		m.addexceptions = &i
+	}
+}
+
+// AddedExceptions returns the value that was added to the "exceptions" field in this mutation.
+func (m *TestHealthDailyMutation) AddedExceptions() (r int64, exists bool) {
+	v := m.addexceptions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetExceptions resets all changes to the "exceptions" field.
+func (m *TestHealthDailyMutation) ResetExceptions() {
+	m.exceptions = nil
+	m.addexceptions = nil
+}
+
+// SetInstanceNameID sets the "instance_name" edge to the InstanceName entity by id.
+func (m *TestHealthDailyMutation) SetInstanceNameID(id int64) {
+	m.instance_name = &id
+}
+
+// ClearInstanceName clears the "instance_name" edge to the InstanceName entity.
+func (m *TestHealthDailyMutation) ClearInstanceName() {
+	m.clearedinstance_name = true
+}
+
+// InstanceNameCleared reports if the "instance_name" edge to the InstanceName entity was cleared.
+func (m *TestHealthDailyMutation) InstanceNameCleared() bool {
+	return m.clearedinstance_name
+}
+
+// InstanceNameID returns the "instance_name" edge ID in the mutation.
+func (m *TestHealthDailyMutation) InstanceNameID() (id int64, exists bool) {
+	if m.instance_name != nil {
+		return *m.instance_name, true
+	}
+	return
+}
+
+// InstanceNameIDs returns the "instance_name" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InstanceNameID instead. It exists only for internal usage by the builders.
+func (m *TestHealthDailyMutation) InstanceNameIDs() (ids []int64) {
+	if id := m.instance_name; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInstanceName resets all changes to the "instance_name" edge.
+func (m *TestHealthDailyMutation) ResetInstanceName() {
+	m.instance_name = nil
+	m.clearedinstance_name = false
+}
+
+// Where appends a list predicates to the TestHealthDailyMutation builder.
+func (m *TestHealthDailyMutation) Where(ps ...predicate.TestHealthDaily) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TestHealthDailyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TestHealthDailyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TestHealthDaily, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TestHealthDailyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TestHealthDailyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TestHealthDaily).
+func (m *TestHealthDailyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TestHealthDailyMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.source != nil {
+		fields = append(fields, testhealthdaily.FieldSource)
+	}
+	if m.label != nil {
+		fields = append(fields, testhealthdaily.FieldLabel)
+	}
+	if m.day != nil {
+		fields = append(fields, testhealthdaily.FieldDay)
+	}
+	if m.uncached_runs != nil {
+		fields = append(fields, testhealthdaily.FieldUncachedRuns)
+	}
+	if m.passed != nil {
+		fields = append(fields, testhealthdaily.FieldPassed)
+	}
+	if m.failed != nil {
+		fields = append(fields, testhealthdaily.FieldFailed)
+	}
+	if m.flaky != nil {
+		fields = append(fields, testhealthdaily.FieldFlaky)
+	}
+	if m.timeouts != nil {
+		fields = append(fields, testhealthdaily.FieldTimeouts)
+	}
+	if m.crashes != nil {
+		fields = append(fields, testhealthdaily.FieldCrashes)
+	}
+	if m.duration_sum_ms != nil {
+		fields = append(fields, testhealthdaily.FieldDurationSumMs)
+	}
+	if m.duration_histogram != nil {
+		fields = append(fields, testhealthdaily.FieldDurationHistogram)
+	}
+	if m.logs_scanned != nil {
+		fields = append(fields, testhealthdaily.FieldLogsScanned)
+	}
+	if m.error_lines != nil {
+		fields = append(fields, testhealthdaily.FieldErrorLines)
+	}
+	if m.exceptions != nil {
+		fields = append(fields, testhealthdaily.FieldExceptions)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TestHealthDailyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthdaily.FieldSource:
+		return m.Source()
+	case testhealthdaily.FieldLabel:
+		return m.Label()
+	case testhealthdaily.FieldDay:
+		return m.Day()
+	case testhealthdaily.FieldUncachedRuns:
+		return m.UncachedRuns()
+	case testhealthdaily.FieldPassed:
+		return m.Passed()
+	case testhealthdaily.FieldFailed:
+		return m.Failed()
+	case testhealthdaily.FieldFlaky:
+		return m.Flaky()
+	case testhealthdaily.FieldTimeouts:
+		return m.Timeouts()
+	case testhealthdaily.FieldCrashes:
+		return m.Crashes()
+	case testhealthdaily.FieldDurationSumMs:
+		return m.DurationSumMs()
+	case testhealthdaily.FieldDurationHistogram:
+		return m.DurationHistogram()
+	case testhealthdaily.FieldLogsScanned:
+		return m.LogsScanned()
+	case testhealthdaily.FieldErrorLines:
+		return m.ErrorLines()
+	case testhealthdaily.FieldExceptions:
+		return m.Exceptions()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TestHealthDailyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case testhealthdaily.FieldSource:
+		return m.OldSource(ctx)
+	case testhealthdaily.FieldLabel:
+		return m.OldLabel(ctx)
+	case testhealthdaily.FieldDay:
+		return m.OldDay(ctx)
+	case testhealthdaily.FieldUncachedRuns:
+		return m.OldUncachedRuns(ctx)
+	case testhealthdaily.FieldPassed:
+		return m.OldPassed(ctx)
+	case testhealthdaily.FieldFailed:
+		return m.OldFailed(ctx)
+	case testhealthdaily.FieldFlaky:
+		return m.OldFlaky(ctx)
+	case testhealthdaily.FieldTimeouts:
+		return m.OldTimeouts(ctx)
+	case testhealthdaily.FieldCrashes:
+		return m.OldCrashes(ctx)
+	case testhealthdaily.FieldDurationSumMs:
+		return m.OldDurationSumMs(ctx)
+	case testhealthdaily.FieldDurationHistogram:
+		return m.OldDurationHistogram(ctx)
+	case testhealthdaily.FieldLogsScanned:
+		return m.OldLogsScanned(ctx)
+	case testhealthdaily.FieldErrorLines:
+		return m.OldErrorLines(ctx)
+	case testhealthdaily.FieldExceptions:
+		return m.OldExceptions(ctx)
+	}
+	return nil, fmt.Errorf("unknown TestHealthDaily field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthDailyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case testhealthdaily.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case testhealthdaily.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case testhealthdaily.FieldDay:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDay(v)
+		return nil
+	case testhealthdaily.FieldUncachedRuns:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUncachedRuns(v)
+		return nil
+	case testhealthdaily.FieldPassed:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPassed(v)
+		return nil
+	case testhealthdaily.FieldFailed:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFailed(v)
+		return nil
+	case testhealthdaily.FieldFlaky:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFlaky(v)
+		return nil
+	case testhealthdaily.FieldTimeouts:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeouts(v)
+		return nil
+	case testhealthdaily.FieldCrashes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCrashes(v)
+		return nil
+	case testhealthdaily.FieldDurationSumMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationSumMs(v)
+		return nil
+	case testhealthdaily.FieldDurationHistogram:
+		v, ok := value.([]int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationHistogram(v)
+		return nil
+	case testhealthdaily.FieldLogsScanned:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLogsScanned(v)
+		return nil
+	case testhealthdaily.FieldErrorLines:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErrorLines(v)
+		return nil
+	case testhealthdaily.FieldExceptions:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExceptions(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthDaily field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TestHealthDailyMutation) AddedFields() []string {
+	var fields []string
+	if m.adduncached_runs != nil {
+		fields = append(fields, testhealthdaily.FieldUncachedRuns)
+	}
+	if m.addpassed != nil {
+		fields = append(fields, testhealthdaily.FieldPassed)
+	}
+	if m.addfailed != nil {
+		fields = append(fields, testhealthdaily.FieldFailed)
+	}
+	if m.addflaky != nil {
+		fields = append(fields, testhealthdaily.FieldFlaky)
+	}
+	if m.addtimeouts != nil {
+		fields = append(fields, testhealthdaily.FieldTimeouts)
+	}
+	if m.addcrashes != nil {
+		fields = append(fields, testhealthdaily.FieldCrashes)
+	}
+	if m.addduration_sum_ms != nil {
+		fields = append(fields, testhealthdaily.FieldDurationSumMs)
+	}
+	if m.addlogs_scanned != nil {
+		fields = append(fields, testhealthdaily.FieldLogsScanned)
+	}
+	if m.adderror_lines != nil {
+		fields = append(fields, testhealthdaily.FieldErrorLines)
+	}
+	if m.addexceptions != nil {
+		fields = append(fields, testhealthdaily.FieldExceptions)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TestHealthDailyMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthdaily.FieldUncachedRuns:
+		return m.AddedUncachedRuns()
+	case testhealthdaily.FieldPassed:
+		return m.AddedPassed()
+	case testhealthdaily.FieldFailed:
+		return m.AddedFailed()
+	case testhealthdaily.FieldFlaky:
+		return m.AddedFlaky()
+	case testhealthdaily.FieldTimeouts:
+		return m.AddedTimeouts()
+	case testhealthdaily.FieldCrashes:
+		return m.AddedCrashes()
+	case testhealthdaily.FieldDurationSumMs:
+		return m.AddedDurationSumMs()
+	case testhealthdaily.FieldLogsScanned:
+		return m.AddedLogsScanned()
+	case testhealthdaily.FieldErrorLines:
+		return m.AddedErrorLines()
+	case testhealthdaily.FieldExceptions:
+		return m.AddedExceptions()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthDailyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case testhealthdaily.FieldUncachedRuns:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUncachedRuns(v)
+		return nil
+	case testhealthdaily.FieldPassed:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPassed(v)
+		return nil
+	case testhealthdaily.FieldFailed:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFailed(v)
+		return nil
+	case testhealthdaily.FieldFlaky:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFlaky(v)
+		return nil
+	case testhealthdaily.FieldTimeouts:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTimeouts(v)
+		return nil
+	case testhealthdaily.FieldCrashes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCrashes(v)
+		return nil
+	case testhealthdaily.FieldDurationSumMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationSumMs(v)
+		return nil
+	case testhealthdaily.FieldLogsScanned:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLogsScanned(v)
+		return nil
+	case testhealthdaily.FieldErrorLines:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddErrorLines(v)
+		return nil
+	case testhealthdaily.FieldExceptions:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddExceptions(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthDaily numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TestHealthDailyMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TestHealthDailyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TestHealthDailyMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TestHealthDaily nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TestHealthDailyMutation) ResetField(name string) error {
+	switch name {
+	case testhealthdaily.FieldSource:
+		m.ResetSource()
+		return nil
+	case testhealthdaily.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case testhealthdaily.FieldDay:
+		m.ResetDay()
+		return nil
+	case testhealthdaily.FieldUncachedRuns:
+		m.ResetUncachedRuns()
+		return nil
+	case testhealthdaily.FieldPassed:
+		m.ResetPassed()
+		return nil
+	case testhealthdaily.FieldFailed:
+		m.ResetFailed()
+		return nil
+	case testhealthdaily.FieldFlaky:
+		m.ResetFlaky()
+		return nil
+	case testhealthdaily.FieldTimeouts:
+		m.ResetTimeouts()
+		return nil
+	case testhealthdaily.FieldCrashes:
+		m.ResetCrashes()
+		return nil
+	case testhealthdaily.FieldDurationSumMs:
+		m.ResetDurationSumMs()
+		return nil
+	case testhealthdaily.FieldDurationHistogram:
+		m.ResetDurationHistogram()
+		return nil
+	case testhealthdaily.FieldLogsScanned:
+		m.ResetLogsScanned()
+		return nil
+	case testhealthdaily.FieldErrorLines:
+		m.ResetErrorLines()
+		return nil
+	case testhealthdaily.FieldExceptions:
+		m.ResetExceptions()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthDaily field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TestHealthDailyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.instance_name != nil {
+		edges = append(edges, testhealthdaily.EdgeInstanceName)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TestHealthDailyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case testhealthdaily.EdgeInstanceName:
+		if id := m.instance_name; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TestHealthDailyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TestHealthDailyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TestHealthDailyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedinstance_name {
+		edges = append(edges, testhealthdaily.EdgeInstanceName)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TestHealthDailyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case testhealthdaily.EdgeInstanceName:
+		return m.clearedinstance_name
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TestHealthDailyMutation) ClearEdge(name string) error {
+	switch name {
+	case testhealthdaily.EdgeInstanceName:
+		m.ClearInstanceName()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthDaily unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TestHealthDailyMutation) ResetEdge(name string) error {
+	switch name {
+	case testhealthdaily.EdgeInstanceName:
+		m.ResetInstanceName()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthDaily edge %s", name)
+}
+
+// TestHealthFingerprintMutation represents an operation that mutates the TestHealthFingerprint nodes in the graph.
+type TestHealthFingerprintMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int64
+	hash                 *[]byte
+	kind                 *string
+	exception_type       *string
+	normalized_message   *string
+	top_frame            *string
+	bad                  *bool
+	excerpt              *string
+	first_seen           *time.Time
+	last_seen            *time.Time
+	clearedFields        map[string]struct{}
+	instance_name        *int64
+	clearedinstance_name bool
+	done                 bool
+	oldValue             func(context.Context) (*TestHealthFingerprint, error)
+	predicates           []predicate.TestHealthFingerprint
+}
+
+var _ ent.Mutation = (*TestHealthFingerprintMutation)(nil)
+
+// testhealthfingerprintOption allows management of the mutation configuration using functional options.
+type testhealthfingerprintOption func(*TestHealthFingerprintMutation)
+
+// newTestHealthFingerprintMutation creates new mutation for the TestHealthFingerprint entity.
+func newTestHealthFingerprintMutation(c config, op Op, opts ...testhealthfingerprintOption) *TestHealthFingerprintMutation {
+	m := &TestHealthFingerprintMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTestHealthFingerprint,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTestHealthFingerprintID sets the ID field of the mutation.
+func withTestHealthFingerprintID(id int64) testhealthfingerprintOption {
+	return func(m *TestHealthFingerprintMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TestHealthFingerprint
+		)
+		m.oldValue = func(ctx context.Context) (*TestHealthFingerprint, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TestHealthFingerprint.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTestHealthFingerprint sets the old TestHealthFingerprint of the mutation.
+func withTestHealthFingerprint(node *TestHealthFingerprint) testhealthfingerprintOption {
+	return func(m *TestHealthFingerprintMutation) {
+		m.oldValue = func(context.Context) (*TestHealthFingerprint, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TestHealthFingerprintMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TestHealthFingerprintMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TestHealthFingerprint entities.
+func (m *TestHealthFingerprintMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TestHealthFingerprintMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TestHealthFingerprintMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TestHealthFingerprint.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetHash sets the "hash" field.
+func (m *TestHealthFingerprintMutation) SetHash(b []byte) {
+	m.hash = &b
+}
+
+// Hash returns the value of the "hash" field in the mutation.
+func (m *TestHealthFingerprintMutation) Hash() (r []byte, exists bool) {
+	v := m.hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHash returns the old "hash" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldHash(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHash: %w", err)
+	}
+	return oldValue.Hash, nil
+}
+
+// ResetHash resets all changes to the "hash" field.
+func (m *TestHealthFingerprintMutation) ResetHash() {
+	m.hash = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *TestHealthFingerprintMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *TestHealthFingerprintMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *TestHealthFingerprintMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetExceptionType sets the "exception_type" field.
+func (m *TestHealthFingerprintMutation) SetExceptionType(s string) {
+	m.exception_type = &s
+}
+
+// ExceptionType returns the value of the "exception_type" field in the mutation.
+func (m *TestHealthFingerprintMutation) ExceptionType() (r string, exists bool) {
+	v := m.exception_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExceptionType returns the old "exception_type" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldExceptionType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExceptionType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExceptionType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExceptionType: %w", err)
+	}
+	return oldValue.ExceptionType, nil
+}
+
+// ResetExceptionType resets all changes to the "exception_type" field.
+func (m *TestHealthFingerprintMutation) ResetExceptionType() {
+	m.exception_type = nil
+}
+
+// SetNormalizedMessage sets the "normalized_message" field.
+func (m *TestHealthFingerprintMutation) SetNormalizedMessage(s string) {
+	m.normalized_message = &s
+}
+
+// NormalizedMessage returns the value of the "normalized_message" field in the mutation.
+func (m *TestHealthFingerprintMutation) NormalizedMessage() (r string, exists bool) {
+	v := m.normalized_message
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNormalizedMessage returns the old "normalized_message" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldNormalizedMessage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNormalizedMessage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNormalizedMessage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNormalizedMessage: %w", err)
+	}
+	return oldValue.NormalizedMessage, nil
+}
+
+// ResetNormalizedMessage resets all changes to the "normalized_message" field.
+func (m *TestHealthFingerprintMutation) ResetNormalizedMessage() {
+	m.normalized_message = nil
+}
+
+// SetTopFrame sets the "top_frame" field.
+func (m *TestHealthFingerprintMutation) SetTopFrame(s string) {
+	m.top_frame = &s
+}
+
+// TopFrame returns the value of the "top_frame" field in the mutation.
+func (m *TestHealthFingerprintMutation) TopFrame() (r string, exists bool) {
+	v := m.top_frame
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTopFrame returns the old "top_frame" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldTopFrame(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTopFrame is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTopFrame requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTopFrame: %w", err)
+	}
+	return oldValue.TopFrame, nil
+}
+
+// ResetTopFrame resets all changes to the "top_frame" field.
+func (m *TestHealthFingerprintMutation) ResetTopFrame() {
+	m.top_frame = nil
+}
+
+// SetBad sets the "bad" field.
+func (m *TestHealthFingerprintMutation) SetBad(b bool) {
+	m.bad = &b
+}
+
+// Bad returns the value of the "bad" field in the mutation.
+func (m *TestHealthFingerprintMutation) Bad() (r bool, exists bool) {
+	v := m.bad
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBad returns the old "bad" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldBad(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBad is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBad requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBad: %w", err)
+	}
+	return oldValue.Bad, nil
+}
+
+// ResetBad resets all changes to the "bad" field.
+func (m *TestHealthFingerprintMutation) ResetBad() {
+	m.bad = nil
+}
+
+// SetExcerpt sets the "excerpt" field.
+func (m *TestHealthFingerprintMutation) SetExcerpt(s string) {
+	m.excerpt = &s
+}
+
+// Excerpt returns the value of the "excerpt" field in the mutation.
+func (m *TestHealthFingerprintMutation) Excerpt() (r string, exists bool) {
+	v := m.excerpt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExcerpt returns the old "excerpt" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldExcerpt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExcerpt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExcerpt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExcerpt: %w", err)
+	}
+	return oldValue.Excerpt, nil
+}
+
+// ResetExcerpt resets all changes to the "excerpt" field.
+func (m *TestHealthFingerprintMutation) ResetExcerpt() {
+	m.excerpt = nil
+}
+
+// SetFirstSeen sets the "first_seen" field.
+func (m *TestHealthFingerprintMutation) SetFirstSeen(t time.Time) {
+	m.first_seen = &t
+}
+
+// FirstSeen returns the value of the "first_seen" field in the mutation.
+func (m *TestHealthFingerprintMutation) FirstSeen() (r time.Time, exists bool) {
+	v := m.first_seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstSeen returns the old "first_seen" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldFirstSeen(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstSeen: %w", err)
+	}
+	return oldValue.FirstSeen, nil
+}
+
+// ResetFirstSeen resets all changes to the "first_seen" field.
+func (m *TestHealthFingerprintMutation) ResetFirstSeen() {
+	m.first_seen = nil
+}
+
+// SetLastSeen sets the "last_seen" field.
+func (m *TestHealthFingerprintMutation) SetLastSeen(t time.Time) {
+	m.last_seen = &t
+}
+
+// LastSeen returns the value of the "last_seen" field in the mutation.
+func (m *TestHealthFingerprintMutation) LastSeen() (r time.Time, exists bool) {
+	v := m.last_seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastSeen returns the old "last_seen" field's value of the TestHealthFingerprint entity.
+// If the TestHealthFingerprint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthFingerprintMutation) OldLastSeen(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastSeen: %w", err)
+	}
+	return oldValue.LastSeen, nil
+}
+
+// ResetLastSeen resets all changes to the "last_seen" field.
+func (m *TestHealthFingerprintMutation) ResetLastSeen() {
+	m.last_seen = nil
+}
+
+// SetInstanceNameID sets the "instance_name" edge to the InstanceName entity by id.
+func (m *TestHealthFingerprintMutation) SetInstanceNameID(id int64) {
+	m.instance_name = &id
+}
+
+// ClearInstanceName clears the "instance_name" edge to the InstanceName entity.
+func (m *TestHealthFingerprintMutation) ClearInstanceName() {
+	m.clearedinstance_name = true
+}
+
+// InstanceNameCleared reports if the "instance_name" edge to the InstanceName entity was cleared.
+func (m *TestHealthFingerprintMutation) InstanceNameCleared() bool {
+	return m.clearedinstance_name
+}
+
+// InstanceNameID returns the "instance_name" edge ID in the mutation.
+func (m *TestHealthFingerprintMutation) InstanceNameID() (id int64, exists bool) {
+	if m.instance_name != nil {
+		return *m.instance_name, true
+	}
+	return
+}
+
+// InstanceNameIDs returns the "instance_name" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InstanceNameID instead. It exists only for internal usage by the builders.
+func (m *TestHealthFingerprintMutation) InstanceNameIDs() (ids []int64) {
+	if id := m.instance_name; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInstanceName resets all changes to the "instance_name" edge.
+func (m *TestHealthFingerprintMutation) ResetInstanceName() {
+	m.instance_name = nil
+	m.clearedinstance_name = false
+}
+
+// Where appends a list predicates to the TestHealthFingerprintMutation builder.
+func (m *TestHealthFingerprintMutation) Where(ps ...predicate.TestHealthFingerprint) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TestHealthFingerprintMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TestHealthFingerprintMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TestHealthFingerprint, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TestHealthFingerprintMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TestHealthFingerprintMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TestHealthFingerprint).
+func (m *TestHealthFingerprintMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TestHealthFingerprintMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.hash != nil {
+		fields = append(fields, testhealthfingerprint.FieldHash)
+	}
+	if m.kind != nil {
+		fields = append(fields, testhealthfingerprint.FieldKind)
+	}
+	if m.exception_type != nil {
+		fields = append(fields, testhealthfingerprint.FieldExceptionType)
+	}
+	if m.normalized_message != nil {
+		fields = append(fields, testhealthfingerprint.FieldNormalizedMessage)
+	}
+	if m.top_frame != nil {
+		fields = append(fields, testhealthfingerprint.FieldTopFrame)
+	}
+	if m.bad != nil {
+		fields = append(fields, testhealthfingerprint.FieldBad)
+	}
+	if m.excerpt != nil {
+		fields = append(fields, testhealthfingerprint.FieldExcerpt)
+	}
+	if m.first_seen != nil {
+		fields = append(fields, testhealthfingerprint.FieldFirstSeen)
+	}
+	if m.last_seen != nil {
+		fields = append(fields, testhealthfingerprint.FieldLastSeen)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TestHealthFingerprintMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthfingerprint.FieldHash:
+		return m.Hash()
+	case testhealthfingerprint.FieldKind:
+		return m.Kind()
+	case testhealthfingerprint.FieldExceptionType:
+		return m.ExceptionType()
+	case testhealthfingerprint.FieldNormalizedMessage:
+		return m.NormalizedMessage()
+	case testhealthfingerprint.FieldTopFrame:
+		return m.TopFrame()
+	case testhealthfingerprint.FieldBad:
+		return m.Bad()
+	case testhealthfingerprint.FieldExcerpt:
+		return m.Excerpt()
+	case testhealthfingerprint.FieldFirstSeen:
+		return m.FirstSeen()
+	case testhealthfingerprint.FieldLastSeen:
+		return m.LastSeen()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TestHealthFingerprintMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case testhealthfingerprint.FieldHash:
+		return m.OldHash(ctx)
+	case testhealthfingerprint.FieldKind:
+		return m.OldKind(ctx)
+	case testhealthfingerprint.FieldExceptionType:
+		return m.OldExceptionType(ctx)
+	case testhealthfingerprint.FieldNormalizedMessage:
+		return m.OldNormalizedMessage(ctx)
+	case testhealthfingerprint.FieldTopFrame:
+		return m.OldTopFrame(ctx)
+	case testhealthfingerprint.FieldBad:
+		return m.OldBad(ctx)
+	case testhealthfingerprint.FieldExcerpt:
+		return m.OldExcerpt(ctx)
+	case testhealthfingerprint.FieldFirstSeen:
+		return m.OldFirstSeen(ctx)
+	case testhealthfingerprint.FieldLastSeen:
+		return m.OldLastSeen(ctx)
+	}
+	return nil, fmt.Errorf("unknown TestHealthFingerprint field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthFingerprintMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case testhealthfingerprint.FieldHash:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHash(v)
+		return nil
+	case testhealthfingerprint.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case testhealthfingerprint.FieldExceptionType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExceptionType(v)
+		return nil
+	case testhealthfingerprint.FieldNormalizedMessage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNormalizedMessage(v)
+		return nil
+	case testhealthfingerprint.FieldTopFrame:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTopFrame(v)
+		return nil
+	case testhealthfingerprint.FieldBad:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBad(v)
+		return nil
+	case testhealthfingerprint.FieldExcerpt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExcerpt(v)
+		return nil
+	case testhealthfingerprint.FieldFirstSeen:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstSeen(v)
+		return nil
+	case testhealthfingerprint.FieldLastSeen:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastSeen(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthFingerprint field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TestHealthFingerprintMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TestHealthFingerprintMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthFingerprintMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown TestHealthFingerprint numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TestHealthFingerprintMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TestHealthFingerprintMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TestHealthFingerprintMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TestHealthFingerprint nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TestHealthFingerprintMutation) ResetField(name string) error {
+	switch name {
+	case testhealthfingerprint.FieldHash:
+		m.ResetHash()
+		return nil
+	case testhealthfingerprint.FieldKind:
+		m.ResetKind()
+		return nil
+	case testhealthfingerprint.FieldExceptionType:
+		m.ResetExceptionType()
+		return nil
+	case testhealthfingerprint.FieldNormalizedMessage:
+		m.ResetNormalizedMessage()
+		return nil
+	case testhealthfingerprint.FieldTopFrame:
+		m.ResetTopFrame()
+		return nil
+	case testhealthfingerprint.FieldBad:
+		m.ResetBad()
+		return nil
+	case testhealthfingerprint.FieldExcerpt:
+		m.ResetExcerpt()
+		return nil
+	case testhealthfingerprint.FieldFirstSeen:
+		m.ResetFirstSeen()
+		return nil
+	case testhealthfingerprint.FieldLastSeen:
+		m.ResetLastSeen()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthFingerprint field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TestHealthFingerprintMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.instance_name != nil {
+		edges = append(edges, testhealthfingerprint.EdgeInstanceName)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TestHealthFingerprintMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case testhealthfingerprint.EdgeInstanceName:
+		if id := m.instance_name; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TestHealthFingerprintMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TestHealthFingerprintMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TestHealthFingerprintMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedinstance_name {
+		edges = append(edges, testhealthfingerprint.EdgeInstanceName)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TestHealthFingerprintMutation) EdgeCleared(name string) bool {
+	switch name {
+	case testhealthfingerprint.EdgeInstanceName:
+		return m.clearedinstance_name
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TestHealthFingerprintMutation) ClearEdge(name string) error {
+	switch name {
+	case testhealthfingerprint.EdgeInstanceName:
+		m.ClearInstanceName()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthFingerprint unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TestHealthFingerprintMutation) ResetEdge(name string) error {
+	switch name {
+	case testhealthfingerprint.EdgeInstanceName:
+		m.ResetInstanceName()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthFingerprint edge %s", name)
+}
+
+// TestHealthScanMutation represents an operation that mutates the TestHealthScan nodes in the graph.
+type TestHealthScanMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *int64
+	state                   *testhealthscan.State
+	claimed_at              *time.Time
+	claimed_by              *string
+	completed_at            *time.Time
+	logs_scanned            *int64
+	addlogs_scanned         *int64
+	bytes_read              *int64
+	addbytes_read           *int64
+	read_errors             *int64
+	addread_errors          *int64
+	clearedFields           map[string]struct{}
+	bazel_invocation        *int64
+	clearedbazel_invocation bool
+	done                    bool
+	oldValue                func(context.Context) (*TestHealthScan, error)
+	predicates              []predicate.TestHealthScan
+}
+
+var _ ent.Mutation = (*TestHealthScanMutation)(nil)
+
+// testhealthscanOption allows management of the mutation configuration using functional options.
+type testhealthscanOption func(*TestHealthScanMutation)
+
+// newTestHealthScanMutation creates new mutation for the TestHealthScan entity.
+func newTestHealthScanMutation(c config, op Op, opts ...testhealthscanOption) *TestHealthScanMutation {
+	m := &TestHealthScanMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTestHealthScan,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTestHealthScanID sets the ID field of the mutation.
+func withTestHealthScanID(id int64) testhealthscanOption {
+	return func(m *TestHealthScanMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TestHealthScan
+		)
+		m.oldValue = func(ctx context.Context) (*TestHealthScan, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TestHealthScan.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTestHealthScan sets the old TestHealthScan of the mutation.
+func withTestHealthScan(node *TestHealthScan) testhealthscanOption {
+	return func(m *TestHealthScanMutation) {
+		m.oldValue = func(context.Context) (*TestHealthScan, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TestHealthScanMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TestHealthScanMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TestHealthScan entities.
+func (m *TestHealthScanMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TestHealthScanMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TestHealthScanMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TestHealthScan.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetState sets the "state" field.
+func (m *TestHealthScanMutation) SetState(t testhealthscan.State) {
+	m.state = &t
+}
+
+// State returns the value of the "state" field in the mutation.
+func (m *TestHealthScanMutation) State() (r testhealthscan.State, exists bool) {
+	v := m.state
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldState returns the old "state" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldState(ctx context.Context) (v testhealthscan.State, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldState is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldState requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldState: %w", err)
+	}
+	return oldValue.State, nil
+}
+
+// ResetState resets all changes to the "state" field.
+func (m *TestHealthScanMutation) ResetState() {
+	m.state = nil
+}
+
+// SetClaimedAt sets the "claimed_at" field.
+func (m *TestHealthScanMutation) SetClaimedAt(t time.Time) {
+	m.claimed_at = &t
+}
+
+// ClaimedAt returns the value of the "claimed_at" field in the mutation.
+func (m *TestHealthScanMutation) ClaimedAt() (r time.Time, exists bool) {
+	v := m.claimed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimedAt returns the old "claimed_at" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldClaimedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimedAt: %w", err)
+	}
+	return oldValue.ClaimedAt, nil
+}
+
+// ResetClaimedAt resets all changes to the "claimed_at" field.
+func (m *TestHealthScanMutation) ResetClaimedAt() {
+	m.claimed_at = nil
+}
+
+// SetClaimedBy sets the "claimed_by" field.
+func (m *TestHealthScanMutation) SetClaimedBy(s string) {
+	m.claimed_by = &s
+}
+
+// ClaimedBy returns the value of the "claimed_by" field in the mutation.
+func (m *TestHealthScanMutation) ClaimedBy() (r string, exists bool) {
+	v := m.claimed_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimedBy returns the old "claimed_by" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldClaimedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimedBy: %w", err)
+	}
+	return oldValue.ClaimedBy, nil
+}
+
+// ResetClaimedBy resets all changes to the "claimed_by" field.
+func (m *TestHealthScanMutation) ResetClaimedBy() {
+	m.claimed_by = nil
+}
+
+// SetCompletedAt sets the "completed_at" field.
+func (m *TestHealthScanMutation) SetCompletedAt(t time.Time) {
+	m.completed_at = &t
+}
+
+// CompletedAt returns the value of the "completed_at" field in the mutation.
+func (m *TestHealthScanMutation) CompletedAt() (r time.Time, exists bool) {
+	v := m.completed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedAt returns the old "completed_at" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
+	}
+	return oldValue.CompletedAt, nil
+}
+
+// ClearCompletedAt clears the value of the "completed_at" field.
+func (m *TestHealthScanMutation) ClearCompletedAt() {
+	m.completed_at = nil
+	m.clearedFields[testhealthscan.FieldCompletedAt] = struct{}{}
+}
+
+// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
+func (m *TestHealthScanMutation) CompletedAtCleared() bool {
+	_, ok := m.clearedFields[testhealthscan.FieldCompletedAt]
+	return ok
+}
+
+// ResetCompletedAt resets all changes to the "completed_at" field.
+func (m *TestHealthScanMutation) ResetCompletedAt() {
+	m.completed_at = nil
+	delete(m.clearedFields, testhealthscan.FieldCompletedAt)
+}
+
+// SetLogsScanned sets the "logs_scanned" field.
+func (m *TestHealthScanMutation) SetLogsScanned(i int64) {
+	m.logs_scanned = &i
+	m.addlogs_scanned = nil
+}
+
+// LogsScanned returns the value of the "logs_scanned" field in the mutation.
+func (m *TestHealthScanMutation) LogsScanned() (r int64, exists bool) {
+	v := m.logs_scanned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLogsScanned returns the old "logs_scanned" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldLogsScanned(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLogsScanned is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLogsScanned requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLogsScanned: %w", err)
+	}
+	return oldValue.LogsScanned, nil
+}
+
+// AddLogsScanned adds i to the "logs_scanned" field.
+func (m *TestHealthScanMutation) AddLogsScanned(i int64) {
+	if m.addlogs_scanned != nil {
+		*m.addlogs_scanned += i
+	} else {
+		m.addlogs_scanned = &i
+	}
+}
+
+// AddedLogsScanned returns the value that was added to the "logs_scanned" field in this mutation.
+func (m *TestHealthScanMutation) AddedLogsScanned() (r int64, exists bool) {
+	v := m.addlogs_scanned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLogsScanned resets all changes to the "logs_scanned" field.
+func (m *TestHealthScanMutation) ResetLogsScanned() {
+	m.logs_scanned = nil
+	m.addlogs_scanned = nil
+}
+
+// SetBytesRead sets the "bytes_read" field.
+func (m *TestHealthScanMutation) SetBytesRead(i int64) {
+	m.bytes_read = &i
+	m.addbytes_read = nil
+}
+
+// BytesRead returns the value of the "bytes_read" field in the mutation.
+func (m *TestHealthScanMutation) BytesRead() (r int64, exists bool) {
+	v := m.bytes_read
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBytesRead returns the old "bytes_read" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldBytesRead(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBytesRead is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBytesRead requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBytesRead: %w", err)
+	}
+	return oldValue.BytesRead, nil
+}
+
+// AddBytesRead adds i to the "bytes_read" field.
+func (m *TestHealthScanMutation) AddBytesRead(i int64) {
+	if m.addbytes_read != nil {
+		*m.addbytes_read += i
+	} else {
+		m.addbytes_read = &i
+	}
+}
+
+// AddedBytesRead returns the value that was added to the "bytes_read" field in this mutation.
+func (m *TestHealthScanMutation) AddedBytesRead() (r int64, exists bool) {
+	v := m.addbytes_read
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetBytesRead resets all changes to the "bytes_read" field.
+func (m *TestHealthScanMutation) ResetBytesRead() {
+	m.bytes_read = nil
+	m.addbytes_read = nil
+}
+
+// SetReadErrors sets the "read_errors" field.
+func (m *TestHealthScanMutation) SetReadErrors(i int64) {
+	m.read_errors = &i
+	m.addread_errors = nil
+}
+
+// ReadErrors returns the value of the "read_errors" field in the mutation.
+func (m *TestHealthScanMutation) ReadErrors() (r int64, exists bool) {
+	v := m.read_errors
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReadErrors returns the old "read_errors" field's value of the TestHealthScan entity.
+// If the TestHealthScan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthScanMutation) OldReadErrors(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReadErrors is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReadErrors requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReadErrors: %w", err)
+	}
+	return oldValue.ReadErrors, nil
+}
+
+// AddReadErrors adds i to the "read_errors" field.
+func (m *TestHealthScanMutation) AddReadErrors(i int64) {
+	if m.addread_errors != nil {
+		*m.addread_errors += i
+	} else {
+		m.addread_errors = &i
+	}
+}
+
+// AddedReadErrors returns the value that was added to the "read_errors" field in this mutation.
+func (m *TestHealthScanMutation) AddedReadErrors() (r int64, exists bool) {
+	v := m.addread_errors
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetReadErrors resets all changes to the "read_errors" field.
+func (m *TestHealthScanMutation) ResetReadErrors() {
+	m.read_errors = nil
+	m.addread_errors = nil
+}
+
+// SetBazelInvocationID sets the "bazel_invocation" edge to the BazelInvocation entity by id.
+func (m *TestHealthScanMutation) SetBazelInvocationID(id int64) {
+	m.bazel_invocation = &id
+}
+
+// ClearBazelInvocation clears the "bazel_invocation" edge to the BazelInvocation entity.
+func (m *TestHealthScanMutation) ClearBazelInvocation() {
+	m.clearedbazel_invocation = true
+}
+
+// BazelInvocationCleared reports if the "bazel_invocation" edge to the BazelInvocation entity was cleared.
+func (m *TestHealthScanMutation) BazelInvocationCleared() bool {
+	return m.clearedbazel_invocation
+}
+
+// BazelInvocationID returns the "bazel_invocation" edge ID in the mutation.
+func (m *TestHealthScanMutation) BazelInvocationID() (id int64, exists bool) {
+	if m.bazel_invocation != nil {
+		return *m.bazel_invocation, true
+	}
+	return
+}
+
+// BazelInvocationIDs returns the "bazel_invocation" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// BazelInvocationID instead. It exists only for internal usage by the builders.
+func (m *TestHealthScanMutation) BazelInvocationIDs() (ids []int64) {
+	if id := m.bazel_invocation; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetBazelInvocation resets all changes to the "bazel_invocation" edge.
+func (m *TestHealthScanMutation) ResetBazelInvocation() {
+	m.bazel_invocation = nil
+	m.clearedbazel_invocation = false
+}
+
+// Where appends a list predicates to the TestHealthScanMutation builder.
+func (m *TestHealthScanMutation) Where(ps ...predicate.TestHealthScan) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TestHealthScanMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TestHealthScanMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TestHealthScan, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TestHealthScanMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TestHealthScanMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TestHealthScan).
+func (m *TestHealthScanMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TestHealthScanMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.state != nil {
+		fields = append(fields, testhealthscan.FieldState)
+	}
+	if m.claimed_at != nil {
+		fields = append(fields, testhealthscan.FieldClaimedAt)
+	}
+	if m.claimed_by != nil {
+		fields = append(fields, testhealthscan.FieldClaimedBy)
+	}
+	if m.completed_at != nil {
+		fields = append(fields, testhealthscan.FieldCompletedAt)
+	}
+	if m.logs_scanned != nil {
+		fields = append(fields, testhealthscan.FieldLogsScanned)
+	}
+	if m.bytes_read != nil {
+		fields = append(fields, testhealthscan.FieldBytesRead)
+	}
+	if m.read_errors != nil {
+		fields = append(fields, testhealthscan.FieldReadErrors)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TestHealthScanMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthscan.FieldState:
+		return m.State()
+	case testhealthscan.FieldClaimedAt:
+		return m.ClaimedAt()
+	case testhealthscan.FieldClaimedBy:
+		return m.ClaimedBy()
+	case testhealthscan.FieldCompletedAt:
+		return m.CompletedAt()
+	case testhealthscan.FieldLogsScanned:
+		return m.LogsScanned()
+	case testhealthscan.FieldBytesRead:
+		return m.BytesRead()
+	case testhealthscan.FieldReadErrors:
+		return m.ReadErrors()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TestHealthScanMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case testhealthscan.FieldState:
+		return m.OldState(ctx)
+	case testhealthscan.FieldClaimedAt:
+		return m.OldClaimedAt(ctx)
+	case testhealthscan.FieldClaimedBy:
+		return m.OldClaimedBy(ctx)
+	case testhealthscan.FieldCompletedAt:
+		return m.OldCompletedAt(ctx)
+	case testhealthscan.FieldLogsScanned:
+		return m.OldLogsScanned(ctx)
+	case testhealthscan.FieldBytesRead:
+		return m.OldBytesRead(ctx)
+	case testhealthscan.FieldReadErrors:
+		return m.OldReadErrors(ctx)
+	}
+	return nil, fmt.Errorf("unknown TestHealthScan field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthScanMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case testhealthscan.FieldState:
+		v, ok := value.(testhealthscan.State)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetState(v)
+		return nil
+	case testhealthscan.FieldClaimedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimedAt(v)
+		return nil
+	case testhealthscan.FieldClaimedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimedBy(v)
+		return nil
+	case testhealthscan.FieldCompletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedAt(v)
+		return nil
+	case testhealthscan.FieldLogsScanned:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLogsScanned(v)
+		return nil
+	case testhealthscan.FieldBytesRead:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBytesRead(v)
+		return nil
+	case testhealthscan.FieldReadErrors:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReadErrors(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TestHealthScanMutation) AddedFields() []string {
+	var fields []string
+	if m.addlogs_scanned != nil {
+		fields = append(fields, testhealthscan.FieldLogsScanned)
+	}
+	if m.addbytes_read != nil {
+		fields = append(fields, testhealthscan.FieldBytesRead)
+	}
+	if m.addread_errors != nil {
+		fields = append(fields, testhealthscan.FieldReadErrors)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TestHealthScanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthscan.FieldLogsScanned:
+		return m.AddedLogsScanned()
+	case testhealthscan.FieldBytesRead:
+		return m.AddedBytesRead()
+	case testhealthscan.FieldReadErrors:
+		return m.AddedReadErrors()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthScanMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case testhealthscan.FieldLogsScanned:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLogsScanned(v)
+		return nil
+	case testhealthscan.FieldBytesRead:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddBytesRead(v)
+		return nil
+	case testhealthscan.FieldReadErrors:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReadErrors(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TestHealthScanMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(testhealthscan.FieldCompletedAt) {
+		fields = append(fields, testhealthscan.FieldCompletedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TestHealthScanMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TestHealthScanMutation) ClearField(name string) error {
+	switch name {
+	case testhealthscan.FieldCompletedAt:
+		m.ClearCompletedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TestHealthScanMutation) ResetField(name string) error {
+	switch name {
+	case testhealthscan.FieldState:
+		m.ResetState()
+		return nil
+	case testhealthscan.FieldClaimedAt:
+		m.ResetClaimedAt()
+		return nil
+	case testhealthscan.FieldClaimedBy:
+		m.ResetClaimedBy()
+		return nil
+	case testhealthscan.FieldCompletedAt:
+		m.ResetCompletedAt()
+		return nil
+	case testhealthscan.FieldLogsScanned:
+		m.ResetLogsScanned()
+		return nil
+	case testhealthscan.FieldBytesRead:
+		m.ResetBytesRead()
+		return nil
+	case testhealthscan.FieldReadErrors:
+		m.ResetReadErrors()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TestHealthScanMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.bazel_invocation != nil {
+		edges = append(edges, testhealthscan.EdgeBazelInvocation)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TestHealthScanMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case testhealthscan.EdgeBazelInvocation:
+		if id := m.bazel_invocation; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TestHealthScanMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TestHealthScanMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TestHealthScanMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedbazel_invocation {
+		edges = append(edges, testhealthscan.EdgeBazelInvocation)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TestHealthScanMutation) EdgeCleared(name string) bool {
+	switch name {
+	case testhealthscan.EdgeBazelInvocation:
+		return m.clearedbazel_invocation
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TestHealthScanMutation) ClearEdge(name string) error {
+	switch name {
+	case testhealthscan.EdgeBazelInvocation:
+		m.ClearBazelInvocation()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TestHealthScanMutation) ResetEdge(name string) error {
+	switch name {
+	case testhealthscan.EdgeBazelInvocation:
+		m.ResetBazelInvocation()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthScan edge %s", name)
+}
+
+// TestHealthTargetFingerprintDailyMutation represents an operation that mutates the TestHealthTargetFingerprintDaily nodes in the graph.
+type TestHealthTargetFingerprintDailyMutation struct {
+	config
+	op                    Op
+	typ                   string
+	id                    *int64
+	source                *string
+	label                 *string
+	day                   *time.Time
+	runs_with             *int64
+	addruns_with          *int64
+	occurrences           *int64
+	addoccurrences        *int64
+	retry_lines           *int64
+	addretry_lines        *int64
+	example_invocation_id *uuid.UUID
+	example_log_digest    *string
+	clearedFields         map[string]struct{}
+	instance_name         *int64
+	clearedinstance_name  bool
+	fingerprint           *int64
+	clearedfingerprint    bool
+	done                  bool
+	oldValue              func(context.Context) (*TestHealthTargetFingerprintDaily, error)
+	predicates            []predicate.TestHealthTargetFingerprintDaily
+}
+
+var _ ent.Mutation = (*TestHealthTargetFingerprintDailyMutation)(nil)
+
+// testhealthtargetfingerprintdailyOption allows management of the mutation configuration using functional options.
+type testhealthtargetfingerprintdailyOption func(*TestHealthTargetFingerprintDailyMutation)
+
+// newTestHealthTargetFingerprintDailyMutation creates new mutation for the TestHealthTargetFingerprintDaily entity.
+func newTestHealthTargetFingerprintDailyMutation(c config, op Op, opts ...testhealthtargetfingerprintdailyOption) *TestHealthTargetFingerprintDailyMutation {
+	m := &TestHealthTargetFingerprintDailyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTestHealthTargetFingerprintDaily,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTestHealthTargetFingerprintDailyID sets the ID field of the mutation.
+func withTestHealthTargetFingerprintDailyID(id int64) testhealthtargetfingerprintdailyOption {
+	return func(m *TestHealthTargetFingerprintDailyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TestHealthTargetFingerprintDaily
+		)
+		m.oldValue = func(ctx context.Context) (*TestHealthTargetFingerprintDaily, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TestHealthTargetFingerprintDaily.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTestHealthTargetFingerprintDaily sets the old TestHealthTargetFingerprintDaily of the mutation.
+func withTestHealthTargetFingerprintDaily(node *TestHealthTargetFingerprintDaily) testhealthtargetfingerprintdailyOption {
+	return func(m *TestHealthTargetFingerprintDailyMutation) {
+		m.oldValue = func(context.Context) (*TestHealthTargetFingerprintDaily, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TestHealthTargetFingerprintDailyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TestHealthTargetFingerprintDailyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TestHealthTargetFingerprintDaily entities.
+func (m *TestHealthTargetFingerprintDailyMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TestHealthTargetFingerprintDailyMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TestHealthTargetFingerprintDaily.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSource sets the "source" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetFingerprintID sets the "fingerprint_id" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetFingerprintID(i int64) {
+	m.fingerprint = &i
+}
+
+// FingerprintID returns the value of the "fingerprint_id" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) FingerprintID() (r int64, exists bool) {
+	v := m.fingerprint
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFingerprintID returns the old "fingerprint_id" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldFingerprintID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFingerprintID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFingerprintID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFingerprintID: %w", err)
+	}
+	return oldValue.FingerprintID, nil
+}
+
+// ResetFingerprintID resets all changes to the "fingerprint_id" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetFingerprintID() {
+	m.fingerprint = nil
+}
+
+// SetDay sets the "day" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetDay(t time.Time) {
+	m.day = &t
+}
+
+// Day returns the value of the "day" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) Day() (r time.Time, exists bool) {
+	v := m.day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDay returns the old "day" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldDay(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDay: %w", err)
+	}
+	return oldValue.Day, nil
+}
+
+// ResetDay resets all changes to the "day" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetDay() {
+	m.day = nil
+}
+
+// SetRunsWith sets the "runs_with" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetRunsWith(i int64) {
+	m.runs_with = &i
+	m.addruns_with = nil
+}
+
+// RunsWith returns the value of the "runs_with" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) RunsWith() (r int64, exists bool) {
+	v := m.runs_with
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRunsWith returns the old "runs_with" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldRunsWith(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRunsWith is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRunsWith requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRunsWith: %w", err)
+	}
+	return oldValue.RunsWith, nil
+}
+
+// AddRunsWith adds i to the "runs_with" field.
+func (m *TestHealthTargetFingerprintDailyMutation) AddRunsWith(i int64) {
+	if m.addruns_with != nil {
+		*m.addruns_with += i
+	} else {
+		m.addruns_with = &i
+	}
+}
+
+// AddedRunsWith returns the value that was added to the "runs_with" field in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedRunsWith() (r int64, exists bool) {
+	v := m.addruns_with
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRunsWith resets all changes to the "runs_with" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetRunsWith() {
+	m.runs_with = nil
+	m.addruns_with = nil
+}
+
+// SetOccurrences sets the "occurrences" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetOccurrences(i int64) {
+	m.occurrences = &i
+	m.addoccurrences = nil
+}
+
+// Occurrences returns the value of the "occurrences" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) Occurrences() (r int64, exists bool) {
+	v := m.occurrences
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurrences returns the old "occurrences" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldOccurrences(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurrences is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurrences requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurrences: %w", err)
+	}
+	return oldValue.Occurrences, nil
+}
+
+// AddOccurrences adds i to the "occurrences" field.
+func (m *TestHealthTargetFingerprintDailyMutation) AddOccurrences(i int64) {
+	if m.addoccurrences != nil {
+		*m.addoccurrences += i
+	} else {
+		m.addoccurrences = &i
+	}
+}
+
+// AddedOccurrences returns the value that was added to the "occurrences" field in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedOccurrences() (r int64, exists bool) {
+	v := m.addoccurrences
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOccurrences resets all changes to the "occurrences" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetOccurrences() {
+	m.occurrences = nil
+	m.addoccurrences = nil
+}
+
+// SetRetryLines sets the "retry_lines" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetRetryLines(i int64) {
+	m.retry_lines = &i
+	m.addretry_lines = nil
+}
+
+// RetryLines returns the value of the "retry_lines" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) RetryLines() (r int64, exists bool) {
+	v := m.retry_lines
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetryLines returns the old "retry_lines" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldRetryLines(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetryLines is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetryLines requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetryLines: %w", err)
+	}
+	return oldValue.RetryLines, nil
+}
+
+// AddRetryLines adds i to the "retry_lines" field.
+func (m *TestHealthTargetFingerprintDailyMutation) AddRetryLines(i int64) {
+	if m.addretry_lines != nil {
+		*m.addretry_lines += i
+	} else {
+		m.addretry_lines = &i
+	}
+}
+
+// AddedRetryLines returns the value that was added to the "retry_lines" field in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedRetryLines() (r int64, exists bool) {
+	v := m.addretry_lines
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRetryLines resets all changes to the "retry_lines" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetRetryLines() {
+	m.retry_lines = nil
+	m.addretry_lines = nil
+}
+
+// SetExampleInvocationID sets the "example_invocation_id" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetExampleInvocationID(u uuid.UUID) {
+	m.example_invocation_id = &u
+}
+
+// ExampleInvocationID returns the value of the "example_invocation_id" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) ExampleInvocationID() (r uuid.UUID, exists bool) {
+	v := m.example_invocation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExampleInvocationID returns the old "example_invocation_id" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldExampleInvocationID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExampleInvocationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExampleInvocationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExampleInvocationID: %w", err)
+	}
+	return oldValue.ExampleInvocationID, nil
+}
+
+// ClearExampleInvocationID clears the value of the "example_invocation_id" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearExampleInvocationID() {
+	m.example_invocation_id = nil
+	m.clearedFields[testhealthtargetfingerprintdaily.FieldExampleInvocationID] = struct{}{}
+}
+
+// ExampleInvocationIDCleared returns if the "example_invocation_id" field was cleared in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) ExampleInvocationIDCleared() bool {
+	_, ok := m.clearedFields[testhealthtargetfingerprintdaily.FieldExampleInvocationID]
+	return ok
+}
+
+// ResetExampleInvocationID resets all changes to the "example_invocation_id" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetExampleInvocationID() {
+	m.example_invocation_id = nil
+	delete(m.clearedFields, testhealthtargetfingerprintdaily.FieldExampleInvocationID)
+}
+
+// SetExampleLogDigest sets the "example_log_digest" field.
+func (m *TestHealthTargetFingerprintDailyMutation) SetExampleLogDigest(s string) {
+	m.example_log_digest = &s
+}
+
+// ExampleLogDigest returns the value of the "example_log_digest" field in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) ExampleLogDigest() (r string, exists bool) {
+	v := m.example_log_digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExampleLogDigest returns the old "example_log_digest" field's value of the TestHealthTargetFingerprintDaily entity.
+// If the TestHealthTargetFingerprintDaily object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TestHealthTargetFingerprintDailyMutation) OldExampleLogDigest(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExampleLogDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExampleLogDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExampleLogDigest: %w", err)
+	}
+	return oldValue.ExampleLogDigest, nil
+}
+
+// ResetExampleLogDigest resets all changes to the "example_log_digest" field.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetExampleLogDigest() {
+	m.example_log_digest = nil
+}
+
+// SetInstanceNameID sets the "instance_name" edge to the InstanceName entity by id.
+func (m *TestHealthTargetFingerprintDailyMutation) SetInstanceNameID(id int64) {
+	m.instance_name = &id
+}
+
+// ClearInstanceName clears the "instance_name" edge to the InstanceName entity.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearInstanceName() {
+	m.clearedinstance_name = true
+}
+
+// InstanceNameCleared reports if the "instance_name" edge to the InstanceName entity was cleared.
+func (m *TestHealthTargetFingerprintDailyMutation) InstanceNameCleared() bool {
+	return m.clearedinstance_name
+}
+
+// InstanceNameID returns the "instance_name" edge ID in the mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) InstanceNameID() (id int64, exists bool) {
+	if m.instance_name != nil {
+		return *m.instance_name, true
+	}
+	return
+}
+
+// InstanceNameIDs returns the "instance_name" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// InstanceNameID instead. It exists only for internal usage by the builders.
+func (m *TestHealthTargetFingerprintDailyMutation) InstanceNameIDs() (ids []int64) {
+	if id := m.instance_name; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetInstanceName resets all changes to the "instance_name" edge.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetInstanceName() {
+	m.instance_name = nil
+	m.clearedinstance_name = false
+}
+
+// ClearFingerprint clears the "fingerprint" edge to the TestHealthFingerprint entity.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearFingerprint() {
+	m.clearedfingerprint = true
+	m.clearedFields[testhealthtargetfingerprintdaily.FieldFingerprintID] = struct{}{}
+}
+
+// FingerprintCleared reports if the "fingerprint" edge to the TestHealthFingerprint entity was cleared.
+func (m *TestHealthTargetFingerprintDailyMutation) FingerprintCleared() bool {
+	return m.clearedfingerprint
+}
+
+// FingerprintIDs returns the "fingerprint" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FingerprintID instead. It exists only for internal usage by the builders.
+func (m *TestHealthTargetFingerprintDailyMutation) FingerprintIDs() (ids []int64) {
+	if id := m.fingerprint; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFingerprint resets all changes to the "fingerprint" edge.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetFingerprint() {
+	m.fingerprint = nil
+	m.clearedfingerprint = false
+}
+
+// Where appends a list predicates to the TestHealthTargetFingerprintDailyMutation builder.
+func (m *TestHealthTargetFingerprintDailyMutation) Where(ps ...predicate.TestHealthTargetFingerprintDaily) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TestHealthTargetFingerprintDailyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TestHealthTargetFingerprintDailyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TestHealthTargetFingerprintDaily, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TestHealthTargetFingerprintDailyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TestHealthTargetFingerprintDailyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TestHealthTargetFingerprintDaily).
+func (m *TestHealthTargetFingerprintDailyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TestHealthTargetFingerprintDailyMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.source != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldSource)
+	}
+	if m.label != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldLabel)
+	}
+	if m.fingerprint != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldFingerprintID)
+	}
+	if m.day != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldDay)
+	}
+	if m.runs_with != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldRunsWith)
+	}
+	if m.occurrences != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldOccurrences)
+	}
+	if m.retry_lines != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldRetryLines)
+	}
+	if m.example_invocation_id != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldExampleInvocationID)
+	}
+	if m.example_log_digest != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldExampleLogDigest)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TestHealthTargetFingerprintDailyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldSource:
+		return m.Source()
+	case testhealthtargetfingerprintdaily.FieldLabel:
+		return m.Label()
+	case testhealthtargetfingerprintdaily.FieldFingerprintID:
+		return m.FingerprintID()
+	case testhealthtargetfingerprintdaily.FieldDay:
+		return m.Day()
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		return m.RunsWith()
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		return m.Occurrences()
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		return m.RetryLines()
+	case testhealthtargetfingerprintdaily.FieldExampleInvocationID:
+		return m.ExampleInvocationID()
+	case testhealthtargetfingerprintdaily.FieldExampleLogDigest:
+		return m.ExampleLogDigest()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TestHealthTargetFingerprintDailyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldSource:
+		return m.OldSource(ctx)
+	case testhealthtargetfingerprintdaily.FieldLabel:
+		return m.OldLabel(ctx)
+	case testhealthtargetfingerprintdaily.FieldFingerprintID:
+		return m.OldFingerprintID(ctx)
+	case testhealthtargetfingerprintdaily.FieldDay:
+		return m.OldDay(ctx)
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		return m.OldRunsWith(ctx)
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		return m.OldOccurrences(ctx)
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		return m.OldRetryLines(ctx)
+	case testhealthtargetfingerprintdaily.FieldExampleInvocationID:
+		return m.OldExampleInvocationID(ctx)
+	case testhealthtargetfingerprintdaily.FieldExampleLogDigest:
+		return m.OldExampleLogDigest(ctx)
+	}
+	return nil, fmt.Errorf("unknown TestHealthTargetFingerprintDaily field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthTargetFingerprintDailyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldFingerprintID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFingerprintID(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldDay:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDay(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRunsWith(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurrences(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetryLines(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldExampleInvocationID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExampleInvocationID(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldExampleLogDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExampleLogDigest(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedFields() []string {
+	var fields []string
+	if m.addruns_with != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldRunsWith)
+	}
+	if m.addoccurrences != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldOccurrences)
+	}
+	if m.addretry_lines != nil {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldRetryLines)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		return m.AddedRunsWith()
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		return m.AddedOccurrences()
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		return m.AddedRetryLines()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TestHealthTargetFingerprintDailyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRunsWith(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOccurrences(v)
+		return nil
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetryLines(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(testhealthtargetfingerprintdaily.FieldExampleInvocationID) {
+		fields = append(fields, testhealthtargetfingerprintdaily.FieldExampleInvocationID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearField(name string) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldExampleInvocationID:
+		m.ClearExampleInvocationID()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetField(name string) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.FieldSource:
+		m.ResetSource()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldFingerprintID:
+		m.ResetFingerprintID()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldDay:
+		m.ResetDay()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldRunsWith:
+		m.ResetRunsWith()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldOccurrences:
+		m.ResetOccurrences()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldRetryLines:
+		m.ResetRetryLines()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldExampleInvocationID:
+		m.ResetExampleInvocationID()
+		return nil
+	case testhealthtargetfingerprintdaily.FieldExampleLogDigest:
+		m.ResetExampleLogDigest()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.instance_name != nil {
+		edges = append(edges, testhealthtargetfingerprintdaily.EdgeInstanceName)
+	}
+	if m.fingerprint != nil {
+		edges = append(edges, testhealthtargetfingerprintdaily.EdgeFingerprint)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case testhealthtargetfingerprintdaily.EdgeInstanceName:
+		if id := m.instance_name; id != nil {
+			return []ent.Value{*id}
+		}
+	case testhealthtargetfingerprintdaily.EdgeFingerprint:
+		if id := m.fingerprint; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedinstance_name {
+		edges = append(edges, testhealthtargetfingerprintdaily.EdgeInstanceName)
+	}
+	if m.clearedfingerprint {
+		edges = append(edges, testhealthtargetfingerprintdaily.EdgeFingerprint)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TestHealthTargetFingerprintDailyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case testhealthtargetfingerprintdaily.EdgeInstanceName:
+		return m.clearedinstance_name
+	case testhealthtargetfingerprintdaily.EdgeFingerprint:
+		return m.clearedfingerprint
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TestHealthTargetFingerprintDailyMutation) ClearEdge(name string) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.EdgeInstanceName:
+		m.ClearInstanceName()
+		return nil
+	case testhealthtargetfingerprintdaily.EdgeFingerprint:
+		m.ClearFingerprint()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TestHealthTargetFingerprintDailyMutation) ResetEdge(name string) error {
+	switch name {
+	case testhealthtargetfingerprintdaily.EdgeInstanceName:
+		m.ResetInstanceName()
+		return nil
+	case testhealthtargetfingerprintdaily.EdgeFingerprint:
+		m.ResetFingerprint()
+		return nil
+	}
+	return fmt.Errorf("unknown TestHealthTargetFingerprintDaily edge %s", name)
 }
 
 // TestResultMutation represents an operation that mutates the TestResult nodes in the graph.

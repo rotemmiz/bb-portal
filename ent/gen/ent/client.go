@@ -56,6 +56,10 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetmetrics"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testactionoutput"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testresult"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testtarget"
@@ -156,6 +160,14 @@ type Client struct {
 	TargetMetrics *TargetMetricsClient
 	// TestActionOutput is the client for interacting with the TestActionOutput builders.
 	TestActionOutput *TestActionOutputClient
+	// TestHealthDaily is the client for interacting with the TestHealthDaily builders.
+	TestHealthDaily *TestHealthDailyClient
+	// TestHealthFingerprint is the client for interacting with the TestHealthFingerprint builders.
+	TestHealthFingerprint *TestHealthFingerprintClient
+	// TestHealthScan is the client for interacting with the TestHealthScan builders.
+	TestHealthScan *TestHealthScanClient
+	// TestHealthTargetFingerprintDaily is the client for interacting with the TestHealthTargetFingerprintDaily builders.
+	TestHealthTargetFingerprintDaily *TestHealthTargetFingerprintDailyClient
 	// TestResult is the client for interacting with the TestResult builders.
 	TestResult *TestResultClient
 	// TestSummary is the client for interacting with the TestSummary builders.
@@ -228,6 +240,10 @@ func (c *Client) init() {
 	c.TargetKindMapping = NewTargetKindMappingClient(c.config)
 	c.TargetMetrics = NewTargetMetricsClient(c.config)
 	c.TestActionOutput = NewTestActionOutputClient(c.config)
+	c.TestHealthDaily = NewTestHealthDailyClient(c.config)
+	c.TestHealthFingerprint = NewTestHealthFingerprintClient(c.config)
+	c.TestHealthScan = NewTestHealthScanClient(c.config)
+	c.TestHealthTargetFingerprintDaily = NewTestHealthTargetFingerprintDailyClient(c.config)
 	c.TestResult = NewTestResultClient(c.config)
 	c.TestSummary = NewTestSummaryClient(c.config)
 	c.TestTarget = NewTestTargetClient(c.config)
@@ -327,58 +343,62 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                           ctx,
-		config:                        cfg,
-		Action:                        NewActionClient(cfg),
-		ActionCacheStatistics:         NewActionCacheStatisticsClient(cfg),
-		ActionData:                    NewActionDataClient(cfg),
-		ActionSummary:                 NewActionSummaryClient(cfg),
-		ArtifactMetrics:               NewArtifactMetricsClient(cfg),
-		AuthenticatedUser:             NewAuthenticatedUserClient(cfg),
-		BazelInvocation:               NewBazelInvocationClient(cfg),
-		Build:                         NewBuildClient(cfg),
-		BuildGraphAspectCount:         NewBuildGraphAspectCountClient(cfg),
-		BuildGraphEvaluationStat:      NewBuildGraphEvaluationStatClient(cfg),
-		BuildGraphMetrics:             NewBuildGraphMetricsClient(cfg),
-		BuildGraphRuleClassCount:      NewBuildGraphRuleClassCountClient(cfg),
-		BuildLogChunk:                 NewBuildLogChunkClient(cfg),
-		BuildTag:                      NewBuildTagClient(cfg),
-		Configuration:                 NewConfigurationClient(cfg),
-		ConnectionMetadata:            NewConnectionMetadataClient(cfg),
-		CumulativeMetrics:             NewCumulativeMetricsClient(cfg),
-		Digest:                        NewDigestClient(cfg),
-		DynamicExecutionMetrics:       NewDynamicExecutionMetricsClient(cfg),
-		DynamicExecutionRaceStatistic: NewDynamicExecutionRaceStatisticClient(cfg),
-		EventMetadata:                 NewEventMetadataClient(cfg),
-		File:                          NewFileClient(cfg),
-		FilePath:                      NewFilePathClient(cfg),
-		GarbageMetrics:                NewGarbageMetricsClient(cfg),
-		IncompleteBuildLog:            NewIncompleteBuildLogClient(cfg),
-		InstanceName:                  NewInstanceNameClient(cfg),
-		InvocationTag:                 NewInvocationTagClient(cfg),
-		InvocationTarget:              NewInvocationTargetClient(cfg),
-		MemoryMetrics:                 NewMemoryMetricsClient(cfg),
-		Metrics:                       NewMetricsClient(cfg),
-		MissDetail:                    NewMissDetailClient(cfg),
-		NetworkMetrics:                NewNetworkMetricsClient(cfg),
-		PackageLoadMetrics:            NewPackageLoadMetricsClient(cfg),
-		PackageMetrics:                NewPackageMetricsClient(cfg),
-		RunnerCount:                   NewRunnerCountClient(cfg),
-		SourceControl:                 NewSourceControlClient(cfg),
-		SystemNetworkStats:            NewSystemNetworkStatsClient(cfg),
-		Target:                        NewTargetClient(cfg),
-		TargetKindMapping:             NewTargetKindMappingClient(cfg),
-		TargetMetrics:                 NewTargetMetricsClient(cfg),
-		TestActionOutput:              NewTestActionOutputClient(cfg),
-		TestResult:                    NewTestResultClient(cfg),
-		TestSummary:                   NewTestSummaryClient(cfg),
-		TestTarget:                    NewTestTargetClient(cfg),
-		TimingMetrics:                 NewTimingMetricsClient(cfg),
-		WorkerID:                      NewWorkerIDClient(cfg),
-		WorkerMetrics:                 NewWorkerMetricsClient(cfg),
-		WorkerPoolMetrics:             NewWorkerPoolMetricsClient(cfg),
-		WorkerPoolStats:               NewWorkerPoolStatsClient(cfg),
-		WorkerStats:                   NewWorkerStatsClient(cfg),
+		ctx:                              ctx,
+		config:                           cfg,
+		Action:                           NewActionClient(cfg),
+		ActionCacheStatistics:            NewActionCacheStatisticsClient(cfg),
+		ActionData:                       NewActionDataClient(cfg),
+		ActionSummary:                    NewActionSummaryClient(cfg),
+		ArtifactMetrics:                  NewArtifactMetricsClient(cfg),
+		AuthenticatedUser:                NewAuthenticatedUserClient(cfg),
+		BazelInvocation:                  NewBazelInvocationClient(cfg),
+		Build:                            NewBuildClient(cfg),
+		BuildGraphAspectCount:            NewBuildGraphAspectCountClient(cfg),
+		BuildGraphEvaluationStat:         NewBuildGraphEvaluationStatClient(cfg),
+		BuildGraphMetrics:                NewBuildGraphMetricsClient(cfg),
+		BuildGraphRuleClassCount:         NewBuildGraphRuleClassCountClient(cfg),
+		BuildLogChunk:                    NewBuildLogChunkClient(cfg),
+		BuildTag:                         NewBuildTagClient(cfg),
+		Configuration:                    NewConfigurationClient(cfg),
+		ConnectionMetadata:               NewConnectionMetadataClient(cfg),
+		CumulativeMetrics:                NewCumulativeMetricsClient(cfg),
+		Digest:                           NewDigestClient(cfg),
+		DynamicExecutionMetrics:          NewDynamicExecutionMetricsClient(cfg),
+		DynamicExecutionRaceStatistic:    NewDynamicExecutionRaceStatisticClient(cfg),
+		EventMetadata:                    NewEventMetadataClient(cfg),
+		File:                             NewFileClient(cfg),
+		FilePath:                         NewFilePathClient(cfg),
+		GarbageMetrics:                   NewGarbageMetricsClient(cfg),
+		IncompleteBuildLog:               NewIncompleteBuildLogClient(cfg),
+		InstanceName:                     NewInstanceNameClient(cfg),
+		InvocationTag:                    NewInvocationTagClient(cfg),
+		InvocationTarget:                 NewInvocationTargetClient(cfg),
+		MemoryMetrics:                    NewMemoryMetricsClient(cfg),
+		Metrics:                          NewMetricsClient(cfg),
+		MissDetail:                       NewMissDetailClient(cfg),
+		NetworkMetrics:                   NewNetworkMetricsClient(cfg),
+		PackageLoadMetrics:               NewPackageLoadMetricsClient(cfg),
+		PackageMetrics:                   NewPackageMetricsClient(cfg),
+		RunnerCount:                      NewRunnerCountClient(cfg),
+		SourceControl:                    NewSourceControlClient(cfg),
+		SystemNetworkStats:               NewSystemNetworkStatsClient(cfg),
+		Target:                           NewTargetClient(cfg),
+		TargetKindMapping:                NewTargetKindMappingClient(cfg),
+		TargetMetrics:                    NewTargetMetricsClient(cfg),
+		TestActionOutput:                 NewTestActionOutputClient(cfg),
+		TestHealthDaily:                  NewTestHealthDailyClient(cfg),
+		TestHealthFingerprint:            NewTestHealthFingerprintClient(cfg),
+		TestHealthScan:                   NewTestHealthScanClient(cfg),
+		TestHealthTargetFingerprintDaily: NewTestHealthTargetFingerprintDailyClient(cfg),
+		TestResult:                       NewTestResultClient(cfg),
+		TestSummary:                      NewTestSummaryClient(cfg),
+		TestTarget:                       NewTestTargetClient(cfg),
+		TimingMetrics:                    NewTimingMetricsClient(cfg),
+		WorkerID:                         NewWorkerIDClient(cfg),
+		WorkerMetrics:                    NewWorkerMetricsClient(cfg),
+		WorkerPoolMetrics:                NewWorkerPoolMetricsClient(cfg),
+		WorkerPoolStats:                  NewWorkerPoolStatsClient(cfg),
+		WorkerStats:                      NewWorkerStatsClient(cfg),
 	}, nil
 }
 
@@ -396,58 +416,62 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                           ctx,
-		config:                        cfg,
-		Action:                        NewActionClient(cfg),
-		ActionCacheStatistics:         NewActionCacheStatisticsClient(cfg),
-		ActionData:                    NewActionDataClient(cfg),
-		ActionSummary:                 NewActionSummaryClient(cfg),
-		ArtifactMetrics:               NewArtifactMetricsClient(cfg),
-		AuthenticatedUser:             NewAuthenticatedUserClient(cfg),
-		BazelInvocation:               NewBazelInvocationClient(cfg),
-		Build:                         NewBuildClient(cfg),
-		BuildGraphAspectCount:         NewBuildGraphAspectCountClient(cfg),
-		BuildGraphEvaluationStat:      NewBuildGraphEvaluationStatClient(cfg),
-		BuildGraphMetrics:             NewBuildGraphMetricsClient(cfg),
-		BuildGraphRuleClassCount:      NewBuildGraphRuleClassCountClient(cfg),
-		BuildLogChunk:                 NewBuildLogChunkClient(cfg),
-		BuildTag:                      NewBuildTagClient(cfg),
-		Configuration:                 NewConfigurationClient(cfg),
-		ConnectionMetadata:            NewConnectionMetadataClient(cfg),
-		CumulativeMetrics:             NewCumulativeMetricsClient(cfg),
-		Digest:                        NewDigestClient(cfg),
-		DynamicExecutionMetrics:       NewDynamicExecutionMetricsClient(cfg),
-		DynamicExecutionRaceStatistic: NewDynamicExecutionRaceStatisticClient(cfg),
-		EventMetadata:                 NewEventMetadataClient(cfg),
-		File:                          NewFileClient(cfg),
-		FilePath:                      NewFilePathClient(cfg),
-		GarbageMetrics:                NewGarbageMetricsClient(cfg),
-		IncompleteBuildLog:            NewIncompleteBuildLogClient(cfg),
-		InstanceName:                  NewInstanceNameClient(cfg),
-		InvocationTag:                 NewInvocationTagClient(cfg),
-		InvocationTarget:              NewInvocationTargetClient(cfg),
-		MemoryMetrics:                 NewMemoryMetricsClient(cfg),
-		Metrics:                       NewMetricsClient(cfg),
-		MissDetail:                    NewMissDetailClient(cfg),
-		NetworkMetrics:                NewNetworkMetricsClient(cfg),
-		PackageLoadMetrics:            NewPackageLoadMetricsClient(cfg),
-		PackageMetrics:                NewPackageMetricsClient(cfg),
-		RunnerCount:                   NewRunnerCountClient(cfg),
-		SourceControl:                 NewSourceControlClient(cfg),
-		SystemNetworkStats:            NewSystemNetworkStatsClient(cfg),
-		Target:                        NewTargetClient(cfg),
-		TargetKindMapping:             NewTargetKindMappingClient(cfg),
-		TargetMetrics:                 NewTargetMetricsClient(cfg),
-		TestActionOutput:              NewTestActionOutputClient(cfg),
-		TestResult:                    NewTestResultClient(cfg),
-		TestSummary:                   NewTestSummaryClient(cfg),
-		TestTarget:                    NewTestTargetClient(cfg),
-		TimingMetrics:                 NewTimingMetricsClient(cfg),
-		WorkerID:                      NewWorkerIDClient(cfg),
-		WorkerMetrics:                 NewWorkerMetricsClient(cfg),
-		WorkerPoolMetrics:             NewWorkerPoolMetricsClient(cfg),
-		WorkerPoolStats:               NewWorkerPoolStatsClient(cfg),
-		WorkerStats:                   NewWorkerStatsClient(cfg),
+		ctx:                              ctx,
+		config:                           cfg,
+		Action:                           NewActionClient(cfg),
+		ActionCacheStatistics:            NewActionCacheStatisticsClient(cfg),
+		ActionData:                       NewActionDataClient(cfg),
+		ActionSummary:                    NewActionSummaryClient(cfg),
+		ArtifactMetrics:                  NewArtifactMetricsClient(cfg),
+		AuthenticatedUser:                NewAuthenticatedUserClient(cfg),
+		BazelInvocation:                  NewBazelInvocationClient(cfg),
+		Build:                            NewBuildClient(cfg),
+		BuildGraphAspectCount:            NewBuildGraphAspectCountClient(cfg),
+		BuildGraphEvaluationStat:         NewBuildGraphEvaluationStatClient(cfg),
+		BuildGraphMetrics:                NewBuildGraphMetricsClient(cfg),
+		BuildGraphRuleClassCount:         NewBuildGraphRuleClassCountClient(cfg),
+		BuildLogChunk:                    NewBuildLogChunkClient(cfg),
+		BuildTag:                         NewBuildTagClient(cfg),
+		Configuration:                    NewConfigurationClient(cfg),
+		ConnectionMetadata:               NewConnectionMetadataClient(cfg),
+		CumulativeMetrics:                NewCumulativeMetricsClient(cfg),
+		Digest:                           NewDigestClient(cfg),
+		DynamicExecutionMetrics:          NewDynamicExecutionMetricsClient(cfg),
+		DynamicExecutionRaceStatistic:    NewDynamicExecutionRaceStatisticClient(cfg),
+		EventMetadata:                    NewEventMetadataClient(cfg),
+		File:                             NewFileClient(cfg),
+		FilePath:                         NewFilePathClient(cfg),
+		GarbageMetrics:                   NewGarbageMetricsClient(cfg),
+		IncompleteBuildLog:               NewIncompleteBuildLogClient(cfg),
+		InstanceName:                     NewInstanceNameClient(cfg),
+		InvocationTag:                    NewInvocationTagClient(cfg),
+		InvocationTarget:                 NewInvocationTargetClient(cfg),
+		MemoryMetrics:                    NewMemoryMetricsClient(cfg),
+		Metrics:                          NewMetricsClient(cfg),
+		MissDetail:                       NewMissDetailClient(cfg),
+		NetworkMetrics:                   NewNetworkMetricsClient(cfg),
+		PackageLoadMetrics:               NewPackageLoadMetricsClient(cfg),
+		PackageMetrics:                   NewPackageMetricsClient(cfg),
+		RunnerCount:                      NewRunnerCountClient(cfg),
+		SourceControl:                    NewSourceControlClient(cfg),
+		SystemNetworkStats:               NewSystemNetworkStatsClient(cfg),
+		Target:                           NewTargetClient(cfg),
+		TargetKindMapping:                NewTargetKindMappingClient(cfg),
+		TargetMetrics:                    NewTargetMetricsClient(cfg),
+		TestActionOutput:                 NewTestActionOutputClient(cfg),
+		TestHealthDaily:                  NewTestHealthDailyClient(cfg),
+		TestHealthFingerprint:            NewTestHealthFingerprintClient(cfg),
+		TestHealthScan:                   NewTestHealthScanClient(cfg),
+		TestHealthTargetFingerprintDaily: NewTestHealthTargetFingerprintDailyClient(cfg),
+		TestResult:                       NewTestResultClient(cfg),
+		TestSummary:                      NewTestSummaryClient(cfg),
+		TestTarget:                       NewTestTargetClient(cfg),
+		TimingMetrics:                    NewTimingMetricsClient(cfg),
+		WorkerID:                         NewWorkerIDClient(cfg),
+		WorkerMetrics:                    NewWorkerMetricsClient(cfg),
+		WorkerPoolMetrics:                NewWorkerPoolMetricsClient(cfg),
+		WorkerPoolStats:                  NewWorkerPoolStatsClient(cfg),
+		WorkerStats:                      NewWorkerStatsClient(cfg),
 	}, nil
 }
 
@@ -487,9 +511,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.InvocationTarget, c.MemoryMetrics, c.Metrics, c.MissDetail, c.NetworkMetrics,
 		c.PackageLoadMetrics, c.PackageMetrics, c.RunnerCount, c.SourceControl,
 		c.SystemNetworkStats, c.Target, c.TargetKindMapping, c.TargetMetrics,
-		c.TestActionOutput, c.TestResult, c.TestSummary, c.TestTarget, c.TimingMetrics,
-		c.WorkerID, c.WorkerMetrics, c.WorkerPoolMetrics, c.WorkerPoolStats,
-		c.WorkerStats,
+		c.TestActionOutput, c.TestHealthDaily, c.TestHealthFingerprint,
+		c.TestHealthScan, c.TestHealthTargetFingerprintDaily, c.TestResult,
+		c.TestSummary, c.TestTarget, c.TimingMetrics, c.WorkerID, c.WorkerMetrics,
+		c.WorkerPoolMetrics, c.WorkerPoolStats, c.WorkerStats,
 	} {
 		n.Use(hooks...)
 	}
@@ -509,9 +534,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.InvocationTarget, c.MemoryMetrics, c.Metrics, c.MissDetail, c.NetworkMetrics,
 		c.PackageLoadMetrics, c.PackageMetrics, c.RunnerCount, c.SourceControl,
 		c.SystemNetworkStats, c.Target, c.TargetKindMapping, c.TargetMetrics,
-		c.TestActionOutput, c.TestResult, c.TestSummary, c.TestTarget, c.TimingMetrics,
-		c.WorkerID, c.WorkerMetrics, c.WorkerPoolMetrics, c.WorkerPoolStats,
-		c.WorkerStats,
+		c.TestActionOutput, c.TestHealthDaily, c.TestHealthFingerprint,
+		c.TestHealthScan, c.TestHealthTargetFingerprintDaily, c.TestResult,
+		c.TestSummary, c.TestTarget, c.TimingMetrics, c.WorkerID, c.WorkerMetrics,
+		c.WorkerPoolMetrics, c.WorkerPoolStats, c.WorkerStats,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -602,6 +628,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TargetMetrics.mutate(ctx, m)
 	case *TestActionOutputMutation:
 		return c.TestActionOutput.mutate(ctx, m)
+	case *TestHealthDailyMutation:
+		return c.TestHealthDaily.mutate(ctx, m)
+	case *TestHealthFingerprintMutation:
+		return c.TestHealthFingerprint.mutate(ctx, m)
+	case *TestHealthScanMutation:
+		return c.TestHealthScan.mutate(ctx, m)
+	case *TestHealthTargetFingerprintDailyMutation:
+		return c.TestHealthTargetFingerprintDaily.mutate(ctx, m)
 	case *TestResultMutation:
 		return c.TestResult.mutate(ctx, m)
 	case *TestSummaryMutation:
@@ -1957,6 +1991,22 @@ func (c *BazelInvocationClient) QueryTargetKindMappings(_m *BazelInvocation) *Ta
 			sqlgraph.From(bazelinvocation.Table, bazelinvocation.FieldID, id),
 			sqlgraph.To(targetkindmapping.Table, targetkindmapping.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, bazelinvocation.TargetKindMappingsTable, bazelinvocation.TargetKindMappingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTestHealthScan queries the test_health_scan edge of a BazelInvocation.
+func (c *BazelInvocationClient) QueryTestHealthScan(_m *BazelInvocation) *TestHealthScanQuery {
+	query := (&TestHealthScanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(bazelinvocation.Table, bazelinvocation.FieldID, id),
+			sqlgraph.To(testhealthscan.Table, testhealthscan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, bazelinvocation.TestHealthScanTable, bazelinvocation.TestHealthScanColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5103,6 +5153,54 @@ func (c *InstanceNameClient) QueryFilePaths(_m *InstanceName) *FilePathQuery {
 	return query
 }
 
+// QueryTestHealthDailies queries the test_health_dailies edge of a InstanceName.
+func (c *InstanceNameClient) QueryTestHealthDailies(_m *InstanceName) *TestHealthDailyQuery {
+	query := (&TestHealthDailyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, id),
+			sqlgraph.To(testhealthdaily.Table, testhealthdaily.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthDailiesTable, instancename.TestHealthDailiesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTestHealthFingerprints queries the test_health_fingerprints edge of a InstanceName.
+func (c *InstanceNameClient) QueryTestHealthFingerprints(_m *InstanceName) *TestHealthFingerprintQuery {
+	query := (&TestHealthFingerprintClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, id),
+			sqlgraph.To(testhealthfingerprint.Table, testhealthfingerprint.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthFingerprintsTable, instancename.TestHealthFingerprintsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTestHealthTargetFingerprintDailies queries the test_health_target_fingerprint_dailies edge of a InstanceName.
+func (c *InstanceNameClient) QueryTestHealthTargetFingerprintDailies(_m *InstanceName) *TestHealthTargetFingerprintDailyQuery {
+	query := (&TestHealthTargetFingerprintDailyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, id),
+			sqlgraph.To(testhealthtargetfingerprintdaily.Table, testhealthtargetfingerprintdaily.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthTargetFingerprintDailiesTable, instancename.TestHealthTargetFingerprintDailiesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *InstanceNameClient) Hooks() []Hook {
 	return c.hooks.InstanceName
@@ -7732,6 +7830,622 @@ func (c *TestActionOutputClient) mutate(ctx context.Context, m *TestActionOutput
 	}
 }
 
+// TestHealthDailyClient is a client for the TestHealthDaily schema.
+type TestHealthDailyClient struct {
+	config
+}
+
+// NewTestHealthDailyClient returns a client for the TestHealthDaily from the given config.
+func NewTestHealthDailyClient(c config) *TestHealthDailyClient {
+	return &TestHealthDailyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `testhealthdaily.Hooks(f(g(h())))`.
+func (c *TestHealthDailyClient) Use(hooks ...Hook) {
+	c.hooks.TestHealthDaily = append(c.hooks.TestHealthDaily, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `testhealthdaily.Intercept(f(g(h())))`.
+func (c *TestHealthDailyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TestHealthDaily = append(c.inters.TestHealthDaily, interceptors...)
+}
+
+// Create returns a builder for creating a TestHealthDaily entity.
+func (c *TestHealthDailyClient) Create() *TestHealthDailyCreate {
+	mutation := newTestHealthDailyMutation(c.config, OpCreate)
+	return &TestHealthDailyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TestHealthDaily entities.
+func (c *TestHealthDailyClient) CreateBulk(builders ...*TestHealthDailyCreate) *TestHealthDailyCreateBulk {
+	return &TestHealthDailyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TestHealthDailyClient) MapCreateBulk(slice any, setFunc func(*TestHealthDailyCreate, int)) *TestHealthDailyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TestHealthDailyCreateBulk{err: fmt.Errorf("calling to TestHealthDailyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TestHealthDailyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TestHealthDailyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TestHealthDaily.
+func (c *TestHealthDailyClient) Update() *TestHealthDailyUpdate {
+	mutation := newTestHealthDailyMutation(c.config, OpUpdate)
+	return &TestHealthDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TestHealthDailyClient) UpdateOne(_m *TestHealthDaily) *TestHealthDailyUpdateOne {
+	mutation := newTestHealthDailyMutation(c.config, OpUpdateOne, withTestHealthDaily(_m))
+	return &TestHealthDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TestHealthDailyClient) UpdateOneID(id int64) *TestHealthDailyUpdateOne {
+	mutation := newTestHealthDailyMutation(c.config, OpUpdateOne, withTestHealthDailyID(id))
+	return &TestHealthDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TestHealthDaily.
+func (c *TestHealthDailyClient) Delete() *TestHealthDailyDelete {
+	mutation := newTestHealthDailyMutation(c.config, OpDelete)
+	return &TestHealthDailyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TestHealthDailyClient) DeleteOne(_m *TestHealthDaily) *TestHealthDailyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TestHealthDailyClient) DeleteOneID(id int64) *TestHealthDailyDeleteOne {
+	builder := c.Delete().Where(testhealthdaily.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TestHealthDailyDeleteOne{builder}
+}
+
+// Query returns a query builder for TestHealthDaily.
+func (c *TestHealthDailyClient) Query() *TestHealthDailyQuery {
+	return &TestHealthDailyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTestHealthDaily},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TestHealthDaily entity by its id.
+func (c *TestHealthDailyClient) Get(ctx context.Context, id int64) (*TestHealthDaily, error) {
+	return c.Query().Where(testhealthdaily.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TestHealthDailyClient) GetX(ctx context.Context, id int64) *TestHealthDaily {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryInstanceName queries the instance_name edge of a TestHealthDaily.
+func (c *TestHealthDailyClient) QueryInstanceName(_m *TestHealthDaily) *InstanceNameQuery {
+	query := (&InstanceNameClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(testhealthdaily.Table, testhealthdaily.FieldID, id),
+			sqlgraph.To(instancename.Table, instancename.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, testhealthdaily.InstanceNameTable, testhealthdaily.InstanceNameColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TestHealthDailyClient) Hooks() []Hook {
+	hooks := c.hooks.TestHealthDaily
+	return append(hooks[:len(hooks):len(hooks)], testhealthdaily.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *TestHealthDailyClient) Interceptors() []Interceptor {
+	return c.inters.TestHealthDaily
+}
+
+func (c *TestHealthDailyClient) mutate(ctx context.Context, m *TestHealthDailyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TestHealthDailyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TestHealthDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TestHealthDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TestHealthDailyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TestHealthDaily mutation op: %q", m.Op())
+	}
+}
+
+// TestHealthFingerprintClient is a client for the TestHealthFingerprint schema.
+type TestHealthFingerprintClient struct {
+	config
+}
+
+// NewTestHealthFingerprintClient returns a client for the TestHealthFingerprint from the given config.
+func NewTestHealthFingerprintClient(c config) *TestHealthFingerprintClient {
+	return &TestHealthFingerprintClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `testhealthfingerprint.Hooks(f(g(h())))`.
+func (c *TestHealthFingerprintClient) Use(hooks ...Hook) {
+	c.hooks.TestHealthFingerprint = append(c.hooks.TestHealthFingerprint, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `testhealthfingerprint.Intercept(f(g(h())))`.
+func (c *TestHealthFingerprintClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TestHealthFingerprint = append(c.inters.TestHealthFingerprint, interceptors...)
+}
+
+// Create returns a builder for creating a TestHealthFingerprint entity.
+func (c *TestHealthFingerprintClient) Create() *TestHealthFingerprintCreate {
+	mutation := newTestHealthFingerprintMutation(c.config, OpCreate)
+	return &TestHealthFingerprintCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TestHealthFingerprint entities.
+func (c *TestHealthFingerprintClient) CreateBulk(builders ...*TestHealthFingerprintCreate) *TestHealthFingerprintCreateBulk {
+	return &TestHealthFingerprintCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TestHealthFingerprintClient) MapCreateBulk(slice any, setFunc func(*TestHealthFingerprintCreate, int)) *TestHealthFingerprintCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TestHealthFingerprintCreateBulk{err: fmt.Errorf("calling to TestHealthFingerprintClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TestHealthFingerprintCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TestHealthFingerprintCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TestHealthFingerprint.
+func (c *TestHealthFingerprintClient) Update() *TestHealthFingerprintUpdate {
+	mutation := newTestHealthFingerprintMutation(c.config, OpUpdate)
+	return &TestHealthFingerprintUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TestHealthFingerprintClient) UpdateOne(_m *TestHealthFingerprint) *TestHealthFingerprintUpdateOne {
+	mutation := newTestHealthFingerprintMutation(c.config, OpUpdateOne, withTestHealthFingerprint(_m))
+	return &TestHealthFingerprintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TestHealthFingerprintClient) UpdateOneID(id int64) *TestHealthFingerprintUpdateOne {
+	mutation := newTestHealthFingerprintMutation(c.config, OpUpdateOne, withTestHealthFingerprintID(id))
+	return &TestHealthFingerprintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TestHealthFingerprint.
+func (c *TestHealthFingerprintClient) Delete() *TestHealthFingerprintDelete {
+	mutation := newTestHealthFingerprintMutation(c.config, OpDelete)
+	return &TestHealthFingerprintDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TestHealthFingerprintClient) DeleteOne(_m *TestHealthFingerprint) *TestHealthFingerprintDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TestHealthFingerprintClient) DeleteOneID(id int64) *TestHealthFingerprintDeleteOne {
+	builder := c.Delete().Where(testhealthfingerprint.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TestHealthFingerprintDeleteOne{builder}
+}
+
+// Query returns a query builder for TestHealthFingerprint.
+func (c *TestHealthFingerprintClient) Query() *TestHealthFingerprintQuery {
+	return &TestHealthFingerprintQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTestHealthFingerprint},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TestHealthFingerprint entity by its id.
+func (c *TestHealthFingerprintClient) Get(ctx context.Context, id int64) (*TestHealthFingerprint, error) {
+	return c.Query().Where(testhealthfingerprint.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TestHealthFingerprintClient) GetX(ctx context.Context, id int64) *TestHealthFingerprint {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryInstanceName queries the instance_name edge of a TestHealthFingerprint.
+func (c *TestHealthFingerprintClient) QueryInstanceName(_m *TestHealthFingerprint) *InstanceNameQuery {
+	query := (&InstanceNameClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(testhealthfingerprint.Table, testhealthfingerprint.FieldID, id),
+			sqlgraph.To(instancename.Table, instancename.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, testhealthfingerprint.InstanceNameTable, testhealthfingerprint.InstanceNameColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TestHealthFingerprintClient) Hooks() []Hook {
+	hooks := c.hooks.TestHealthFingerprint
+	return append(hooks[:len(hooks):len(hooks)], testhealthfingerprint.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *TestHealthFingerprintClient) Interceptors() []Interceptor {
+	return c.inters.TestHealthFingerprint
+}
+
+func (c *TestHealthFingerprintClient) mutate(ctx context.Context, m *TestHealthFingerprintMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TestHealthFingerprintCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TestHealthFingerprintUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TestHealthFingerprintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TestHealthFingerprintDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TestHealthFingerprint mutation op: %q", m.Op())
+	}
+}
+
+// TestHealthScanClient is a client for the TestHealthScan schema.
+type TestHealthScanClient struct {
+	config
+}
+
+// NewTestHealthScanClient returns a client for the TestHealthScan from the given config.
+func NewTestHealthScanClient(c config) *TestHealthScanClient {
+	return &TestHealthScanClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `testhealthscan.Hooks(f(g(h())))`.
+func (c *TestHealthScanClient) Use(hooks ...Hook) {
+	c.hooks.TestHealthScan = append(c.hooks.TestHealthScan, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `testhealthscan.Intercept(f(g(h())))`.
+func (c *TestHealthScanClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TestHealthScan = append(c.inters.TestHealthScan, interceptors...)
+}
+
+// Create returns a builder for creating a TestHealthScan entity.
+func (c *TestHealthScanClient) Create() *TestHealthScanCreate {
+	mutation := newTestHealthScanMutation(c.config, OpCreate)
+	return &TestHealthScanCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TestHealthScan entities.
+func (c *TestHealthScanClient) CreateBulk(builders ...*TestHealthScanCreate) *TestHealthScanCreateBulk {
+	return &TestHealthScanCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TestHealthScanClient) MapCreateBulk(slice any, setFunc func(*TestHealthScanCreate, int)) *TestHealthScanCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TestHealthScanCreateBulk{err: fmt.Errorf("calling to TestHealthScanClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TestHealthScanCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TestHealthScanCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TestHealthScan.
+func (c *TestHealthScanClient) Update() *TestHealthScanUpdate {
+	mutation := newTestHealthScanMutation(c.config, OpUpdate)
+	return &TestHealthScanUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TestHealthScanClient) UpdateOne(_m *TestHealthScan) *TestHealthScanUpdateOne {
+	mutation := newTestHealthScanMutation(c.config, OpUpdateOne, withTestHealthScan(_m))
+	return &TestHealthScanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TestHealthScanClient) UpdateOneID(id int64) *TestHealthScanUpdateOne {
+	mutation := newTestHealthScanMutation(c.config, OpUpdateOne, withTestHealthScanID(id))
+	return &TestHealthScanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TestHealthScan.
+func (c *TestHealthScanClient) Delete() *TestHealthScanDelete {
+	mutation := newTestHealthScanMutation(c.config, OpDelete)
+	return &TestHealthScanDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TestHealthScanClient) DeleteOne(_m *TestHealthScan) *TestHealthScanDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TestHealthScanClient) DeleteOneID(id int64) *TestHealthScanDeleteOne {
+	builder := c.Delete().Where(testhealthscan.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TestHealthScanDeleteOne{builder}
+}
+
+// Query returns a query builder for TestHealthScan.
+func (c *TestHealthScanClient) Query() *TestHealthScanQuery {
+	return &TestHealthScanQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTestHealthScan},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TestHealthScan entity by its id.
+func (c *TestHealthScanClient) Get(ctx context.Context, id int64) (*TestHealthScan, error) {
+	return c.Query().Where(testhealthscan.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TestHealthScanClient) GetX(ctx context.Context, id int64) *TestHealthScan {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryBazelInvocation queries the bazel_invocation edge of a TestHealthScan.
+func (c *TestHealthScanClient) QueryBazelInvocation(_m *TestHealthScan) *BazelInvocationQuery {
+	query := (&BazelInvocationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(testhealthscan.Table, testhealthscan.FieldID, id),
+			sqlgraph.To(bazelinvocation.Table, bazelinvocation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, testhealthscan.BazelInvocationTable, testhealthscan.BazelInvocationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TestHealthScanClient) Hooks() []Hook {
+	hooks := c.hooks.TestHealthScan
+	return append(hooks[:len(hooks):len(hooks)], testhealthscan.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *TestHealthScanClient) Interceptors() []Interceptor {
+	return c.inters.TestHealthScan
+}
+
+func (c *TestHealthScanClient) mutate(ctx context.Context, m *TestHealthScanMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TestHealthScanCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TestHealthScanUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TestHealthScanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TestHealthScanDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TestHealthScan mutation op: %q", m.Op())
+	}
+}
+
+// TestHealthTargetFingerprintDailyClient is a client for the TestHealthTargetFingerprintDaily schema.
+type TestHealthTargetFingerprintDailyClient struct {
+	config
+}
+
+// NewTestHealthTargetFingerprintDailyClient returns a client for the TestHealthTargetFingerprintDaily from the given config.
+func NewTestHealthTargetFingerprintDailyClient(c config) *TestHealthTargetFingerprintDailyClient {
+	return &TestHealthTargetFingerprintDailyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `testhealthtargetfingerprintdaily.Hooks(f(g(h())))`.
+func (c *TestHealthTargetFingerprintDailyClient) Use(hooks ...Hook) {
+	c.hooks.TestHealthTargetFingerprintDaily = append(c.hooks.TestHealthTargetFingerprintDaily, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `testhealthtargetfingerprintdaily.Intercept(f(g(h())))`.
+func (c *TestHealthTargetFingerprintDailyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TestHealthTargetFingerprintDaily = append(c.inters.TestHealthTargetFingerprintDaily, interceptors...)
+}
+
+// Create returns a builder for creating a TestHealthTargetFingerprintDaily entity.
+func (c *TestHealthTargetFingerprintDailyClient) Create() *TestHealthTargetFingerprintDailyCreate {
+	mutation := newTestHealthTargetFingerprintDailyMutation(c.config, OpCreate)
+	return &TestHealthTargetFingerprintDailyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TestHealthTargetFingerprintDaily entities.
+func (c *TestHealthTargetFingerprintDailyClient) CreateBulk(builders ...*TestHealthTargetFingerprintDailyCreate) *TestHealthTargetFingerprintDailyCreateBulk {
+	return &TestHealthTargetFingerprintDailyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TestHealthTargetFingerprintDailyClient) MapCreateBulk(slice any, setFunc func(*TestHealthTargetFingerprintDailyCreate, int)) *TestHealthTargetFingerprintDailyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TestHealthTargetFingerprintDailyCreateBulk{err: fmt.Errorf("calling to TestHealthTargetFingerprintDailyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TestHealthTargetFingerprintDailyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TestHealthTargetFingerprintDailyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TestHealthTargetFingerprintDaily.
+func (c *TestHealthTargetFingerprintDailyClient) Update() *TestHealthTargetFingerprintDailyUpdate {
+	mutation := newTestHealthTargetFingerprintDailyMutation(c.config, OpUpdate)
+	return &TestHealthTargetFingerprintDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TestHealthTargetFingerprintDailyClient) UpdateOne(_m *TestHealthTargetFingerprintDaily) *TestHealthTargetFingerprintDailyUpdateOne {
+	mutation := newTestHealthTargetFingerprintDailyMutation(c.config, OpUpdateOne, withTestHealthTargetFingerprintDaily(_m))
+	return &TestHealthTargetFingerprintDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TestHealthTargetFingerprintDailyClient) UpdateOneID(id int64) *TestHealthTargetFingerprintDailyUpdateOne {
+	mutation := newTestHealthTargetFingerprintDailyMutation(c.config, OpUpdateOne, withTestHealthTargetFingerprintDailyID(id))
+	return &TestHealthTargetFingerprintDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TestHealthTargetFingerprintDaily.
+func (c *TestHealthTargetFingerprintDailyClient) Delete() *TestHealthTargetFingerprintDailyDelete {
+	mutation := newTestHealthTargetFingerprintDailyMutation(c.config, OpDelete)
+	return &TestHealthTargetFingerprintDailyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TestHealthTargetFingerprintDailyClient) DeleteOne(_m *TestHealthTargetFingerprintDaily) *TestHealthTargetFingerprintDailyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TestHealthTargetFingerprintDailyClient) DeleteOneID(id int64) *TestHealthTargetFingerprintDailyDeleteOne {
+	builder := c.Delete().Where(testhealthtargetfingerprintdaily.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TestHealthTargetFingerprintDailyDeleteOne{builder}
+}
+
+// Query returns a query builder for TestHealthTargetFingerprintDaily.
+func (c *TestHealthTargetFingerprintDailyClient) Query() *TestHealthTargetFingerprintDailyQuery {
+	return &TestHealthTargetFingerprintDailyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTestHealthTargetFingerprintDaily},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TestHealthTargetFingerprintDaily entity by its id.
+func (c *TestHealthTargetFingerprintDailyClient) Get(ctx context.Context, id int64) (*TestHealthTargetFingerprintDaily, error) {
+	return c.Query().Where(testhealthtargetfingerprintdaily.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TestHealthTargetFingerprintDailyClient) GetX(ctx context.Context, id int64) *TestHealthTargetFingerprintDaily {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryInstanceName queries the instance_name edge of a TestHealthTargetFingerprintDaily.
+func (c *TestHealthTargetFingerprintDailyClient) QueryInstanceName(_m *TestHealthTargetFingerprintDaily) *InstanceNameQuery {
+	query := (&InstanceNameClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(testhealthtargetfingerprintdaily.Table, testhealthtargetfingerprintdaily.FieldID, id),
+			sqlgraph.To(instancename.Table, instancename.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, testhealthtargetfingerprintdaily.InstanceNameTable, testhealthtargetfingerprintdaily.InstanceNameColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFingerprint queries the fingerprint edge of a TestHealthTargetFingerprintDaily.
+func (c *TestHealthTargetFingerprintDailyClient) QueryFingerprint(_m *TestHealthTargetFingerprintDaily) *TestHealthFingerprintQuery {
+	query := (&TestHealthFingerprintClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(testhealthtargetfingerprintdaily.Table, testhealthtargetfingerprintdaily.FieldID, id),
+			sqlgraph.To(testhealthfingerprint.Table, testhealthfingerprint.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, testhealthtargetfingerprintdaily.FingerprintTable, testhealthtargetfingerprintdaily.FingerprintColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TestHealthTargetFingerprintDailyClient) Hooks() []Hook {
+	hooks := c.hooks.TestHealthTargetFingerprintDaily
+	return append(hooks[:len(hooks):len(hooks)], testhealthtargetfingerprintdaily.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *TestHealthTargetFingerprintDailyClient) Interceptors() []Interceptor {
+	return c.inters.TestHealthTargetFingerprintDaily
+}
+
+func (c *TestHealthTargetFingerprintDailyClient) mutate(ctx context.Context, m *TestHealthTargetFingerprintDailyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TestHealthTargetFingerprintDailyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TestHealthTargetFingerprintDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TestHealthTargetFingerprintDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TestHealthTargetFingerprintDailyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TestHealthTargetFingerprintDaily mutation op: %q", m.Op())
+	}
+}
+
 // TestResultClient is a client for the TestResult schema.
 type TestResultClient struct {
 	config
@@ -9183,8 +9897,10 @@ type (
 		InvocationTag, InvocationTarget, MemoryMetrics, Metrics, MissDetail,
 		NetworkMetrics, PackageLoadMetrics, PackageMetrics, RunnerCount, SourceControl,
 		SystemNetworkStats, Target, TargetKindMapping, TargetMetrics, TestActionOutput,
-		TestResult, TestSummary, TestTarget, TimingMetrics, WorkerID, WorkerMetrics,
-		WorkerPoolMetrics, WorkerPoolStats, WorkerStats []ent.Hook
+		TestHealthDaily, TestHealthFingerprint, TestHealthScan,
+		TestHealthTargetFingerprintDaily, TestResult, TestSummary, TestTarget,
+		TimingMetrics, WorkerID, WorkerMetrics, WorkerPoolMetrics, WorkerPoolStats,
+		WorkerStats []ent.Hook
 	}
 	inters struct {
 		Action, ActionCacheStatistics, ActionData, ActionSummary, ArtifactMetrics,
@@ -9196,8 +9912,10 @@ type (
 		InvocationTag, InvocationTarget, MemoryMetrics, Metrics, MissDetail,
 		NetworkMetrics, PackageLoadMetrics, PackageMetrics, RunnerCount, SourceControl,
 		SystemNetworkStats, Target, TargetKindMapping, TargetMetrics, TestActionOutput,
-		TestResult, TestSummary, TestTarget, TimingMetrics, WorkerID, WorkerMetrics,
-		WorkerPoolMetrics, WorkerPoolStats, WorkerStats []ent.Interceptor
+		TestHealthDaily, TestHealthFingerprint, TestHealthScan,
+		TestHealthTargetFingerprintDaily, TestResult, TestSummary, TestTarget,
+		TimingMetrics, WorkerID, WorkerMetrics, WorkerPoolMetrics, WorkerPoolStats,
+		WorkerStats []ent.Interceptor
 	}
 )
 

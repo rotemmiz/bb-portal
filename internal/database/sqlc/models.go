@@ -412,6 +412,65 @@ type TestActionOutput struct {
 	FileID       int64
 }
 
+type TestHealthDaily struct {
+	ID                            int64
+	Source                        string
+	Label                         string
+	Day                           pgtype.Date
+	UncachedRuns                  int64
+	Passed                        int64
+	Failed                        int64
+	Flaky                         int64
+	Timeouts                      int64
+	Crashes                       int64
+	DurationSumMs                 int64
+	DurationHistogram             []int32
+	LogsScanned                   int64
+	ErrorLines                    int64
+	Exceptions                    int64
+	InstanceNameTestHealthDailies int64
+}
+
+type TestHealthFingerprint struct {
+	ID                                 int64
+	Hash                               []byte
+	Kind                               string
+	ExceptionType                      string
+	NormalizedMessage                  string
+	TopFrame                           string
+	Bad                                bool
+	Excerpt                            string
+	FirstSeen                          pgtype.Timestamptz
+	LastSeen                           pgtype.Timestamptz
+	InstanceNameTestHealthFingerprints int64
+}
+
+type TestHealthScan struct {
+	ID                            int64
+	State                         string
+	ClaimedAt                     pgtype.Timestamptz
+	ClaimedBy                     string
+	CompletedAt                   pgtype.Timestamptz
+	LogsScanned                   int64
+	BytesRead                     int64
+	ReadErrors                    int64
+	BazelInvocationTestHealthScan int64
+}
+
+type TestHealthTargetFingerprintDaily struct {
+	ID                                             int64
+	Source                                         string
+	Label                                          string
+	Day                                            pgtype.Date
+	RunsWith                                       int64
+	Occurrences                                    int64
+	RetryLines                                     int64
+	ExampleInvocationID                            pgtype.UUID
+	ExampleLogDigest                               string
+	InstanceNameTestHealthTargetFingerprintDailies int64
+	FingerprintID                                  int64
+}
+
 type TestResult struct {
 	ID                      int64
 	Run                     int32

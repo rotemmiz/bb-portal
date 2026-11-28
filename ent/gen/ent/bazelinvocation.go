@@ -18,6 +18,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/file"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/instancename"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/metrics"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
 	"github.com/buildbarn/bb-portal/pkg/invocation"
 	"github.com/google/uuid"
 )
@@ -106,11 +107,13 @@ type BazelInvocationEdges struct {
 	InvocationTargets []*InvocationTarget `json:"invocation_targets,omitempty"`
 	// TargetKindMappings holds the value of the target_kind_mappings edge.
 	TargetKindMappings []*TargetKindMapping `json:"target_kind_mappings,omitempty"`
+	// TestHealthScan holds the value of the test_health_scan edge.
+	TestHealthScan *TestHealthScan `json:"test_health_scan,omitempty"`
 	// SourceControl holds the value of the source_control edge.
 	SourceControl []*SourceControl `json:"source_control,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [15]bool
+	loadedTypes [16]bool
 	// totalCount holds the count of the edges above.
 	totalCount [11]map[string]int
 
@@ -264,10 +267,21 @@ func (e BazelInvocationEdges) TargetKindMappingsOrErr() ([]*TargetKindMapping, e
 	return nil, &NotLoadedError{edge: "target_kind_mappings"}
 }
 
+// TestHealthScanOrErr returns the TestHealthScan value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e BazelInvocationEdges) TestHealthScanOrErr() (*TestHealthScan, error) {
+	if e.TestHealthScan != nil {
+		return e.TestHealthScan, nil
+	} else if e.loadedTypes[14] {
+		return nil, &NotFoundError{label: testhealthscan.Label}
+	}
+	return nil, &NotLoadedError{edge: "test_health_scan"}
+}
+
 // SourceControlOrErr returns the SourceControl value or an error if the edge
 // was not loaded in eager-loading.
 func (e BazelInvocationEdges) SourceControlOrErr() ([]*SourceControl, error) {
-	if e.loadedTypes[14] {
+	if e.loadedTypes[15] {
 		return e.SourceControl, nil
 	}
 	return nil, &NotLoadedError{edge: "source_control"}
@@ -548,6 +562,11 @@ func (_m *BazelInvocation) QueryInvocationTargets() *InvocationTargetQuery {
 // QueryTargetKindMappings queries the "target_kind_mappings" edge of the BazelInvocation entity.
 func (_m *BazelInvocation) QueryTargetKindMappings() *TargetKindMappingQuery {
 	return NewBazelInvocationClient(_m.config).QueryTargetKindMappings(_m)
+}
+
+// QueryTestHealthScan queries the "test_health_scan" edge of the BazelInvocation entity.
+func (_m *BazelInvocation) QueryTestHealthScan() *TestHealthScanQuery {
+	return NewBazelInvocationClient(_m.config).QueryTestHealthScan(_m)
 }
 
 // QuerySourceControl queries the "source_control" edge of the BazelInvocation entity.

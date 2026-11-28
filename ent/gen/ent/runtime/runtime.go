@@ -13,6 +13,10 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/filepath"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/invocationtarget"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testsummary"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/testtarget"
 
@@ -106,6 +110,138 @@ func init() {
 			return next.Mutate(ctx, m)
 		})
 	}
+	testhealthdaily.Policy = privacy.NewPolicies(authschema.TestHealthDaily{})
+	testhealthdaily.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := testhealthdaily.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	testhealthdailyFields := authschema.TestHealthDaily{}.Fields()
+	_ = testhealthdailyFields
+	// testhealthdailyDescUncachedRuns is the schema descriptor for uncached_runs field.
+	testhealthdailyDescUncachedRuns := testhealthdailyFields[3].Descriptor()
+	// testhealthdaily.DefaultUncachedRuns holds the default value on creation for the uncached_runs field.
+	testhealthdaily.DefaultUncachedRuns = testhealthdailyDescUncachedRuns.Default.(int64)
+	// testhealthdailyDescPassed is the schema descriptor for passed field.
+	testhealthdailyDescPassed := testhealthdailyFields[4].Descriptor()
+	// testhealthdaily.DefaultPassed holds the default value on creation for the passed field.
+	testhealthdaily.DefaultPassed = testhealthdailyDescPassed.Default.(int64)
+	// testhealthdailyDescFailed is the schema descriptor for failed field.
+	testhealthdailyDescFailed := testhealthdailyFields[5].Descriptor()
+	// testhealthdaily.DefaultFailed holds the default value on creation for the failed field.
+	testhealthdaily.DefaultFailed = testhealthdailyDescFailed.Default.(int64)
+	// testhealthdailyDescFlaky is the schema descriptor for flaky field.
+	testhealthdailyDescFlaky := testhealthdailyFields[6].Descriptor()
+	// testhealthdaily.DefaultFlaky holds the default value on creation for the flaky field.
+	testhealthdaily.DefaultFlaky = testhealthdailyDescFlaky.Default.(int64)
+	// testhealthdailyDescTimeouts is the schema descriptor for timeouts field.
+	testhealthdailyDescTimeouts := testhealthdailyFields[7].Descriptor()
+	// testhealthdaily.DefaultTimeouts holds the default value on creation for the timeouts field.
+	testhealthdaily.DefaultTimeouts = testhealthdailyDescTimeouts.Default.(int64)
+	// testhealthdailyDescCrashes is the schema descriptor for crashes field.
+	testhealthdailyDescCrashes := testhealthdailyFields[8].Descriptor()
+	// testhealthdaily.DefaultCrashes holds the default value on creation for the crashes field.
+	testhealthdaily.DefaultCrashes = testhealthdailyDescCrashes.Default.(int64)
+	// testhealthdailyDescDurationSumMs is the schema descriptor for duration_sum_ms field.
+	testhealthdailyDescDurationSumMs := testhealthdailyFields[9].Descriptor()
+	// testhealthdaily.DefaultDurationSumMs holds the default value on creation for the duration_sum_ms field.
+	testhealthdaily.DefaultDurationSumMs = testhealthdailyDescDurationSumMs.Default.(int64)
+	// testhealthdailyDescLogsScanned is the schema descriptor for logs_scanned field.
+	testhealthdailyDescLogsScanned := testhealthdailyFields[11].Descriptor()
+	// testhealthdaily.DefaultLogsScanned holds the default value on creation for the logs_scanned field.
+	testhealthdaily.DefaultLogsScanned = testhealthdailyDescLogsScanned.Default.(int64)
+	// testhealthdailyDescErrorLines is the schema descriptor for error_lines field.
+	testhealthdailyDescErrorLines := testhealthdailyFields[12].Descriptor()
+	// testhealthdaily.DefaultErrorLines holds the default value on creation for the error_lines field.
+	testhealthdaily.DefaultErrorLines = testhealthdailyDescErrorLines.Default.(int64)
+	// testhealthdailyDescExceptions is the schema descriptor for exceptions field.
+	testhealthdailyDescExceptions := testhealthdailyFields[13].Descriptor()
+	// testhealthdaily.DefaultExceptions holds the default value on creation for the exceptions field.
+	testhealthdaily.DefaultExceptions = testhealthdailyDescExceptions.Default.(int64)
+	testhealthfingerprint.Policy = privacy.NewPolicies(authschema.TestHealthFingerprint{})
+	testhealthfingerprint.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := testhealthfingerprint.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	testhealthfingerprintFields := authschema.TestHealthFingerprint{}.Fields()
+	_ = testhealthfingerprintFields
+	// testhealthfingerprintDescExceptionType is the schema descriptor for exception_type field.
+	testhealthfingerprintDescExceptionType := testhealthfingerprintFields[2].Descriptor()
+	// testhealthfingerprint.DefaultExceptionType holds the default value on creation for the exception_type field.
+	testhealthfingerprint.DefaultExceptionType = testhealthfingerprintDescExceptionType.Default.(string)
+	// testhealthfingerprintDescNormalizedMessage is the schema descriptor for normalized_message field.
+	testhealthfingerprintDescNormalizedMessage := testhealthfingerprintFields[3].Descriptor()
+	// testhealthfingerprint.DefaultNormalizedMessage holds the default value on creation for the normalized_message field.
+	testhealthfingerprint.DefaultNormalizedMessage = testhealthfingerprintDescNormalizedMessage.Default.(string)
+	// testhealthfingerprintDescTopFrame is the schema descriptor for top_frame field.
+	testhealthfingerprintDescTopFrame := testhealthfingerprintFields[4].Descriptor()
+	// testhealthfingerprint.DefaultTopFrame holds the default value on creation for the top_frame field.
+	testhealthfingerprint.DefaultTopFrame = testhealthfingerprintDescTopFrame.Default.(string)
+	// testhealthfingerprintDescBad is the schema descriptor for bad field.
+	testhealthfingerprintDescBad := testhealthfingerprintFields[5].Descriptor()
+	// testhealthfingerprint.DefaultBad holds the default value on creation for the bad field.
+	testhealthfingerprint.DefaultBad = testhealthfingerprintDescBad.Default.(bool)
+	// testhealthfingerprintDescExcerpt is the schema descriptor for excerpt field.
+	testhealthfingerprintDescExcerpt := testhealthfingerprintFields[6].Descriptor()
+	// testhealthfingerprint.DefaultExcerpt holds the default value on creation for the excerpt field.
+	testhealthfingerprint.DefaultExcerpt = testhealthfingerprintDescExcerpt.Default.(string)
+	testhealthscan.Policy = privacy.NewPolicies(authschema.TestHealthScan{})
+	testhealthscan.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := testhealthscan.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	testhealthscanFields := authschema.TestHealthScan{}.Fields()
+	_ = testhealthscanFields
+	// testhealthscanDescLogsScanned is the schema descriptor for logs_scanned field.
+	testhealthscanDescLogsScanned := testhealthscanFields[4].Descriptor()
+	// testhealthscan.DefaultLogsScanned holds the default value on creation for the logs_scanned field.
+	testhealthscan.DefaultLogsScanned = testhealthscanDescLogsScanned.Default.(int64)
+	// testhealthscanDescBytesRead is the schema descriptor for bytes_read field.
+	testhealthscanDescBytesRead := testhealthscanFields[5].Descriptor()
+	// testhealthscan.DefaultBytesRead holds the default value on creation for the bytes_read field.
+	testhealthscan.DefaultBytesRead = testhealthscanDescBytesRead.Default.(int64)
+	// testhealthscanDescReadErrors is the schema descriptor for read_errors field.
+	testhealthscanDescReadErrors := testhealthscanFields[6].Descriptor()
+	// testhealthscan.DefaultReadErrors holds the default value on creation for the read_errors field.
+	testhealthscan.DefaultReadErrors = testhealthscanDescReadErrors.Default.(int64)
+	testhealthtargetfingerprintdaily.Policy = privacy.NewPolicies(authschema.TestHealthTargetFingerprintDaily{})
+	testhealthtargetfingerprintdaily.Hooks[0] = func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			if err := testhealthtargetfingerprintdaily.Policy.EvalMutation(ctx, m); err != nil {
+				return nil, err
+			}
+			return next.Mutate(ctx, m)
+		})
+	}
+	testhealthtargetfingerprintdailyFields := authschema.TestHealthTargetFingerprintDaily{}.Fields()
+	_ = testhealthtargetfingerprintdailyFields
+	// testhealthtargetfingerprintdailyDescRunsWith is the schema descriptor for runs_with field.
+	testhealthtargetfingerprintdailyDescRunsWith := testhealthtargetfingerprintdailyFields[4].Descriptor()
+	// testhealthtargetfingerprintdaily.DefaultRunsWith holds the default value on creation for the runs_with field.
+	testhealthtargetfingerprintdaily.DefaultRunsWith = testhealthtargetfingerprintdailyDescRunsWith.Default.(int64)
+	// testhealthtargetfingerprintdailyDescOccurrences is the schema descriptor for occurrences field.
+	testhealthtargetfingerprintdailyDescOccurrences := testhealthtargetfingerprintdailyFields[5].Descriptor()
+	// testhealthtargetfingerprintdaily.DefaultOccurrences holds the default value on creation for the occurrences field.
+	testhealthtargetfingerprintdaily.DefaultOccurrences = testhealthtargetfingerprintdailyDescOccurrences.Default.(int64)
+	// testhealthtargetfingerprintdailyDescRetryLines is the schema descriptor for retry_lines field.
+	testhealthtargetfingerprintdailyDescRetryLines := testhealthtargetfingerprintdailyFields[6].Descriptor()
+	// testhealthtargetfingerprintdaily.DefaultRetryLines holds the default value on creation for the retry_lines field.
+	testhealthtargetfingerprintdaily.DefaultRetryLines = testhealthtargetfingerprintdailyDescRetryLines.Default.(int64)
+	// testhealthtargetfingerprintdailyDescExampleLogDigest is the schema descriptor for example_log_digest field.
+	testhealthtargetfingerprintdailyDescExampleLogDigest := testhealthtargetfingerprintdailyFields[8].Descriptor()
+	// testhealthtargetfingerprintdaily.DefaultExampleLogDigest holds the default value on creation for the example_log_digest field.
+	testhealthtargetfingerprintdaily.DefaultExampleLogDigest = testhealthtargetfingerprintdailyDescExampleLogDigest.Default.(string)
 	testsummary.Policy = privacy.NewPolicies(authschema.TestSummary{})
 	testsummary.Hooks[0] = func(next ent.Mutator) ent.Mutator {
 		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {

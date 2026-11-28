@@ -1158,6 +1158,29 @@ func HasTargetKindMappingsWith(preds ...predicate.TargetKindMapping) predicate.B
 	})
 }
 
+// HasTestHealthScan applies the HasEdge predicate on the "test_health_scan" edge.
+func HasTestHealthScan() predicate.BazelInvocation {
+	return predicate.BazelInvocation(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, TestHealthScanTable, TestHealthScanColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTestHealthScanWith applies the HasEdge predicate on the "test_health_scan" edge with a given conditions (other predicates).
+func HasTestHealthScanWith(preds ...predicate.TestHealthScan) predicate.BazelInvocation {
+	return predicate.BazelInvocation(func(s *sql.Selector) {
+		step := newTestHealthScanStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasSourceControl applies the HasEdge predicate on the "source_control" edge.
 func HasSourceControl() predicate.BazelInvocation {
 	return predicate.BazelInvocation(func(s *sql.Selector) {

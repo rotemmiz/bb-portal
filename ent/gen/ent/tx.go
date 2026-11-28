@@ -96,6 +96,14 @@ type Tx struct {
 	TargetMetrics *TargetMetricsClient
 	// TestActionOutput is the client for interacting with the TestActionOutput builders.
 	TestActionOutput *TestActionOutputClient
+	// TestHealthDaily is the client for interacting with the TestHealthDaily builders.
+	TestHealthDaily *TestHealthDailyClient
+	// TestHealthFingerprint is the client for interacting with the TestHealthFingerprint builders.
+	TestHealthFingerprint *TestHealthFingerprintClient
+	// TestHealthScan is the client for interacting with the TestHealthScan builders.
+	TestHealthScan *TestHealthScanClient
+	// TestHealthTargetFingerprintDaily is the client for interacting with the TestHealthTargetFingerprintDaily builders.
+	TestHealthTargetFingerprintDaily *TestHealthTargetFingerprintDailyClient
 	// TestResult is the client for interacting with the TestResult builders.
 	TestResult *TestResultClient
 	// TestSummary is the client for interacting with the TestSummary builders.
@@ -286,6 +294,10 @@ func (tx *Tx) init() {
 	tx.TargetKindMapping = NewTargetKindMappingClient(tx.config)
 	tx.TargetMetrics = NewTargetMetricsClient(tx.config)
 	tx.TestActionOutput = NewTestActionOutputClient(tx.config)
+	tx.TestHealthDaily = NewTestHealthDailyClient(tx.config)
+	tx.TestHealthFingerprint = NewTestHealthFingerprintClient(tx.config)
+	tx.TestHealthScan = NewTestHealthScanClient(tx.config)
+	tx.TestHealthTargetFingerprintDaily = NewTestHealthTargetFingerprintDailyClient(tx.config)
 	tx.TestResult = NewTestResultClient(tx.config)
 	tx.TestSummary = NewTestSummaryClient(tx.config)
 	tx.TestTarget = NewTestTargetClient(tx.config)

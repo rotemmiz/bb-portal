@@ -99,6 +99,16 @@ type (
 	TestResult struct{ schema.TestResult }
 	// TestSummary reexport with auth policy added
 	TestSummary struct{ schema.TestSummary }
+	// TestHealthDaily reexport with auth policy added
+	TestHealthDaily struct{ schema.TestHealthDaily }
+	// TestHealthFingerprint reexport with auth policy added
+	TestHealthFingerprint struct{ schema.TestHealthFingerprint }
+	// TestHealthScan reexport with auth policy added
+	TestHealthScan struct{ schema.TestHealthScan }
+	// TestHealthTargetFingerprintDaily reexport with auth policy added
+	TestHealthTargetFingerprintDaily struct {
+		schema.TestHealthTargetFingerprintDaily
+	}
 	// TimingMetrics reexport with auth policy added
 	TimingMetrics struct{ schema.TimingMetrics }
 	// WorkerID reexport with auth policy added

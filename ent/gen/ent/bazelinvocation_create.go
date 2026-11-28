@@ -27,6 +27,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/metrics"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/sourcecontrol"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
 	"github.com/buildbarn/bb-portal/pkg/invocation"
 	"github.com/google/uuid"
 )
@@ -493,6 +494,25 @@ func (_c *BazelInvocationCreate) AddTargetKindMappings(v ...*TargetKindMapping) 
 	return _c.AddTargetKindMappingIDs(ids...)
 }
 
+// SetTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID.
+func (_c *BazelInvocationCreate) SetTestHealthScanID(id int64) *BazelInvocationCreate {
+	_c.mutation.SetTestHealthScanID(id)
+	return _c
+}
+
+// SetNillableTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID if the given value is not nil.
+func (_c *BazelInvocationCreate) SetNillableTestHealthScanID(id *int64) *BazelInvocationCreate {
+	if id != nil {
+		_c = _c.SetTestHealthScanID(*id)
+	}
+	return _c
+}
+
+// SetTestHealthScan sets the "test_health_scan" edge to the TestHealthScan entity.
+func (_c *BazelInvocationCreate) SetTestHealthScan(v *TestHealthScan) *BazelInvocationCreate {
+	return _c.SetTestHealthScanID(v.ID)
+}
+
 // AddSourceControlIDs adds the "source_control" edge to the SourceControl entity by IDs.
 func (_c *BazelInvocationCreate) AddSourceControlIDs(ids ...int64) *BazelInvocationCreate {
 	_c.mutation.AddSourceControlIDs(ids...)
@@ -924,6 +944,22 @@ func (_c *BazelInvocationCreate) createSpec() (*BazelInvocation, *sqlgraph.Creat
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(targetkindmapping.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TestHealthScanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthscan.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

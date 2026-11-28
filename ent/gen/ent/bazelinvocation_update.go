@@ -28,6 +28,7 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/predicate"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/sourcecontrol"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/targetkindmapping"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
 	"github.com/buildbarn/bb-portal/pkg/invocation"
 )
 
@@ -572,6 +573,25 @@ func (_u *BazelInvocationUpdate) AddTargetKindMappings(v ...*TargetKindMapping) 
 	return _u.AddTargetKindMappingIDs(ids...)
 }
 
+// SetTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID.
+func (_u *BazelInvocationUpdate) SetTestHealthScanID(id int64) *BazelInvocationUpdate {
+	_u.mutation.SetTestHealthScanID(id)
+	return _u
+}
+
+// SetNillableTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID if the given value is not nil.
+func (_u *BazelInvocationUpdate) SetNillableTestHealthScanID(id *int64) *BazelInvocationUpdate {
+	if id != nil {
+		_u = _u.SetTestHealthScanID(*id)
+	}
+	return _u
+}
+
+// SetTestHealthScan sets the "test_health_scan" edge to the TestHealthScan entity.
+func (_u *BazelInvocationUpdate) SetTestHealthScan(v *TestHealthScan) *BazelInvocationUpdate {
+	return _u.SetTestHealthScanID(v.ID)
+}
+
 // AddSourceControlIDs adds the "source_control" edge to the SourceControl entity by IDs.
 func (_u *BazelInvocationUpdate) AddSourceControlIDs(ids ...int64) *BazelInvocationUpdate {
 	_u.mutation.AddSourceControlIDs(ids...)
@@ -779,6 +799,12 @@ func (_u *BazelInvocationUpdate) RemoveTargetKindMappings(v ...*TargetKindMappin
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTargetKindMappingIDs(ids...)
+}
+
+// ClearTestHealthScan clears the "test_health_scan" edge to the TestHealthScan entity.
+func (_u *BazelInvocationUpdate) ClearTestHealthScan() *BazelInvocationUpdate {
+	_u.mutation.ClearTestHealthScan()
+	return _u
 }
 
 // ClearSourceControl clears all "source_control" edges to the SourceControl entity.
@@ -1460,6 +1486,35 @@ func (_u *BazelInvocationUpdate) sqlSave(ctx context.Context) (_node int, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.TestHealthScanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthscan.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthScanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthscan.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.SourceControlCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -2053,6 +2108,25 @@ func (_u *BazelInvocationUpdateOne) AddTargetKindMappings(v ...*TargetKindMappin
 	return _u.AddTargetKindMappingIDs(ids...)
 }
 
+// SetTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID.
+func (_u *BazelInvocationUpdateOne) SetTestHealthScanID(id int64) *BazelInvocationUpdateOne {
+	_u.mutation.SetTestHealthScanID(id)
+	return _u
+}
+
+// SetNillableTestHealthScanID sets the "test_health_scan" edge to the TestHealthScan entity by ID if the given value is not nil.
+func (_u *BazelInvocationUpdateOne) SetNillableTestHealthScanID(id *int64) *BazelInvocationUpdateOne {
+	if id != nil {
+		_u = _u.SetTestHealthScanID(*id)
+	}
+	return _u
+}
+
+// SetTestHealthScan sets the "test_health_scan" edge to the TestHealthScan entity.
+func (_u *BazelInvocationUpdateOne) SetTestHealthScan(v *TestHealthScan) *BazelInvocationUpdateOne {
+	return _u.SetTestHealthScanID(v.ID)
+}
+
 // AddSourceControlIDs adds the "source_control" edge to the SourceControl entity by IDs.
 func (_u *BazelInvocationUpdateOne) AddSourceControlIDs(ids ...int64) *BazelInvocationUpdateOne {
 	_u.mutation.AddSourceControlIDs(ids...)
@@ -2260,6 +2334,12 @@ func (_u *BazelInvocationUpdateOne) RemoveTargetKindMappings(v ...*TargetKindMap
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTargetKindMappingIDs(ids...)
+}
+
+// ClearTestHealthScan clears the "test_health_scan" edge to the TestHealthScan entity.
+func (_u *BazelInvocationUpdateOne) ClearTestHealthScan() *BazelInvocationUpdateOne {
+	_u.mutation.ClearTestHealthScan()
+	return _u
 }
 
 // ClearSourceControl clears all "source_control" edges to the SourceControl entity.
@@ -2964,6 +3044,35 @@ func (_u *BazelInvocationUpdateOne) sqlSave(ctx context.Context) (_node *BazelIn
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(targetkindmapping.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TestHealthScanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthscan.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TestHealthScanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   bazelinvocation.TestHealthScanTable,
+			Columns: []string{bazelinvocation.TestHealthScanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthscan.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

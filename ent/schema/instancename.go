@@ -25,6 +25,9 @@ func (InstanceName) Edges() []ent.Edge {
 		edge.To("builds", Build.Type),
 		edge.To("targets", Target.Type),
 		edge.To("file_paths", FilePath.Type),
+		edge.To("test_health_dailies", TestHealthDaily.Type),
+		edge.To("test_health_fingerprints", TestHealthFingerprint.Type),
+		edge.To("test_health_target_fingerprint_dailies", TestHealthTargetFingerprintDaily.Type),
 	}
 }
 

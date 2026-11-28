@@ -166,6 +166,13 @@ func (BazelInvocation) Edges() []ent.Edge {
 				entsql.OnDelete(entsql.Cascade),
 			),
 
+		// Claim record of the test health analyzer for this invocation.
+		edge.To("test_health_scan", TestHealthScan.Type).
+			Unique().
+			Annotations(
+				entsql.OnDelete(entsql.Cascade),
+			),
+
 		// Edge to source control information
 		edge.To("source_control", SourceControl.Type).
 			Annotations(

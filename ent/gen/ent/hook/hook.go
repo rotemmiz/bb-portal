@@ -501,6 +501,54 @@ func (f TestActionOutputFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TestActionOutputMutation", m)
 }
 
+// The TestHealthDailyFunc type is an adapter to allow the use of ordinary
+// function as TestHealthDaily mutator.
+type TestHealthDailyFunc func(context.Context, *ent.TestHealthDailyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TestHealthDailyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TestHealthDailyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TestHealthDailyMutation", m)
+}
+
+// The TestHealthFingerprintFunc type is an adapter to allow the use of ordinary
+// function as TestHealthFingerprint mutator.
+type TestHealthFingerprintFunc func(context.Context, *ent.TestHealthFingerprintMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TestHealthFingerprintFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TestHealthFingerprintMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TestHealthFingerprintMutation", m)
+}
+
+// The TestHealthScanFunc type is an adapter to allow the use of ordinary
+// function as TestHealthScan mutator.
+type TestHealthScanFunc func(context.Context, *ent.TestHealthScanMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TestHealthScanFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TestHealthScanMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TestHealthScanMutation", m)
+}
+
+// The TestHealthTargetFingerprintDailyFunc type is an adapter to allow the use of ordinary
+// function as TestHealthTargetFingerprintDaily mutator.
+type TestHealthTargetFingerprintDailyFunc func(context.Context, *ent.TestHealthTargetFingerprintDailyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TestHealthTargetFingerprintDailyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TestHealthTargetFingerprintDailyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TestHealthTargetFingerprintDailyMutation", m)
+}
+
 // The TestResultFunc type is an adapter to allow the use of ordinary
 // function as TestResult mutator.
 type TestResultFunc func(context.Context, *ent.TestResultMutation) (ent.Value, error)

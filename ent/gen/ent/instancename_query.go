@@ -18,25 +18,34 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/instancename"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/predicate"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 )
 
 // InstanceNameQuery is the builder for querying InstanceName entities.
 type InstanceNameQuery struct {
 	config
-	ctx                       *QueryContext
-	order                     []instancename.OrderOption
-	inters                    []Interceptor
-	predicates                []predicate.InstanceName
-	withBazelInvocations      *BazelInvocationQuery
-	withBuilds                *BuildQuery
-	withTargets               *TargetQuery
-	withFilePaths             *FilePathQuery
-	modifiers                 []func(*sql.Selector)
-	loadTotal                 []func(context.Context, []*InstanceName) error
-	withNamedBazelInvocations map[string]*BazelInvocationQuery
-	withNamedBuilds           map[string]*BuildQuery
-	withNamedTargets          map[string]*TargetQuery
-	withNamedFilePaths        map[string]*FilePathQuery
+	ctx                                         *QueryContext
+	order                                       []instancename.OrderOption
+	inters                                      []Interceptor
+	predicates                                  []predicate.InstanceName
+	withBazelInvocations                        *BazelInvocationQuery
+	withBuilds                                  *BuildQuery
+	withTargets                                 *TargetQuery
+	withFilePaths                               *FilePathQuery
+	withTestHealthDailies                       *TestHealthDailyQuery
+	withTestHealthFingerprints                  *TestHealthFingerprintQuery
+	withTestHealthTargetFingerprintDailies      *TestHealthTargetFingerprintDailyQuery
+	modifiers                                   []func(*sql.Selector)
+	loadTotal                                   []func(context.Context, []*InstanceName) error
+	withNamedBazelInvocations                   map[string]*BazelInvocationQuery
+	withNamedBuilds                             map[string]*BuildQuery
+	withNamedTargets                            map[string]*TargetQuery
+	withNamedFilePaths                          map[string]*FilePathQuery
+	withNamedTestHealthDailies                  map[string]*TestHealthDailyQuery
+	withNamedTestHealthFingerprints             map[string]*TestHealthFingerprintQuery
+	withNamedTestHealthTargetFingerprintDailies map[string]*TestHealthTargetFingerprintDailyQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -154,6 +163,72 @@ func (_q *InstanceNameQuery) QueryFilePaths() *FilePathQuery {
 			sqlgraph.From(instancename.Table, instancename.FieldID, selector),
 			sqlgraph.To(filepath.Table, filepath.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, instancename.FilePathsTable, instancename.FilePathsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTestHealthDailies chains the current query on the "test_health_dailies" edge.
+func (_q *InstanceNameQuery) QueryTestHealthDailies() *TestHealthDailyQuery {
+	query := (&TestHealthDailyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, selector),
+			sqlgraph.To(testhealthdaily.Table, testhealthdaily.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthDailiesTable, instancename.TestHealthDailiesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTestHealthFingerprints chains the current query on the "test_health_fingerprints" edge.
+func (_q *InstanceNameQuery) QueryTestHealthFingerprints() *TestHealthFingerprintQuery {
+	query := (&TestHealthFingerprintClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, selector),
+			sqlgraph.To(testhealthfingerprint.Table, testhealthfingerprint.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthFingerprintsTable, instancename.TestHealthFingerprintsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTestHealthTargetFingerprintDailies chains the current query on the "test_health_target_fingerprint_dailies" edge.
+func (_q *InstanceNameQuery) QueryTestHealthTargetFingerprintDailies() *TestHealthTargetFingerprintDailyQuery {
+	query := (&TestHealthTargetFingerprintDailyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(instancename.Table, instancename.FieldID, selector),
+			sqlgraph.To(testhealthtargetfingerprintdaily.Table, testhealthtargetfingerprintdaily.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, instancename.TestHealthTargetFingerprintDailiesTable, instancename.TestHealthTargetFingerprintDailiesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -348,15 +423,18 @@ func (_q *InstanceNameQuery) Clone() *InstanceNameQuery {
 		return nil
 	}
 	return &InstanceNameQuery{
-		config:               _q.config,
-		ctx:                  _q.ctx.Clone(),
-		order:                append([]instancename.OrderOption{}, _q.order...),
-		inters:               append([]Interceptor{}, _q.inters...),
-		predicates:           append([]predicate.InstanceName{}, _q.predicates...),
-		withBazelInvocations: _q.withBazelInvocations.Clone(),
-		withBuilds:           _q.withBuilds.Clone(),
-		withTargets:          _q.withTargets.Clone(),
-		withFilePaths:        _q.withFilePaths.Clone(),
+		config:                                 _q.config,
+		ctx:                                    _q.ctx.Clone(),
+		order:                                  append([]instancename.OrderOption{}, _q.order...),
+		inters:                                 append([]Interceptor{}, _q.inters...),
+		predicates:                             append([]predicate.InstanceName{}, _q.predicates...),
+		withBazelInvocations:                   _q.withBazelInvocations.Clone(),
+		withBuilds:                             _q.withBuilds.Clone(),
+		withTargets:                            _q.withTargets.Clone(),
+		withFilePaths:                          _q.withFilePaths.Clone(),
+		withTestHealthDailies:                  _q.withTestHealthDailies.Clone(),
+		withTestHealthFingerprints:             _q.withTestHealthFingerprints.Clone(),
+		withTestHealthTargetFingerprintDailies: _q.withTestHealthTargetFingerprintDailies.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -404,6 +482,39 @@ func (_q *InstanceNameQuery) WithFilePaths(opts ...func(*FilePathQuery)) *Instan
 		opt(query)
 	}
 	_q.withFilePaths = query
+	return _q
+}
+
+// WithTestHealthDailies tells the query-builder to eager-load the nodes that are connected to
+// the "test_health_dailies" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithTestHealthDailies(opts ...func(*TestHealthDailyQuery)) *InstanceNameQuery {
+	query := (&TestHealthDailyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTestHealthDailies = query
+	return _q
+}
+
+// WithTestHealthFingerprints tells the query-builder to eager-load the nodes that are connected to
+// the "test_health_fingerprints" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithTestHealthFingerprints(opts ...func(*TestHealthFingerprintQuery)) *InstanceNameQuery {
+	query := (&TestHealthFingerprintClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTestHealthFingerprints = query
+	return _q
+}
+
+// WithTestHealthTargetFingerprintDailies tells the query-builder to eager-load the nodes that are connected to
+// the "test_health_target_fingerprint_dailies" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithTestHealthTargetFingerprintDailies(opts ...func(*TestHealthTargetFingerprintDailyQuery)) *InstanceNameQuery {
+	query := (&TestHealthTargetFingerprintDailyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTestHealthTargetFingerprintDailies = query
 	return _q
 }
 
@@ -485,11 +596,14 @@ func (_q *InstanceNameQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*InstanceName{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [7]bool{
 			_q.withBazelInvocations != nil,
 			_q.withBuilds != nil,
 			_q.withTargets != nil,
 			_q.withFilePaths != nil,
+			_q.withTestHealthDailies != nil,
+			_q.withTestHealthFingerprints != nil,
+			_q.withTestHealthTargetFingerprintDailies != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -543,6 +657,35 @@ func (_q *InstanceNameQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			return nil, err
 		}
 	}
+	if query := _q.withTestHealthDailies; query != nil {
+		if err := _q.loadTestHealthDailies(ctx, query, nodes,
+			func(n *InstanceName) { n.Edges.TestHealthDailies = []*TestHealthDaily{} },
+			func(n *InstanceName, e *TestHealthDaily) {
+				n.Edges.TestHealthDailies = append(n.Edges.TestHealthDailies, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTestHealthFingerprints; query != nil {
+		if err := _q.loadTestHealthFingerprints(ctx, query, nodes,
+			func(n *InstanceName) { n.Edges.TestHealthFingerprints = []*TestHealthFingerprint{} },
+			func(n *InstanceName, e *TestHealthFingerprint) {
+				n.Edges.TestHealthFingerprints = append(n.Edges.TestHealthFingerprints, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTestHealthTargetFingerprintDailies; query != nil {
+		if err := _q.loadTestHealthTargetFingerprintDailies(ctx, query, nodes,
+			func(n *InstanceName) {
+				n.Edges.TestHealthTargetFingerprintDailies = []*TestHealthTargetFingerprintDaily{}
+			},
+			func(n *InstanceName, e *TestHealthTargetFingerprintDaily) {
+				n.Edges.TestHealthTargetFingerprintDailies = append(n.Edges.TestHealthTargetFingerprintDailies, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
 	for name, query := range _q.withNamedBazelInvocations {
 		if err := _q.loadBazelInvocations(ctx, query, nodes,
 			func(n *InstanceName) { n.appendNamedBazelInvocations(name) },
@@ -568,6 +711,29 @@ func (_q *InstanceNameQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 		if err := _q.loadFilePaths(ctx, query, nodes,
 			func(n *InstanceName) { n.appendNamedFilePaths(name) },
 			func(n *InstanceName, e *FilePath) { n.appendNamedFilePaths(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedTestHealthDailies {
+		if err := _q.loadTestHealthDailies(ctx, query, nodes,
+			func(n *InstanceName) { n.appendNamedTestHealthDailies(name) },
+			func(n *InstanceName, e *TestHealthDaily) { n.appendNamedTestHealthDailies(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedTestHealthFingerprints {
+		if err := _q.loadTestHealthFingerprints(ctx, query, nodes,
+			func(n *InstanceName) { n.appendNamedTestHealthFingerprints(name) },
+			func(n *InstanceName, e *TestHealthFingerprint) { n.appendNamedTestHealthFingerprints(name, e) }); err != nil {
+			return nil, err
+		}
+	}
+	for name, query := range _q.withNamedTestHealthTargetFingerprintDailies {
+		if err := _q.loadTestHealthTargetFingerprintDailies(ctx, query, nodes,
+			func(n *InstanceName) { n.appendNamedTestHealthTargetFingerprintDailies(name) },
+			func(n *InstanceName, e *TestHealthTargetFingerprintDaily) {
+				n.appendNamedTestHealthTargetFingerprintDailies(name, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -697,6 +863,99 @@ func (_q *InstanceNameQuery) loadFilePaths(ctx context.Context, query *FilePathQ
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "bep_instance_name_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *InstanceNameQuery) loadTestHealthDailies(ctx context.Context, query *TestHealthDailyQuery, nodes []*InstanceName, init func(*InstanceName), assign func(*InstanceName, *TestHealthDaily)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*InstanceName)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.TestHealthDaily(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(instancename.TestHealthDailiesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.instance_name_test_health_dailies
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "instance_name_test_health_dailies" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "instance_name_test_health_dailies" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *InstanceNameQuery) loadTestHealthFingerprints(ctx context.Context, query *TestHealthFingerprintQuery, nodes []*InstanceName, init func(*InstanceName), assign func(*InstanceName, *TestHealthFingerprint)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*InstanceName)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.TestHealthFingerprint(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(instancename.TestHealthFingerprintsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.instance_name_test_health_fingerprints
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "instance_name_test_health_fingerprints" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "instance_name_test_health_fingerprints" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *InstanceNameQuery) loadTestHealthTargetFingerprintDailies(ctx context.Context, query *TestHealthTargetFingerprintDailyQuery, nodes []*InstanceName, init func(*InstanceName), assign func(*InstanceName, *TestHealthTargetFingerprintDaily)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*InstanceName)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.TestHealthTargetFingerprintDaily(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(instancename.TestHealthTargetFingerprintDailiesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.instance_name_test_health_target_fingerprint_dailies
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "instance_name_test_health_target_fingerprint_dailies" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "instance_name_test_health_target_fingerprint_dailies" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -840,6 +1099,48 @@ func (_q *InstanceNameQuery) WithNamedFilePaths(name string, opts ...func(*FileP
 		_q.withNamedFilePaths = make(map[string]*FilePathQuery)
 	}
 	_q.withNamedFilePaths[name] = query
+	return _q
+}
+
+// WithNamedTestHealthDailies tells the query-builder to eager-load the nodes that are connected to the "test_health_dailies"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithNamedTestHealthDailies(name string, opts ...func(*TestHealthDailyQuery)) *InstanceNameQuery {
+	query := (&TestHealthDailyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedTestHealthDailies == nil {
+		_q.withNamedTestHealthDailies = make(map[string]*TestHealthDailyQuery)
+	}
+	_q.withNamedTestHealthDailies[name] = query
+	return _q
+}
+
+// WithNamedTestHealthFingerprints tells the query-builder to eager-load the nodes that are connected to the "test_health_fingerprints"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithNamedTestHealthFingerprints(name string, opts ...func(*TestHealthFingerprintQuery)) *InstanceNameQuery {
+	query := (&TestHealthFingerprintClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedTestHealthFingerprints == nil {
+		_q.withNamedTestHealthFingerprints = make(map[string]*TestHealthFingerprintQuery)
+	}
+	_q.withNamedTestHealthFingerprints[name] = query
+	return _q
+}
+
+// WithNamedTestHealthTargetFingerprintDailies tells the query-builder to eager-load the nodes that are connected to the "test_health_target_fingerprint_dailies"
+// edge with the given name. The optional arguments are used to configure the query builder of the edge.
+func (_q *InstanceNameQuery) WithNamedTestHealthTargetFingerprintDailies(name string, opts ...func(*TestHealthTargetFingerprintDailyQuery)) *InstanceNameQuery {
+	query := (&TestHealthTargetFingerprintDailyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	if _q.withNamedTestHealthTargetFingerprintDailies == nil {
+		_q.withNamedTestHealthTargetFingerprintDailies = make(map[string]*TestHealthTargetFingerprintDailyQuery)
+	}
+	_q.withNamedTestHealthTargetFingerprintDailies[name] = query
 	return _q
 }
 

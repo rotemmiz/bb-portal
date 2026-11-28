@@ -15,6 +15,9 @@ import (
 	"github.com/buildbarn/bb-portal/ent/gen/ent/filepath"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/instancename"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/target"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthdaily"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthfingerprint"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthtargetfingerprintdaily"
 )
 
 // InstanceNameCreate is the builder for creating a InstanceName entity.
@@ -95,6 +98,51 @@ func (_c *InstanceNameCreate) AddFilePaths(v ...*FilePath) *InstanceNameCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddFilePathIDs(ids...)
+}
+
+// AddTestHealthDailyIDs adds the "test_health_dailies" edge to the TestHealthDaily entity by IDs.
+func (_c *InstanceNameCreate) AddTestHealthDailyIDs(ids ...int64) *InstanceNameCreate {
+	_c.mutation.AddTestHealthDailyIDs(ids...)
+	return _c
+}
+
+// AddTestHealthDailies adds the "test_health_dailies" edges to the TestHealthDaily entity.
+func (_c *InstanceNameCreate) AddTestHealthDailies(v ...*TestHealthDaily) *InstanceNameCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddTestHealthDailyIDs(ids...)
+}
+
+// AddTestHealthFingerprintIDs adds the "test_health_fingerprints" edge to the TestHealthFingerprint entity by IDs.
+func (_c *InstanceNameCreate) AddTestHealthFingerprintIDs(ids ...int64) *InstanceNameCreate {
+	_c.mutation.AddTestHealthFingerprintIDs(ids...)
+	return _c
+}
+
+// AddTestHealthFingerprints adds the "test_health_fingerprints" edges to the TestHealthFingerprint entity.
+func (_c *InstanceNameCreate) AddTestHealthFingerprints(v ...*TestHealthFingerprint) *InstanceNameCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddTestHealthFingerprintIDs(ids...)
+}
+
+// AddTestHealthTargetFingerprintDailyIDs adds the "test_health_target_fingerprint_dailies" edge to the TestHealthTargetFingerprintDaily entity by IDs.
+func (_c *InstanceNameCreate) AddTestHealthTargetFingerprintDailyIDs(ids ...int64) *InstanceNameCreate {
+	_c.mutation.AddTestHealthTargetFingerprintDailyIDs(ids...)
+	return _c
+}
+
+// AddTestHealthTargetFingerprintDailies adds the "test_health_target_fingerprint_dailies" edges to the TestHealthTargetFingerprintDaily entity.
+func (_c *InstanceNameCreate) AddTestHealthTargetFingerprintDailies(v ...*TestHealthTargetFingerprintDaily) *InstanceNameCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddTestHealthTargetFingerprintDailyIDs(ids...)
 }
 
 // Mutation returns the InstanceNameMutation object of the builder.
@@ -228,6 +276,54 @@ func (_c *InstanceNameCreate) createSpec() (*InstanceName, *sqlgraph.CreateSpec)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(filepath.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TestHealthDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthDailiesTable,
+			Columns: []string{instancename.TestHealthDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthdaily.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TestHealthFingerprintsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthFingerprintsTable,
+			Columns: []string{instancename.TestHealthFingerprintsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthfingerprint.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TestHealthTargetFingerprintDailiesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   instancename.TestHealthTargetFingerprintDailiesTable,
+			Columns: []string{instancename.TestHealthTargetFingerprintDailiesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(testhealthtargetfingerprintdaily.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
