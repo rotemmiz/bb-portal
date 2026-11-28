@@ -374,4 +374,96 @@ message ApplicationConfiguration {
   // Config for the Graphql API. If not configured, no Graphql API will be
   // served, and the Build Event Stream parts of the frontend will not work.
   GraphqlApiService graphql_api_service_configuration = 17;
+
+  // Config for the test health analyzer, a background job that rolls up
+  // the test results of finished invocations into daily per-target
+  // statistics and, optionally, scans test logs for error fingerprints. If
+  // omitted, the analyzer does not run. Requires a database.
+  TestHealthConfiguration test_health_configuration = 18;
+}
+
+message TestHealthConfiguration {
+  // How often to look for invocations that are ready to be scanned.
+  // Defaults to 1 minute.
+  google.protobuf.Duration scan_interval = 1;
+
+  // How long to wait after an invocation has ended before scanning it, so
+  // that late build events are included. Invocations whose build event
+  // stream completed are scanned right away. Defaults to 2 minutes.
+  google.protobuf.Duration grace_period = 2;
+
+  // Only invocations that started within this window are scanned. This
+  // bounds the backfill when the analyzer is first enabled. Defaults to 7
+  // days.
+  google.protobuf.Duration backfill_window = 3;
+
+  // How long daily rollups and fingerprints are kept. Defaults to 30 days.
+  google.protobuf.Duration rollup_retention = 4;
+
+  // Ordered rules that assign a build source (for example "main", "ci" or
+  // "local") to an invocation. The first matching rule wins. Rollups are
+  // kept per source.
+  repeated SourceRule sources = 5;
+
+  // The source of invocations that match no rule. If empty, such
+  // invocations are skipped.
+  string default_source = 6;
+
+  // Scanning of test logs for errors, exceptions and crashes. If omitted,
+  // only the database rollups are written.
+  LogScanning log_scanning = 7;
+
+  message SourceRule {
+    // The name of the source.
+    string name = 1;
+
+    // What is matched: "invocation_tag:<key>", "build_tag:<key>",
+    // "username", "hostname" or "option:<name>".
+    string field = 2;
+
+    // Regular expression the value must match. If empty, the tag or option
+    // only needs to be present (username and hostname always are).
+    string regex = 3;
+  }
+
+  message LogScanning {
+    // Where test logs are read from.
+    oneof reader {
+      // Read through the chunked Content Addressable Storage configured in
+      // content_addressable_storage_server.
+      google.protobuf.Empty cas = 1;
+
+      // Read with the plain REv2 ByteStream API from this server.
+      buildbarn.configuration.grpc.ClientConfiguration byte_stream = 2;
+    }
+
+    // Maximum number of bytes read from one log. Defaults to 10 MiB.
+    int64 max_log_bytes = 3;
+
+    // Maximum number of logs read concurrently per invocation. Defaults to
+    // 8.
+    int32 concurrency = 4;
+
+    // Maximum number of distinct logs read per invocation. Zero means
+    // unlimited.
+    int32 max_logs_per_invocation = 5;
+
+    // Maximum number of fingerprints kept per log. Defaults to 50.
+    int32 max_fingerprints_per_log = 6;
+
+    // Sources whose logs are scanned. Empty means all sources.
+    repeated string sources = 7;
+
+    // Regular expressions; findings whose normalized text matches are
+    // dropped.
+    repeated string ignore_patterns = 8;
+
+    // Stack frame prefixes that are skipped when choosing the top frame of
+    // an exception, in addition to the built-in ones.
+    repeated string framework_prefixes = 9;
+
+    // Exception types that indicate a bug, in addition to the built-in
+    // ones.
+    repeated string extra_bad_types = 10;
+  }
 }

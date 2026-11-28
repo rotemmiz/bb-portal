@@ -134,6 +134,31 @@ local adminAuthorizer = { allow: {} };
     listOperationsPageSize: 500,
   },
 
+  // Background analyzer that rolls up test results into daily per-target
+  // statistics and scans test logs for errors. Off unless configured.
+  // testHealthConfiguration: {
+  //   scanInterval: '60s',
+  //   gracePeriod: '120s',
+  //   backfillWindow: '604800s',  // 7 days
+  //   rollupRetention: '2592000s',  // 30 days
+  //   // Ordered rules; the first match wins. Fields are
+  //   // 'invocation_tag:<key>', 'build_tag:<key>', 'username',
+  //   // 'hostname' or 'option:<name>'.
+  //   sources: [
+  //     { name: 'main', field: 'build_tag:branch', regex: '^main$' },
+  //     { name: 'ci', field: 'invocation_tag:job' },
+  //   ],
+  //   defaultSource: 'local',
+  //   logScanning: {
+  //     // Read logs through contentAddressableStorageServer above, or use
+  //     // byteStream: { address: 'localhost:8980' } instead.
+  //     cas: {},
+  //     maxLogBytes: 10 * 1024 * 1024,
+  //     concurrency: 8,
+  //     sources: ['main', 'ci'],
+  //   },
+  // },
+
   graphqlApiServiceConfiguration: {
     readAuthorizer: readAuthorizer,
   },

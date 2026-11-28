@@ -505,6 +505,7 @@ type ApplicationConfiguration struct {
 	ZstdPool                        *zstd.PoolConfiguration                       `protobuf:"bytes,15,opt,name=zstd_pool,json=zstdPool,proto3" json:"zstd_pool,omitempty"`
 	Database                        *Database                                     `protobuf:"bytes,16,opt,name=database,proto3" json:"database,omitempty"`
 	GraphqlApiServiceConfiguration  *GraphqlApiService                            `protobuf:"bytes,17,opt,name=graphql_api_service_configuration,json=graphqlApiServiceConfiguration,proto3" json:"graphql_api_service_configuration,omitempty"`
+	TestHealthConfiguration         *TestHealthConfiguration                      `protobuf:"bytes,18,opt,name=test_health_configuration,json=testHealthConfiguration,proto3" json:"test_health_configuration,omitempty"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -637,6 +638,105 @@ func (x *ApplicationConfiguration) GetGraphqlApiServiceConfiguration() *GraphqlA
 	return nil
 }
 
+func (x *ApplicationConfiguration) GetTestHealthConfiguration() *TestHealthConfiguration {
+	if x != nil {
+		return x.TestHealthConfiguration
+	}
+	return nil
+}
+
+type TestHealthConfiguration struct {
+	state           protoimpl.MessageState                `protogen:"open.v1"`
+	ScanInterval    *durationpb.Duration                  `protobuf:"bytes,1,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
+	GracePeriod     *durationpb.Duration                  `protobuf:"bytes,2,opt,name=grace_period,json=gracePeriod,proto3" json:"grace_period,omitempty"`
+	BackfillWindow  *durationpb.Duration                  `protobuf:"bytes,3,opt,name=backfill_window,json=backfillWindow,proto3" json:"backfill_window,omitempty"`
+	RollupRetention *durationpb.Duration                  `protobuf:"bytes,4,opt,name=rollup_retention,json=rollupRetention,proto3" json:"rollup_retention,omitempty"`
+	Sources         []*TestHealthConfiguration_SourceRule `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
+	DefaultSource   string                                `protobuf:"bytes,6,opt,name=default_source,json=defaultSource,proto3" json:"default_source,omitempty"`
+	LogScanning     *TestHealthConfiguration_LogScanning  `protobuf:"bytes,7,opt,name=log_scanning,json=logScanning,proto3" json:"log_scanning,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *TestHealthConfiguration) Reset() {
+	*x = TestHealthConfiguration{}
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestHealthConfiguration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestHealthConfiguration) ProtoMessage() {}
+
+func (x *TestHealthConfiguration) ProtoReflect() protoreflect.Message {
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestHealthConfiguration.ProtoReflect.Descriptor instead.
+func (*TestHealthConfiguration) Descriptor() ([]byte, []int) {
+	return file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TestHealthConfiguration) GetScanInterval() *durationpb.Duration {
+	if x != nil {
+		return x.ScanInterval
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration) GetGracePeriod() *durationpb.Duration {
+	if x != nil {
+		return x.GracePeriod
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration) GetBackfillWindow() *durationpb.Duration {
+	if x != nil {
+		return x.BackfillWindow
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration) GetRollupRetention() *durationpb.Duration {
+	if x != nil {
+		return x.RollupRetention
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration) GetSources() []*TestHealthConfiguration_SourceRule {
+	if x != nil {
+		return x.Sources
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration) GetDefaultSource() string {
+	if x != nil {
+		return x.DefaultSource
+	}
+	return ""
+}
+
+func (x *TestHealthConfiguration) GetLogScanning() *TestHealthConfiguration_LogScanning {
+	if x != nil {
+		return x.LogScanning
+	}
+	return nil
+}
+
 type Database_PostgresSource struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	ConnectionString string                 `protobuf:"bytes,1,opt,name=connection_string,json=connectionString,proto3" json:"connection_string,omitempty"`
@@ -646,7 +746,7 @@ type Database_PostgresSource struct {
 
 func (x *Database_PostgresSource) Reset() {
 	*x = Database_PostgresSource{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[8]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -658,7 +758,7 @@ func (x *Database_PostgresSource) String() string {
 func (*Database_PostgresSource) ProtoMessage() {}
 
 func (x *Database_PostgresSource) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[8]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -693,7 +793,7 @@ type Database_DatabaseConnectionPoolConfiguration struct {
 
 func (x *Database_DatabaseConnectionPoolConfiguration) Reset() {
 	*x = Database_DatabaseConnectionPoolConfiguration{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[9]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +805,7 @@ func (x *Database_DatabaseConnectionPoolConfiguration) String() string {
 func (*Database_DatabaseConnectionPoolConfiguration) ProtoMessage() {}
 
 func (x *Database_DatabaseConnectionPoolConfiguration) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[9]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +861,7 @@ type Database_CleanupConfiguration struct {
 
 func (x *Database_CleanupConfiguration) Reset() {
 	*x = Database_CleanupConfiguration{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[10]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -773,7 +873,7 @@ func (x *Database_CleanupConfiguration) String() string {
 func (*Database_CleanupConfiguration) ProtoMessage() {}
 
 func (x *Database_CleanupConfiguration) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[10]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -832,7 +932,7 @@ type Database_SchemaManagement struct {
 
 func (x *Database_SchemaManagement) Reset() {
 	*x = Database_SchemaManagement{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[11]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -844,7 +944,7 @@ func (x *Database_SchemaManagement) String() string {
 func (*Database_SchemaManagement) ProtoMessage() {}
 
 func (x *Database_SchemaManagement) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[11]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -944,7 +1044,7 @@ type BuildEventStreamService_SaveDataLevel struct {
 
 func (x *BuildEventStreamService_SaveDataLevel) Reset() {
 	*x = BuildEventStreamService_SaveDataLevel{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1056,7 @@ func (x *BuildEventStreamService_SaveDataLevel) String() string {
 func (*BuildEventStreamService_SaveDataLevel) ProtoMessage() {}
 
 func (x *BuildEventStreamService_SaveDataLevel) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1025,7 +1125,7 @@ type BuildEventStreamService_AuthMetadataExtractorConfiguration struct {
 
 func (x *BuildEventStreamService_AuthMetadataExtractorConfiguration) Reset() {
 	*x = BuildEventStreamService_AuthMetadataExtractorConfiguration{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[13]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1037,7 +1137,7 @@ func (x *BuildEventStreamService_AuthMetadataExtractorConfiguration) String() st
 func (*BuildEventStreamService_AuthMetadataExtractorConfiguration) ProtoMessage() {}
 
 func (x *BuildEventStreamService_AuthMetadataExtractorConfiguration) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[13]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1087,7 +1187,7 @@ type FrontendService_FrontendSource struct {
 
 func (x *FrontendService_FrontendSource) Reset() {
 	*x = FrontendService_FrontendSource{}
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[14]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1099,7 +1199,7 @@ func (x *FrontendService_FrontendSource) String() string {
 func (*FrontendService_FrontendSource) ProtoMessage() {}
 
 func (x *FrontendService_FrontendSource) ProtoReflect() protoreflect.Message {
-	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[14]
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,6 +1255,213 @@ type FrontendService_FrontendSource_Proxy struct {
 func (*FrontendService_FrontendSource_Embedded) isFrontendService_FrontendSource_Source() {}
 
 func (*FrontendService_FrontendSource_Proxy) isFrontendService_FrontendSource_Source() {}
+
+type TestHealthConfiguration_SourceRule struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Field         string                 `protobuf:"bytes,2,opt,name=field,proto3" json:"field,omitempty"`
+	Regex         string                 `protobuf:"bytes,3,opt,name=regex,proto3" json:"regex,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestHealthConfiguration_SourceRule) Reset() {
+	*x = TestHealthConfiguration_SourceRule{}
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestHealthConfiguration_SourceRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestHealthConfiguration_SourceRule) ProtoMessage() {}
+
+func (x *TestHealthConfiguration_SourceRule) ProtoReflect() protoreflect.Message {
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestHealthConfiguration_SourceRule.ProtoReflect.Descriptor instead.
+func (*TestHealthConfiguration_SourceRule) Descriptor() ([]byte, []int) {
+	return file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDescGZIP(), []int{8, 0}
+}
+
+func (x *TestHealthConfiguration_SourceRule) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TestHealthConfiguration_SourceRule) GetField() string {
+	if x != nil {
+		return x.Field
+	}
+	return ""
+}
+
+func (x *TestHealthConfiguration_SourceRule) GetRegex() string {
+	if x != nil {
+		return x.Regex
+	}
+	return ""
+}
+
+type TestHealthConfiguration_LogScanning struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Reader:
+	//
+	//	*TestHealthConfiguration_LogScanning_Cas
+	//	*TestHealthConfiguration_LogScanning_ByteStream
+	Reader                isTestHealthConfiguration_LogScanning_Reader `protobuf_oneof:"reader"`
+	MaxLogBytes           int64                                        `protobuf:"varint,3,opt,name=max_log_bytes,json=maxLogBytes,proto3" json:"max_log_bytes,omitempty"`
+	Concurrency           int32                                        `protobuf:"varint,4,opt,name=concurrency,proto3" json:"concurrency,omitempty"`
+	MaxLogsPerInvocation  int32                                        `protobuf:"varint,5,opt,name=max_logs_per_invocation,json=maxLogsPerInvocation,proto3" json:"max_logs_per_invocation,omitempty"`
+	MaxFingerprintsPerLog int32                                        `protobuf:"varint,6,opt,name=max_fingerprints_per_log,json=maxFingerprintsPerLog,proto3" json:"max_fingerprints_per_log,omitempty"`
+	Sources               []string                                     `protobuf:"bytes,7,rep,name=sources,proto3" json:"sources,omitempty"`
+	IgnorePatterns        []string                                     `protobuf:"bytes,8,rep,name=ignore_patterns,json=ignorePatterns,proto3" json:"ignore_patterns,omitempty"`
+	FrameworkPrefixes     []string                                     `protobuf:"bytes,9,rep,name=framework_prefixes,json=frameworkPrefixes,proto3" json:"framework_prefixes,omitempty"`
+	ExtraBadTypes         []string                                     `protobuf:"bytes,10,rep,name=extra_bad_types,json=extraBadTypes,proto3" json:"extra_bad_types,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *TestHealthConfiguration_LogScanning) Reset() {
+	*x = TestHealthConfiguration_LogScanning{}
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestHealthConfiguration_LogScanning) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestHealthConfiguration_LogScanning) ProtoMessage() {}
+
+func (x *TestHealthConfiguration_LogScanning) ProtoReflect() protoreflect.Message {
+	mi := &file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestHealthConfiguration_LogScanning.ProtoReflect.Descriptor instead.
+func (*TestHealthConfiguration_LogScanning) Descriptor() ([]byte, []int) {
+	return file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDescGZIP(), []int{8, 1}
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetReader() isTestHealthConfiguration_LogScanning_Reader {
+	if x != nil {
+		return x.Reader
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetCas() *emptypb.Empty {
+	if x != nil {
+		if x, ok := x.Reader.(*TestHealthConfiguration_LogScanning_Cas); ok {
+			return x.Cas
+		}
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetByteStream() *grpc.ClientConfiguration {
+	if x != nil {
+		if x, ok := x.Reader.(*TestHealthConfiguration_LogScanning_ByteStream); ok {
+			return x.ByteStream
+		}
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetMaxLogBytes() int64 {
+	if x != nil {
+		return x.MaxLogBytes
+	}
+	return 0
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetConcurrency() int32 {
+	if x != nil {
+		return x.Concurrency
+	}
+	return 0
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetMaxLogsPerInvocation() int32 {
+	if x != nil {
+		return x.MaxLogsPerInvocation
+	}
+	return 0
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetMaxFingerprintsPerLog() int32 {
+	if x != nil {
+		return x.MaxFingerprintsPerLog
+	}
+	return 0
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetSources() []string {
+	if x != nil {
+		return x.Sources
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetIgnorePatterns() []string {
+	if x != nil {
+		return x.IgnorePatterns
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetFrameworkPrefixes() []string {
+	if x != nil {
+		return x.FrameworkPrefixes
+	}
+	return nil
+}
+
+func (x *TestHealthConfiguration_LogScanning) GetExtraBadTypes() []string {
+	if x != nil {
+		return x.ExtraBadTypes
+	}
+	return nil
+}
+
+type isTestHealthConfiguration_LogScanning_Reader interface {
+	isTestHealthConfiguration_LogScanning_Reader()
+}
+
+type TestHealthConfiguration_LogScanning_Cas struct {
+	Cas *emptypb.Empty `protobuf:"bytes,1,opt,name=cas,proto3,oneof"`
+}
+
+type TestHealthConfiguration_LogScanning_ByteStream struct {
+	ByteStream *grpc.ClientConfiguration `protobuf:"bytes,2,opt,name=byte_stream,json=byteStream,proto3,oneof"`
+}
+
+func (*TestHealthConfiguration_LogScanning_Cas) isTestHealthConfiguration_LogScanning_Reader() {}
+
+func (*TestHealthConfiguration_LogScanning_ByteStream) isTestHealthConfiguration_LogScanning_Reader() {
+}
 
 var File_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto protoreflect.FileDescriptor
 
@@ -1223,7 +1530,7 @@ const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_p
 	"\x0fread_authorizer\x18\x02 \x01(\v25.buildbarn.configuration.auth.AuthorizerConfigurationR\x0ereadAuthorizer\"\x9a\x02\n" +
 	",ContentAddressableStorageServerConfiguration\x12\x89\x01\n" +
 	"\x1bcontent_addressable_storage\x18\x01 \x01(\v2I.buildbarn.configuration.blobstore.ContentAddressableStorageConfigurationR\x19contentAddressableStorage\x12^\n" +
-	"\x0fread_authorizer\x18\x02 \x01(\v25.buildbarn.configuration.auth.AuthorizerConfigurationR\x0ereadAuthorizer\"\xeb\v\n" +
+	"\x0fread_authorizer\x18\x02 \x01(\v25.buildbarn.configuration.auth.AuthorizerConfigurationR\x0ereadAuthorizer\"\xe3\f\n" +
 	"\x18ApplicationConfiguration\x12U\n" +
 	"\fhttp_servers\x18\x01 \x03(\v22.buildbarn.configuration.http.server.ConfigurationR\vhttpServers\x12E\n" +
 	"\x06global\x18\x02 \x01(\v2-.buildbarn.configuration.global.ConfigurationR\x06global\x12v\n" +
@@ -1239,8 +1546,36 @@ const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_p
 	"\x18file_system_access_cache\x18\x0e \x01(\v2A.buildbarn.configuration.bb_portal.StorageBlobAccessConfigurationR\x15fileSystemAccessCache\x12L\n" +
 	"\tzstd_pool\x18\x0f \x01(\v2/.buildbarn.configuration.zstd.PoolConfigurationR\bzstdPool\x12G\n" +
 	"\bdatabase\x18\x10 \x01(\v2+.buildbarn.configuration.bb_portal.DatabaseR\bdatabase\x12\x7f\n" +
-	"!graphql_api_service_configuration\x18\x11 \x01(\v24.buildbarn.configuration.bb_portal.GraphqlApiServiceR\x1egraphqlApiServiceConfigurationJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"BBZ@github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portalb\x06proto3"
+	"!graphql_api_service_configuration\x18\x11 \x01(\v24.buildbarn.configuration.bb_portal.GraphqlApiServiceR\x1egraphqlApiServiceConfiguration\x12v\n" +
+	"\x19test_health_configuration\x18\x12 \x01(\v2:.buildbarn.configuration.bb_portal.TestHealthConfigurationR\x17testHealthConfigurationJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\"\xce\b\n" +
+	"\x17TestHealthConfiguration\x12>\n" +
+	"\rscan_interval\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\fscanInterval\x12<\n" +
+	"\fgrace_period\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\vgracePeriod\x12B\n" +
+	"\x0fbackfill_window\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x0ebackfillWindow\x12D\n" +
+	"\x10rollup_retention\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\x0frollupRetention\x12_\n" +
+	"\asources\x18\x05 \x03(\v2E.buildbarn.configuration.bb_portal.TestHealthConfiguration.SourceRuleR\asources\x12%\n" +
+	"\x0edefault_source\x18\x06 \x01(\tR\rdefaultSource\x12i\n" +
+	"\flog_scanning\x18\a \x01(\v2F.buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanningR\vlogScanning\x1aL\n" +
+	"\n" +
+	"SourceRule\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05field\x18\x02 \x01(\tR\x05field\x12\x14\n" +
+	"\x05regex\x18\x03 \x01(\tR\x05regex\x1a\xe9\x03\n" +
+	"\vLogScanning\x12*\n" +
+	"\x03cas\x18\x01 \x01(\v2\x16.google.protobuf.EmptyH\x00R\x03cas\x12T\n" +
+	"\vbyte_stream\x18\x02 \x01(\v21.buildbarn.configuration.grpc.ClientConfigurationH\x00R\n" +
+	"byteStream\x12\"\n" +
+	"\rmax_log_bytes\x18\x03 \x01(\x03R\vmaxLogBytes\x12 \n" +
+	"\vconcurrency\x18\x04 \x01(\x05R\vconcurrency\x125\n" +
+	"\x17max_logs_per_invocation\x18\x05 \x01(\x05R\x14maxLogsPerInvocation\x127\n" +
+	"\x18max_fingerprints_per_log\x18\x06 \x01(\x05R\x15maxFingerprintsPerLog\x12\x18\n" +
+	"\asources\x18\a \x03(\tR\asources\x12'\n" +
+	"\x0fignore_patterns\x18\b \x03(\tR\x0eignorePatterns\x12-\n" +
+	"\x12framework_prefixes\x18\t \x03(\tR\x11frameworkPrefixes\x12&\n" +
+	"\x0fextra_bad_types\x18\n" +
+	" \x03(\tR\rextraBadTypesB\b\n" +
+	"\x06readerBBZ@github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portalb\x06proto3"
 
 var (
 	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDescOnce sync.Once
@@ -1254,7 +1589,7 @@ func file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_po
 	return file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDescData
 }
 
-var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_goTypes = []any{
 	(*Database)(nil),                                                   // 0: buildbarn.configuration.bb_portal.Database
 	(*BuildEventStreamService)(nil),                                    // 1: buildbarn.configuration.bb_portal.BuildEventStreamService
@@ -1264,81 +1599,93 @@ var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_por
 	(*StorageBlobAccessConfiguration)(nil),                             // 5: buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration
 	(*ContentAddressableStorageServerConfiguration)(nil),               // 6: buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration
 	(*ApplicationConfiguration)(nil),                                   // 7: buildbarn.configuration.bb_portal.ApplicationConfiguration
-	(*Database_PostgresSource)(nil),                                    // 8: buildbarn.configuration.bb_portal.Database.PostgresSource
-	(*Database_DatabaseConnectionPoolConfiguration)(nil),               // 9: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration
-	(*Database_CleanupConfiguration)(nil),                              // 10: buildbarn.configuration.bb_portal.Database.CleanupConfiguration
-	(*Database_SchemaManagement)(nil),                                  // 11: buildbarn.configuration.bb_portal.Database.SchemaManagement
-	(*BuildEventStreamService_SaveDataLevel)(nil),                      // 12: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel
-	(*BuildEventStreamService_AuthMetadataExtractorConfiguration)(nil), // 13: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration
-	(*FrontendService_FrontendSource)(nil),                             // 14: buildbarn.configuration.bb_portal.FrontendService.FrontendSource
-	(*grpc.ServerConfiguration)(nil),                                   // 15: buildbarn.configuration.grpc.ServerConfiguration
-	(*durationpb.Duration)(nil),                                        // 16: google.protobuf.Duration
-	(*jmespath.Expression)(nil),                                        // 17: buildbarn.configuration.jmespath.Expression
-	(*auth.AuthorizerConfiguration)(nil),                               // 18: buildbarn.configuration.auth.AuthorizerConfiguration
-	(*grpc.ClientConfiguration)(nil),                                   // 19: buildbarn.configuration.grpc.ClientConfiguration
-	(*frontend.PortalFrontendConfiguration)(nil),                       // 20: buildbarn.configuration.frontend.PortalFrontendConfiguration
-	(*blobstore.BlobAccessConfiguration)(nil),                          // 21: buildbarn.configuration.blobstore.BlobAccessConfiguration
-	(*blobstore.ContentAddressableStorageConfiguration)(nil),           // 22: buildbarn.configuration.blobstore.ContentAddressableStorageConfiguration
-	(*server.Configuration)(nil),                                       // 23: buildbarn.configuration.http.server.Configuration
-	(*global.Configuration)(nil),                                       // 24: buildbarn.configuration.global.Configuration
-	(*emptypb.Empty)(nil),                                              // 25: google.protobuf.Empty
-	(*zstd.PoolConfiguration)(nil),                                     // 26: buildbarn.configuration.zstd.PoolConfiguration
+	(*TestHealthConfiguration)(nil),                                    // 8: buildbarn.configuration.bb_portal.TestHealthConfiguration
+	(*Database_PostgresSource)(nil),                                    // 9: buildbarn.configuration.bb_portal.Database.PostgresSource
+	(*Database_DatabaseConnectionPoolConfiguration)(nil),               // 10: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration
+	(*Database_CleanupConfiguration)(nil),                              // 11: buildbarn.configuration.bb_portal.Database.CleanupConfiguration
+	(*Database_SchemaManagement)(nil),                                  // 12: buildbarn.configuration.bb_portal.Database.SchemaManagement
+	(*BuildEventStreamService_SaveDataLevel)(nil),                      // 13: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel
+	(*BuildEventStreamService_AuthMetadataExtractorConfiguration)(nil), // 14: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration
+	(*FrontendService_FrontendSource)(nil),                             // 15: buildbarn.configuration.bb_portal.FrontendService.FrontendSource
+	(*TestHealthConfiguration_SourceRule)(nil),                         // 16: buildbarn.configuration.bb_portal.TestHealthConfiguration.SourceRule
+	(*TestHealthConfiguration_LogScanning)(nil),                        // 17: buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanning
+	(*grpc.ServerConfiguration)(nil),                                   // 18: buildbarn.configuration.grpc.ServerConfiguration
+	(*durationpb.Duration)(nil),                                        // 19: google.protobuf.Duration
+	(*jmespath.Expression)(nil),                                        // 20: buildbarn.configuration.jmespath.Expression
+	(*auth.AuthorizerConfiguration)(nil),                               // 21: buildbarn.configuration.auth.AuthorizerConfiguration
+	(*grpc.ClientConfiguration)(nil),                                   // 22: buildbarn.configuration.grpc.ClientConfiguration
+	(*frontend.PortalFrontendConfiguration)(nil),                       // 23: buildbarn.configuration.frontend.PortalFrontendConfiguration
+	(*blobstore.BlobAccessConfiguration)(nil),                          // 24: buildbarn.configuration.blobstore.BlobAccessConfiguration
+	(*blobstore.ContentAddressableStorageConfiguration)(nil),           // 25: buildbarn.configuration.blobstore.ContentAddressableStorageConfiguration
+	(*server.Configuration)(nil),                                       // 26: buildbarn.configuration.http.server.Configuration
+	(*global.Configuration)(nil),                                       // 27: buildbarn.configuration.global.Configuration
+	(*emptypb.Empty)(nil),                                              // 28: google.protobuf.Empty
+	(*zstd.PoolConfiguration)(nil),                                     // 29: buildbarn.configuration.zstd.PoolConfiguration
 }
 var file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_depIdxs = []int32{
-	8,  // 0: buildbarn.configuration.bb_portal.Database.postgres:type_name -> buildbarn.configuration.bb_portal.Database.PostgresSource
-	9,  // 1: buildbarn.configuration.bb_portal.Database.connection_pool_configuration:type_name -> buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration
-	10, // 2: buildbarn.configuration.bb_portal.Database.cleanup_configuration:type_name -> buildbarn.configuration.bb_portal.Database.CleanupConfiguration
-	11, // 3: buildbarn.configuration.bb_portal.Database.schema_management:type_name -> buildbarn.configuration.bb_portal.Database.SchemaManagement
-	15, // 4: buildbarn.configuration.bb_portal.BuildEventStreamService.grpc_servers:type_name -> buildbarn.configuration.grpc.ServerConfiguration
-	12, // 5: buildbarn.configuration.bb_portal.BuildEventStreamService.save_data_level:type_name -> buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel
-	13, // 6: buildbarn.configuration.bb_portal.BuildEventStreamService.auth_metadata_key_configuration:type_name -> buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration
-	16, // 7: buildbarn.configuration.bb_portal.BuildEventStreamService.min_event_batch_duration:type_name -> google.protobuf.Duration
-	17, // 8: buildbarn.configuration.bb_portal.BuildEventStreamService.invocation_metadata_extractor:type_name -> buildbarn.configuration.jmespath.Expression
-	18, // 9: buildbarn.configuration.bb_portal.BuildEventStreamService.publish_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	19, // 10: buildbarn.configuration.bb_portal.SchedulerService.build_queue_state_client:type_name -> buildbarn.configuration.grpc.ClientConfiguration
-	18, // 11: buildbarn.configuration.bb_portal.SchedulerService.kill_operations_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	18, // 12: buildbarn.configuration.bb_portal.SchedulerService.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	18, // 13: buildbarn.configuration.bb_portal.GraphqlApiService.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	14, // 14: buildbarn.configuration.bb_portal.FrontendService.frontend_source:type_name -> buildbarn.configuration.bb_portal.FrontendService.FrontendSource
-	20, // 15: buildbarn.configuration.bb_portal.FrontendService.frontend_config:type_name -> buildbarn.configuration.frontend.PortalFrontendConfiguration
-	21, // 16: buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration.backend:type_name -> buildbarn.configuration.blobstore.BlobAccessConfiguration
-	18, // 17: buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	22, // 18: buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration.content_addressable_storage:type_name -> buildbarn.configuration.blobstore.ContentAddressableStorageConfiguration
-	18, // 19: buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
-	23, // 20: buildbarn.configuration.bb_portal.ApplicationConfiguration.http_servers:type_name -> buildbarn.configuration.http.server.Configuration
-	24, // 21: buildbarn.configuration.bb_portal.ApplicationConfiguration.global:type_name -> buildbarn.configuration.global.Configuration
+	9,  // 0: buildbarn.configuration.bb_portal.Database.postgres:type_name -> buildbarn.configuration.bb_portal.Database.PostgresSource
+	10, // 1: buildbarn.configuration.bb_portal.Database.connection_pool_configuration:type_name -> buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration
+	11, // 2: buildbarn.configuration.bb_portal.Database.cleanup_configuration:type_name -> buildbarn.configuration.bb_portal.Database.CleanupConfiguration
+	12, // 3: buildbarn.configuration.bb_portal.Database.schema_management:type_name -> buildbarn.configuration.bb_portal.Database.SchemaManagement
+	18, // 4: buildbarn.configuration.bb_portal.BuildEventStreamService.grpc_servers:type_name -> buildbarn.configuration.grpc.ServerConfiguration
+	13, // 5: buildbarn.configuration.bb_portal.BuildEventStreamService.save_data_level:type_name -> buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel
+	14, // 6: buildbarn.configuration.bb_portal.BuildEventStreamService.auth_metadata_key_configuration:type_name -> buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration
+	19, // 7: buildbarn.configuration.bb_portal.BuildEventStreamService.min_event_batch_duration:type_name -> google.protobuf.Duration
+	20, // 8: buildbarn.configuration.bb_portal.BuildEventStreamService.invocation_metadata_extractor:type_name -> buildbarn.configuration.jmespath.Expression
+	21, // 9: buildbarn.configuration.bb_portal.BuildEventStreamService.publish_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	22, // 10: buildbarn.configuration.bb_portal.SchedulerService.build_queue_state_client:type_name -> buildbarn.configuration.grpc.ClientConfiguration
+	21, // 11: buildbarn.configuration.bb_portal.SchedulerService.kill_operations_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	21, // 12: buildbarn.configuration.bb_portal.SchedulerService.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	21, // 13: buildbarn.configuration.bb_portal.GraphqlApiService.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	15, // 14: buildbarn.configuration.bb_portal.FrontendService.frontend_source:type_name -> buildbarn.configuration.bb_portal.FrontendService.FrontendSource
+	23, // 15: buildbarn.configuration.bb_portal.FrontendService.frontend_config:type_name -> buildbarn.configuration.frontend.PortalFrontendConfiguration
+	24, // 16: buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration.backend:type_name -> buildbarn.configuration.blobstore.BlobAccessConfiguration
+	21, // 17: buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	25, // 18: buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration.content_addressable_storage:type_name -> buildbarn.configuration.blobstore.ContentAddressableStorageConfiguration
+	21, // 19: buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration.read_authorizer:type_name -> buildbarn.configuration.auth.AuthorizerConfiguration
+	26, // 20: buildbarn.configuration.bb_portal.ApplicationConfiguration.http_servers:type_name -> buildbarn.configuration.http.server.Configuration
+	27, // 21: buildbarn.configuration.bb_portal.ApplicationConfiguration.global:type_name -> buildbarn.configuration.global.Configuration
 	1,  // 22: buildbarn.configuration.bb_portal.ApplicationConfiguration.bes_service_configuration:type_name -> buildbarn.configuration.bb_portal.BuildEventStreamService
-	25, // 23: buildbarn.configuration.bb_portal.ApplicationConfiguration.blobstore_service_configuration:type_name -> google.protobuf.Empty
+	28, // 23: buildbarn.configuration.bb_portal.ApplicationConfiguration.blobstore_service_configuration:type_name -> google.protobuf.Empty
 	2,  // 24: buildbarn.configuration.bb_portal.ApplicationConfiguration.scheduler_service_configuration:type_name -> buildbarn.configuration.bb_portal.SchedulerService
 	4,  // 25: buildbarn.configuration.bb_portal.ApplicationConfiguration.frontend_service_configuration:type_name -> buildbarn.configuration.bb_portal.FrontendService
 	6,  // 26: buildbarn.configuration.bb_portal.ApplicationConfiguration.content_addressable_storage_server:type_name -> buildbarn.configuration.bb_portal.ContentAddressableStorageServerConfiguration
 	5,  // 27: buildbarn.configuration.bb_portal.ApplicationConfiguration.action_cache:type_name -> buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration
 	5,  // 28: buildbarn.configuration.bb_portal.ApplicationConfiguration.initial_size_class_cache:type_name -> buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration
 	5,  // 29: buildbarn.configuration.bb_portal.ApplicationConfiguration.file_system_access_cache:type_name -> buildbarn.configuration.bb_portal.StorageBlobAccessConfiguration
-	26, // 30: buildbarn.configuration.bb_portal.ApplicationConfiguration.zstd_pool:type_name -> buildbarn.configuration.zstd.PoolConfiguration
+	29, // 30: buildbarn.configuration.bb_portal.ApplicationConfiguration.zstd_pool:type_name -> buildbarn.configuration.zstd.PoolConfiguration
 	0,  // 31: buildbarn.configuration.bb_portal.ApplicationConfiguration.database:type_name -> buildbarn.configuration.bb_portal.Database
 	3,  // 32: buildbarn.configuration.bb_portal.ApplicationConfiguration.graphql_api_service_configuration:type_name -> buildbarn.configuration.bb_portal.GraphqlApiService
-	16, // 33: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_lifetime:type_name -> google.protobuf.Duration
-	16, // 34: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_idle_time:type_name -> google.protobuf.Duration
-	16, // 35: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.cleanup_interval:type_name -> google.protobuf.Duration
-	16, // 36: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_message_timeout:type_name -> google.protobuf.Duration
-	16, // 37: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_retention:type_name -> google.protobuf.Duration
-	16, // 38: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.completed_action_retention:type_name -> google.protobuf.Duration
-	25, // 39: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply:type_name -> google.protobuf.Empty
-	25, // 40: buildbarn.configuration.bb_portal.Database.SchemaManagement.verify:type_name -> google.protobuf.Empty
-	25, // 41: buildbarn.configuration.bb_portal.Database.SchemaManagement.skip:type_name -> google.protobuf.Empty
-	25, // 42: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply_and_exit:type_name -> google.protobuf.Empty
-	25, // 43: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic:type_name -> google.protobuf.Empty
-	25, // 44: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic_and_target:type_name -> google.protobuf.Empty
-	17, // 45: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.external_id_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	17, // 46: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.display_name_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	17, // 47: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.user_info_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
-	25, // 48: buildbarn.configuration.bb_portal.FrontendService.FrontendSource.embedded:type_name -> google.protobuf.Empty
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	8,  // 33: buildbarn.configuration.bb_portal.ApplicationConfiguration.test_health_configuration:type_name -> buildbarn.configuration.bb_portal.TestHealthConfiguration
+	19, // 34: buildbarn.configuration.bb_portal.TestHealthConfiguration.scan_interval:type_name -> google.protobuf.Duration
+	19, // 35: buildbarn.configuration.bb_portal.TestHealthConfiguration.grace_period:type_name -> google.protobuf.Duration
+	19, // 36: buildbarn.configuration.bb_portal.TestHealthConfiguration.backfill_window:type_name -> google.protobuf.Duration
+	19, // 37: buildbarn.configuration.bb_portal.TestHealthConfiguration.rollup_retention:type_name -> google.protobuf.Duration
+	16, // 38: buildbarn.configuration.bb_portal.TestHealthConfiguration.sources:type_name -> buildbarn.configuration.bb_portal.TestHealthConfiguration.SourceRule
+	17, // 39: buildbarn.configuration.bb_portal.TestHealthConfiguration.log_scanning:type_name -> buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanning
+	19, // 40: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_lifetime:type_name -> google.protobuf.Duration
+	19, // 41: buildbarn.configuration.bb_portal.Database.DatabaseConnectionPoolConfiguration.connection_max_idle_time:type_name -> google.protobuf.Duration
+	19, // 42: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.cleanup_interval:type_name -> google.protobuf.Duration
+	19, // 43: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_message_timeout:type_name -> google.protobuf.Duration
+	19, // 44: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.invocation_retention:type_name -> google.protobuf.Duration
+	19, // 45: buildbarn.configuration.bb_portal.Database.CleanupConfiguration.completed_action_retention:type_name -> google.protobuf.Duration
+	28, // 46: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply:type_name -> google.protobuf.Empty
+	28, // 47: buildbarn.configuration.bb_portal.Database.SchemaManagement.verify:type_name -> google.protobuf.Empty
+	28, // 48: buildbarn.configuration.bb_portal.Database.SchemaManagement.skip:type_name -> google.protobuf.Empty
+	28, // 49: buildbarn.configuration.bb_portal.Database.SchemaManagement.apply_and_exit:type_name -> google.protobuf.Empty
+	28, // 50: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic:type_name -> google.protobuf.Empty
+	28, // 51: buildbarn.configuration.bb_portal.BuildEventStreamService.SaveDataLevel.basic_and_target:type_name -> google.protobuf.Empty
+	20, // 52: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.external_id_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	20, // 53: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.display_name_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	20, // 54: buildbarn.configuration.bb_portal.BuildEventStreamService.AuthMetadataExtractorConfiguration.user_info_extraction_jmespath_expression:type_name -> buildbarn.configuration.jmespath.Expression
+	28, // 55: buildbarn.configuration.bb_portal.FrontendService.FrontendSource.embedded:type_name -> google.protobuf.Empty
+	28, // 56: buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanning.cas:type_name -> google.protobuf.Empty
+	22, // 57: buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanning.byte_stream:type_name -> buildbarn.configuration.grpc.ClientConfiguration
+	58, // [58:58] is the sub-list for method output_type
+	58, // [58:58] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() {
@@ -1351,19 +1698,23 @@ func file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_po
 	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[0].OneofWrappers = []any{
 		(*Database_Postgres)(nil),
 	}
-	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[11].OneofWrappers = []any{
+	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12].OneofWrappers = []any{
 		(*Database_SchemaManagement_Apply)(nil),
 		(*Database_SchemaManagement_Verify)(nil),
 		(*Database_SchemaManagement_Skip)(nil),
 		(*Database_SchemaManagement_ApplyAndExit)(nil),
 	}
-	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[12].OneofWrappers = []any{
+	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[13].OneofWrappers = []any{
 		(*BuildEventStreamService_SaveDataLevel_Basic)(nil),
 		(*BuildEventStreamService_SaveDataLevel_BasicAndTarget)(nil),
 	}
-	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[14].OneofWrappers = []any{
+	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[15].OneofWrappers = []any{
 		(*FrontendService_FrontendSource_Embedded)(nil),
 		(*FrontendService_FrontendSource_Proxy)(nil),
+	}
+	file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_msgTypes[17].OneofWrappers = []any{
+		(*TestHealthConfiguration_LogScanning_Cas)(nil),
+		(*TestHealthConfiguration_LogScanning_ByteStream)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1371,7 +1722,7 @@ func file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_po
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDesc), len(file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_portal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

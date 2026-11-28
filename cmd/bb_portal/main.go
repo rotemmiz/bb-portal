@@ -22,6 +22,8 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/common"
 	"github.com/buildbarn/bb-portal/internal/database/dbcleanupservice"
+	"github.com/buildbarn/bb-portal/internal/testhealth/analyzer"
+	"github.com/buildbarn/bb-portal/internal/testhealth/logreader"
 	"github.com/buildbarn/bb-portal/pkg/frontend"
 	"github.com/buildbarn/bb-portal/pkg/grpcweb/blobstoreservice"
 	"github.com/buildbarn/bb-portal/pkg/grpcweb/schedulerservice"
@@ -180,6 +182,22 @@ func main() {
 			return util.StatusWrap(err, "Failed to create Blob Access")
 		}
 
+		// Create the test health analyzer, if configured. It is started
+		// together with the database cleanup, once everything else runs.
+		var testHealthAnalyzer *analyzer.Analyzer
+		if testHealthConfiguration := configuration.TestHealthConfiguration; testHealthConfiguration != nil {
+			if testHealthAnalyzer, err = newTestHealthAnalyzer(
+				testHealthConfiguration,
+				dbClient,
+				blobAccess,
+				grpcClientFactory,
+				dependenciesGroup,
+				tracerProvider,
+			); err != nil {
+				return util.StatusWrap(err, "Failed to create test health analyzer")
+			}
+		}
+
 		// Setup http router, if configured
 		var router *http.ServeMux
 		if len(configuration.HttpServers) != 0 {
@@ -287,6 +305,9 @@ func main() {
 		// in the middle of the first cleanup.
 		if dbCleanupService != nil {
 			dbCleanupService.StartDbCleanupService(ctx, siblingsGroup)
+		}
+		if testHealthAnalyzer != nil {
+			testHealthAnalyzer.Start(ctx, siblingsGroup)
 		}
 
 		lifecycleState.MarkReadyAndWait(siblingsGroup)
@@ -422,6 +443,44 @@ func createBlobAccess(
 		blobAccess.FileSystemAccessCache = &authorizedBackend
 	}
 	return blobAccess, nil
+}
+
+// newTestHealthAnalyzer creates the test health analyzer and, if log
+// scanning is configured, the reader it reads test logs with.
+func newTestHealthAnalyzer(
+	configuration *bb_portal.TestHealthConfiguration,
+	dbClient database.Client,
+	blobAccess *blobstoreservice.BlobAccess,
+	grpcClientFactory bb_grpc.ClientFactory,
+	dependenciesGroup program.Group,
+	tracerProvider trace.TracerProvider,
+) (*analyzer.Analyzer, error) {
+	if dbClient == nil {
+		return nil, status.Error(codes.InvalidArgument, "The test health analyzer requires a database")
+	}
+	cfg, err := analyzer.ConfigFromProto(configuration)
+	if err != nil {
+		return nil, err
+	}
+	var reader logreader.Reader
+	if logScanning := configuration.LogScanning; logScanning != nil {
+		switch backend := logScanning.Reader.(type) {
+		case *bb_portal.TestHealthConfiguration_LogScanning_Cas:
+			if blobAccess.ContentAddressableStorage == nil {
+				return nil, status.Error(codes.InvalidArgument, "Test health log scanning from the CAS requires content_addressable_storage_server to be configured")
+			}
+			reader = logreader.NewCASReader(blobAccess.ContentAddressableStorage.ReadInfo)
+		case *bb_portal.TestHealthConfiguration_LogScanning_ByteStream:
+			conn, err := grpcClientFactory.NewClientFromConfiguration(backend.ByteStream, dependenciesGroup)
+			if err != nil {
+				return nil, util.StatusWrap(err, "Failed to create ByteStream client for test health log scanning")
+			}
+			reader = logreader.NewByteStreamReader(conn)
+		default:
+			return nil, status.Error(codes.InvalidArgument, "Test health log scanning requires a reader (cas or byte_stream)")
+		}
+	}
+	return analyzer.New(dbClient, reader, cfg, clock.SystemClock, tracerProvider), nil
 }
 
 // whoamiHandler is a http handler that returns info about the current user.
