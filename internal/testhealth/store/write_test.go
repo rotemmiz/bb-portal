@@ -37,7 +37,7 @@ func TestWriteInvocationAddsUp(t *testing.T) {
 			Excerpt:       "excerpt",
 		}
 	}
-	write := func(source string, attempts []attempt, findings map[string][]extract.Finding, inv uuid.UUID) {
+	write := func(source string, attempts []attempt, findings map[string][]store.LogFindings, inv uuid.UUID) {
 		rollups := store.BuildRollups(attempts)
 		for _, r := range rollups {
 			r.AddLog(attempts[0], extract.Result{ErrorLines: 2, Exceptions: 1})
@@ -49,8 +49,8 @@ func TestWriteInvocationAddsUp(t *testing.T) {
 
 	inv1, inv2 := uuid.New(), uuid.New()
 	// Source A sees the label pass and fail, source B only fails.
-	write("a", []attempt{pass, fail}, map[string][]extract.Finding{label: {finding(3), finding(2)}}, inv1)
-	write("a", []attempt{pass}, map[string][]extract.Finding{label: {finding(1)}}, inv2)
+	write("a", []attempt{pass, fail}, map[string][]store.LogFindings{label: {{Digest: "d1-10", Findings: []extract.Finding{finding(3)}}, {Digest: "d2-20", Findings: []extract.Finding{finding(2)}}}}, inv1)
+	write("a", []attempt{pass}, map[string][]store.LogFindings{label: {{Digest: "d3-30", Findings: []extract.Finding{finding(1)}}}}, inv2)
 	write("b", []attempt{fail}, nil, inv2)
 
 	list := func(source string) sqlc.ListTestHealthDailyRow {
@@ -75,6 +75,15 @@ func TestWriteInvocationAddsUp(t *testing.T) {
 	var hist []int
 	require.NoError(t, json.Unmarshal(a.DurationHistogram, &hist))
 	require.Len(t, hist, 40)
+	// 1000ms and 1000ms land in one bucket, 2000ms in another.
+	var sum int
+	for _, c := range hist {
+		sum += c
+	}
+	require.Equal(t, 3, sum)
+	var h store.Histogram
+	h.Add(1000)
+	require.Equal(t, 2, hist[indexOf(h)])
 
 	// Derived flakiness is per source.
 	b := list("b")
@@ -94,9 +103,19 @@ func TestWriteInvocationAddsUp(t *testing.T) {
 	require.EqualValues(t, 6, fps[0].Occurrences)
 	require.EqualValues(t, 3, fps[0].RetryLines)
 	require.Equal(t, inv1[:], fps[0].ExampleInvocationID.Bytes[:])
+	require.Equal(t, "d1-10", fps[0].ExampleLogDigest)
 	require.Equal(t, 1, db.Ent().TestHealthFingerprint.Query().CountX(ctx))
 }
 
 func text(s string) pgtype.Text {
 	return pgtype.Text{String: s, Valid: true}
+}
+
+func indexOf(h store.Histogram) int {
+	for i, c := range h {
+		if c > 0 {
+			return i
+		}
+	}
+	return -1
 }

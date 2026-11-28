@@ -15,6 +15,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// LogFindings are the findings of one scanned log.
+type LogFindings struct {
+	// Digest identifies the log blob as "<hex hash>-<size bytes>".
+	Digest   string
+	Findings []extract.Finding
+}
+
 // Store writes test health rollups.
 type Store struct{}
 
@@ -24,7 +31,8 @@ type Store struct{}
 //
 // day is the UTC date of the invocation's start. findings are keyed by label
 // and hold one entry per scanned log; entries with the same hash are summed,
-// and each entry counts as one run with the fingerprint. Findings of labels
+// and each entry containing the hash counts as one run with it. The digest of
+// the first entry containing a hash is its example log digest. Findings of labels
 // without a rollup are ignored. exampleInvocation is recorded as an example
 // for new target-fingerprint rows.
 func (*Store) WriteInvocation(
@@ -33,7 +41,7 @@ func (*Store) WriteInvocation(
 	day time.Time,
 	source string,
 	rollups map[string]*LabelRollup,
-	findings map[string][]extract.Finding,
+	findings map[string][]LogFindings,
 	exampleInvocation uuid.UUID,
 ) error {
 	q := h.Sqlc()
@@ -94,20 +102,27 @@ func (*Store) WriteInvocation(
 
 		type agg struct {
 			f                                 extract.Finding
+			digest                            string
 			runsWith, occurrences, retryLines int64
 		}
 		byHash := map[[16]byte]*agg{}
 		var order [][16]byte
-		for _, f := range findings[label] {
-			a := byHash[f.Hash]
-			if a == nil {
-				a = &agg{f: f}
-				byHash[f.Hash] = a
-				order = append(order, f.Hash)
+		for _, lf := range findings[label] {
+			inLog := map[[16]byte]bool{}
+			for _, f := range lf.Findings {
+				a := byHash[f.Hash]
+				if a == nil {
+					a = &agg{f: f, digest: lf.Digest}
+					byHash[f.Hash] = a
+					order = append(order, f.Hash)
+				}
+				if !inLog[f.Hash] {
+					inLog[f.Hash] = true
+					a.runsWith++
+				}
+				a.occurrences += int64(f.Count)
+				a.retryLines += int64(f.RetryLines)
 			}
-			a.runsWith++
-			a.occurrences += int64(f.Count)
-			a.retryLines += int64(f.RetryLines)
 		}
 		sort.Slice(order, func(i, j int) bool { return string(order[i][:]) < string(order[j][:]) })
 		for _, hash := range order {
@@ -136,6 +151,7 @@ func (*Store) WriteInvocation(
 				Occurrences:         a.occurrences,
 				RetryLines:          a.retryLines,
 				ExampleInvocationID: example,
+				ExampleLogDigest:    a.digest,
 			}); err != nil {
 				return fmt.Errorf("upsert target fingerprint: %w", err)
 			}
