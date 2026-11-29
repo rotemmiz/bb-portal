@@ -388,101 +388,127 @@ ORDER BY runs DESC, d.source COLLATE "C";
 -- (inclusive), merging instance names. Days from recent_from on are
 -- recent, the others earlier. A label-day is flaky when, on one instance
 -- name, it has a flaky run or both a passed and a failed run: a pass on
--- one instance name and a failure on another is not flaky. The histograms
--- of the recent and the earlier days are summed element-wise.
+-- one instance name and a failure on another is not flaky.
+--
+-- The histograms of the recent and the earlier days are summed
+-- element-wise, one aggregate per bucket: there must be exactly
+-- store.HistogramBuckets (40) of them. A bucket is null when there are no
+-- such days. This is a single pass over the rows: exploding the
+-- histograms into one row per bucket is several times slower at
+-- main-branch scale.
 --
 -- path_prefix selects labels at a package boundary: a label matches when
 -- path_prefix is empty, equals the label, or is followed in the label by
 -- '/' or ':'. label, when set, selects that label only.
-WITH d AS (
-    SELECT
-        d.label,
-        d.day,
-        d.uncached_runs,
-        d.passed,
-        d.failed,
-        d.flaky,
-        d.timeouts,
-        d.crashes,
-        d.duration_sum_ms,
-        d.duration_histogram,
-        d.day >= sqlc.arg(recent_from)::date AS recent,
-        (d.flaky > 0 OR (d.passed > 0 AND d.failed > 0)) AS row_flaky
-    FROM test_health_dailies d
-    JOIN instance_names inst
-        ON inst.id = d.instance_name_test_health_dailies
-    WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
-        AND d.day >= sqlc.arg(from_day)::date
-        AND d.day <= sqlc.arg(to_day)::date
-        AND d.source = sqlc.arg(source)::text
-        AND (sqlc.arg(path_prefix)::text = ''
-            OR d.label = sqlc.arg(path_prefix)::text
-            OR starts_with(d.label, sqlc.arg(path_prefix)::text || '/')
-            OR starts_with(d.label, sqlc.arg(path_prefix)::text || ':'))
-        AND (sqlc.narg(label)::text IS NULL OR d.label = sqlc.narg(label)::text)
-), per_day AS (
-    SELECT
-        label,
-        day,
-        sum(uncached_runs) AS runs,
-        sum(passed) AS passed,
-        sum(failed) AS failed,
-        sum(flaky) AS flaky,
-        sum(timeouts) AS timeouts,
-        sum(crashes) AS crashes,
-        sum(duration_sum_ms) AS duration_sum_ms,
-        bool_or(recent) AS recent,
-        bool_or(row_flaky) AS flaky_day
-    FROM d
-    GROUP BY label, day
-), stats AS (
-    SELECT
-        label,
-        sum(runs) AS runs,
-        sum(duration_sum_ms) AS total_ms,
-        sum(failed) AS failed,
-        sum(flaky) AS flaky_runs,
-        count(*) FILTER (WHERE flaky_day) AS flaky_days,
-        sum(crashes) AS crashes,
-        sum(timeouts) AS timeouts,
-        COALESCE(sum(runs) FILTER (WHERE recent), 0) AS recent_runs,
-        COALESCE(sum(runs) FILTER (WHERE NOT recent), 0) AS earlier_runs
-    FROM per_day
-    GROUP BY label
-), buckets AS (
-    SELECT
-        d.label,
-        d.recent,
-        e.i,
-        sum(e.c::bigint) AS c
-    FROM d
-    CROSS JOIN LATERAL jsonb_array_elements_text(d.duration_histogram) WITH ORDINALITY AS e(c, i)
-    GROUP BY d.label, d.recent, e.i
-), histograms AS (
-    SELECT
-        label,
-        jsonb_agg(c ORDER BY i) FILTER (WHERE recent) AS recent_histogram,
-        jsonb_agg(c ORDER BY i) FILTER (WHERE NOT recent) AS earlier_histogram
-    FROM buckets
-    GROUP BY label
-)
 SELECT
-    s.label::text AS label,
-    s.runs::bigint AS runs,
-    s.total_ms::bigint AS total_ms,
-    s.failed::bigint AS failed,
-    s.flaky_runs::bigint AS flaky_runs,
-    s.flaky_days::bigint AS flaky_days,
-    s.crashes::bigint AS crashes,
-    s.timeouts::bigint AS timeouts,
-    s.recent_runs::bigint AS recent_runs,
-    s.earlier_runs::bigint AS earlier_runs,
-    COALESCE(h.recent_histogram, '[]'::jsonb)::jsonb AS recent_histogram,
-    COALESCE(h.earlier_histogram, '[]'::jsonb)::jsonb AS earlier_histogram
-FROM stats s
-LEFT JOIN histograms h
-    ON h.label = s.label
-ORDER BY s.label COLLATE "C";
+    d.label::text AS label,
+    sum(d.uncached_runs)::bigint AS runs,
+    sum(d.duration_sum_ms)::bigint AS total_ms,
+    sum(d.failed)::bigint AS failed,
+    sum(d.flaky)::bigint AS flaky_runs,
+    (count(DISTINCT d.day) FILTER (WHERE d.flaky > 0 OR (d.passed > 0 AND d.failed > 0)))::bigint AS flaky_days,
+    sum(d.crashes)::bigint AS crashes,
+    sum(d.timeouts)::bigint AS timeouts,
+    COALESCE(sum(d.uncached_runs) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date), 0)::bigint AS recent_runs,
+    COALESCE(sum(d.uncached_runs) FILTER (WHERE d.day < sqlc.arg(recent_from)::date), 0)::bigint AS earlier_runs,
+    jsonb_build_array(
+        sum((d.duration_histogram ->> 0)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 1)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 2)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 3)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 4)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 5)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 6)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 7)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 8)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 9)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 10)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 11)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 12)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 13)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 14)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 15)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 16)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 17)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 18)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 19)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 20)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 21)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 22)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 23)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 24)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 25)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 26)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 27)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 28)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 29)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 30)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 31)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 32)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 33)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 34)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 35)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 36)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 37)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 38)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 39)::bigint) FILTER (WHERE d.day >= sqlc.arg(recent_from)::date)
+    )::jsonb AS recent_histogram,
+    jsonb_build_array(
+        sum((d.duration_histogram ->> 0)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 1)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 2)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 3)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 4)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 5)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 6)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 7)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 8)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 9)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 10)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 11)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 12)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 13)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 14)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 15)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 16)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 17)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 18)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 19)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 20)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 21)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 22)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 23)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 24)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 25)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 26)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 27)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 28)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 29)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 30)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 31)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 32)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 33)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 34)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 35)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 36)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 37)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 38)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date),
+        sum((d.duration_histogram ->> 39)::bigint) FILTER (WHERE d.day < sqlc.arg(recent_from)::date)
+    )::jsonb AS earlier_histogram
+FROM test_health_dailies d
+JOIN instance_names inst
+    ON inst.id = d.instance_name_test_health_dailies
+WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
+    AND d.day >= sqlc.arg(from_day)::date
+    AND d.day <= sqlc.arg(to_day)::date
+    AND d.source = sqlc.arg(source)::text
+    AND (sqlc.arg(path_prefix)::text = ''
+        OR d.label = sqlc.arg(path_prefix)::text
+        OR starts_with(d.label, sqlc.arg(path_prefix)::text || '/')
+        OR starts_with(d.label, sqlc.arg(path_prefix)::text || ':'))
+    AND (sqlc.narg(label)::text IS NULL OR d.label = sqlc.narg(label)::text)
+GROUP BY d.label
+ORDER BY d.label COLLATE "C";
 
 -- name: ListTestHealthDailyForLabels :many
 -- Lists the daily rollups of the given labels of one source in a day range

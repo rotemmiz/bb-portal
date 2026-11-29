@@ -134,8 +134,14 @@ type Querier interface {
 	// (inclusive), merging instance names. Days from recent_from on are
 	// recent, the others earlier. A label-day is flaky when, on one instance
 	// name, it has a flaky run or both a passed and a failed run: a pass on
-	// one instance name and a failure on another is not flaky. The histograms
-	// of the recent and the earlier days are summed element-wise.
+	// one instance name and a failure on another is not flaky.
+	//
+	// The histograms of the recent and the earlier days are summed
+	// element-wise, one aggregate per bucket: there must be exactly
+	// store.HistogramBuckets (40) of them. A bucket is null when there are no
+	// such days. This is a single pass over the rows: exploding the
+	// histograms into one row per bucket is several times slower at
+	// main-branch scale.
 	//
 	// path_prefix selects labels at a package boundary: a label matches when
 	// path_prefix is empty, equals the label, or is followed in the label by

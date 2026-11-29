@@ -3,6 +3,7 @@ package testhealth
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"testing"
 	"time"
@@ -259,6 +260,27 @@ func TestSlowestByTotalTime(t *testing.T) {
 	// The limit caps the lists.
 	h = health(t, s, adminContext(), HealthArgs{Limit: 1})
 	require.Equal(t, []string{"//pkg:short_but_often"}, slowLabels(h.Slowest))
+}
+
+func TestHistogramEdgeBuckets(t *testing.T) {
+	// Every bucket of the histogram must be summed, the first and the last
+	// included, for both the recent and the earlier days.
+	f := newFixture(t)
+	f.write(
+		run{daysAgo: 8, label: "//pkg:test", n: 6, ms: 10},
+		run{daysAgo: 1, label: "//pkg:test", n: 6, ms: 2 * 60 * 60_000},
+	)
+	s := f.service(ServiceConfig{DefaultSource: "main"})
+	h := health(t, s, adminContext(), HealthArgs{})
+	require.Len(t, h.Slowest, 1)
+	test := h.Slowest[0]
+	require.NotNil(t, test.EarlierMedianMs)
+	require.NotNil(t, test.RecentMedianMs)
+	first := 100 * math.Pow(1.25, 0.5)
+	last := 100 * math.Pow(1.25, store.HistogramBuckets-0.5)
+	require.InEpsilon(t, first, *test.EarlierMedianMs, 0.001)
+	require.InEpsilon(t, last, *test.RecentMedianMs, 0.001)
+	require.Equal(t, []string{"//pkg:test"}, slowLabels(h.SlowedDown))
 }
 
 func TestSlowedDownRule(t *testing.T) {
