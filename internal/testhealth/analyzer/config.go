@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -138,6 +139,20 @@ func ConfigFromProto(p *bb_portal.TestHealthConfiguration) (Config, error) {
 	}
 
 	c.applyDefaults()
+	if c.BackfillWindow <= c.GracePeriod {
+		return Config{}, status.Errorf(codes.InvalidArgument,
+			"Test health backfill_window (%s) must be longer than grace_period (%s), or nothing is ever scanned", c.BackfillWindow, c.GracePeriod)
+	}
+	if c.BackfillWindow > c.RollupRetention {
+		return Config{}, status.Errorf(codes.InvalidArgument,
+			"Test health backfill_window (%s) must not be longer than rollup_retention (%s), or rollups are deleted soon after being written", c.BackfillWindow, c.RollupRetention)
+	}
+	for _, name := range c.LogSources {
+		if name != c.Classifier.Default && !slices.ContainsFunc(c.Classifier.Rules, func(r sources.Rule) bool { return r.Name == name }) {
+			return Config{}, status.Errorf(codes.InvalidArgument,
+				"Test health log scanning source %q is neither the name of a source rule nor the default source", name)
+		}
+	}
 	return c, nil
 }
 

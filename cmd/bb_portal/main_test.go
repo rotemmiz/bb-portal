@@ -294,18 +294,42 @@ func TestInitializeDatabaseDMLOnlyRole(t *testing.T) {
 func TestTestHealthServiceConfig(t *testing.T) {
 	// Not configured: the API still answers, with the defaults.
 	cfg := testHealthServiceConfig(nil)
-	require.Equal(t, "", cfg.DefaultSource)
+	require.Equal(t, "", cfg.PageDefaultSource)
 	require.False(t, cfg.LogScanning)
 	require.Empty(t, cfg.LogScanningSources)
 	require.Zero(t, cfg.SharedMinTargets)
 
+	// default_source is the bucket of unmatched invocations, not the
+	// source the pages open on.
 	cfg = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
-		DefaultSource:    "main",
-		LogScanning:      &bb_portal.TestHealthConfiguration_LogScanning{Sources: []string{"main"}},
-		SharedMinTargets: 7,
+		DefaultSource:     "local",
+		PageDefaultSource: "main",
+		LogScanning:       &bb_portal.TestHealthConfiguration_LogScanning{Sources: []string{"main"}},
+		SharedMinTargets:  7,
+		DisableAnalyzer:   true,
 	})
-	require.Equal(t, "main", cfg.DefaultSource)
+	require.Equal(t, "main", cfg.PageDefaultSource)
 	require.True(t, cfg.LogScanning)
 	require.Equal(t, []string{"main"}, cfg.LogScanningSources)
 	require.Equal(t, 7, cfg.SharedMinTargets)
+}
+
+func TestNewTestHealthAnalyzerDisabled(t *testing.T) {
+	// A disabled analyzer needs neither a database nor a reader, but its
+	// configuration is still validated.
+	a, err := newTestHealthAnalyzer(&bb_portal.TestHealthConfiguration{
+		DisableAnalyzer: true,
+		LogScanning:     &bb_portal.TestHealthConfiguration_LogScanning{},
+	}, nil, nil, nil, nil, nil)
+	require.NoError(t, err)
+	require.Nil(t, a)
+
+	_, err = newTestHealthAnalyzer(&bb_portal.TestHealthConfiguration{
+		DisableAnalyzer: true,
+		Sources:         []*bb_portal.TestHealthConfiguration_SourceRule{{Name: "x", Field: "bogus"}},
+	}, nil, nil, nil, nil, nil)
+	require.Equal(t, codes.InvalidArgument, status.Code(err), "error: %v", err)
+
+	_, err = newTestHealthAnalyzer(&bb_portal.TestHealthConfiguration{}, nil, nil, nil, nil, nil)
+	require.ErrorContains(t, err, "requires a database")
 }

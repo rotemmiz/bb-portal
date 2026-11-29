@@ -195,7 +195,7 @@ func TestSharedVsSpecific(t *testing.T) {
 		run{daysAgo: 1, label: "//pkg/s00:test", n: 1, ms: 1000, findings: []extract.Finding{specific}},
 		run{daysAgo: 2, label: "//pkg/other:test", n: 1, ms: 1000, findings: []extract.Finding{specific}},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main", LogScanning: true})
+	s := f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true})
 
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, []string{"connection refused"}, sharedMessages(h.SharedProblems))
@@ -230,7 +230,7 @@ func TestSharedVsSpecific(t *testing.T) {
 	require.Equal(t, 2, byMessage["assertion failed"].Occurrences)
 
 	// A lower threshold makes the specific fingerprint shared.
-	s = f.service(ServiceConfig{DefaultSource: "main", SharedMinTargets: 2})
+	s = f.service(ServiceConfig{PageDefaultSource: "main", SharedMinTargets: 2})
 	h = health(t, s, adminContext(), HealthArgs{})
 	require.ElementsMatch(t, []string{"connection refused", "assertion failed"}, sharedMessages(h.SharedProblems))
 	require.Empty(t, h.TestSpecificErrors)
@@ -242,7 +242,7 @@ func TestSlowestByTotalTime(t *testing.T) {
 		run{daysAgo: 2, label: "//pkg:short_but_often", n: 400, ms: 3 * 60_000},
 		run{daysAgo: 2, label: "//pkg:long_but_rare", n: 2, ms: 10 * 60_000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, []string{"//pkg:short_but_often", "//pkg:long_but_rare"}, slowLabels(h.Slowest))
 	top := h.Slowest[0]
@@ -270,7 +270,7 @@ func TestHistogramEdgeBuckets(t *testing.T) {
 		run{daysAgo: 8, label: "//pkg:test", n: 6, ms: 10},
 		run{daysAgo: 1, label: "//pkg:test", n: 6, ms: 2 * 60 * 60_000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Len(t, h.Slowest, 1)
 	test := h.Slowest[0]
@@ -308,7 +308,7 @@ func TestSlowedDownRule(t *testing.T) {
 		run{daysAgo: 4, label: "//pkg:outside_recent", n: 6, ms: 30_000},
 	)
 
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.ElementsMatch(t, []string{"//pkg:slowed", "//pkg:exactly_five_runs"}, slowLabels(h.SlowedDown))
 	for _, test := range h.SlowedDown {
@@ -329,7 +329,7 @@ func TestDefaultSource(t *testing.T) {
 		run{source: "branch", daysAgo: 1, label: "//pkg:main_test", n: 1, ms: 1000, status: "FAILED"},
 		run{source: "branch", daysAgo: 1, label: "//pkg:branch_test", n: 1, ms: 1000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, ptr("main"), h.Source)
@@ -357,6 +357,17 @@ func TestDefaultSource(t *testing.T) {
 	f.write(run{source: "branch", daysAgo: 2, label: "//pkg:branch_test", n: 2, ms: 1000})
 	h = health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, ptr("branch"), h.Source)
+
+	// With log scanning, the pages open on the first scanned source
+	// rather than on the busiest one.
+	s = f.service(ServiceConfig{LogScanning: true, LogScanningSources: []string{"main", "branch"}})
+	h = health(t, s, adminContext(), HealthArgs{})
+	require.Equal(t, ptr("main"), h.Source)
+	require.True(t, h.LogScanning)
+	// An explicit page default wins.
+	s = f.service(ServiceConfig{PageDefaultSource: "branch", LogScanning: true, LogScanningSources: []string{"main"}})
+	h = health(t, s, adminContext(), HealthArgs{})
+	require.Equal(t, ptr("branch"), h.Source)
 }
 
 func TestFlakyAndCrashing(t *testing.T) {
@@ -375,7 +386,7 @@ func TestFlakyAndCrashing(t *testing.T) {
 		run{daysAgo: 1, label: "//pkg:crashes", n: 2, ms: 1000, status: "FAILED", attempt: "TIMEOUT"},
 		run{daysAgo: 2, label: "//pkg:crashes", n: 1, ms: 1000, status: "FAILED", exitCode: 137},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 
 	flaky := map[string]*model.FlakyTest{}
@@ -420,7 +431,7 @@ func TestPathPrefix(t *testing.T) {
 		run{daysAgo: 1, label: "//a/two:test", n: 1, ms: 2000},
 		run{daysAgo: 1, label: "//b/p00:test", n: 1, ms: 5000, findings: []extract.Finding{local}},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main", LogScanning: true})
+	s := f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true})
 
 	h := health(t, s, adminContext(), HealthArgs{PathPrefix: ptr("//a/")})
 	require.Equal(t, []string{"//a/two:test", "//a/one:test"}, slowLabels(h.Slowest))
@@ -460,7 +471,7 @@ func TestAuthorizationFiltersInstances(t *testing.T) {
 		run{instance: "hidden", daysAgo: 1, label: "//h:slow_test", n: 5, ms: 600_000, status: "FLAKY"},
 		run{instance: "hidden", source: "secret", daysAgo: 1, label: "//h:other_test", n: 1, ms: 1000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main", SharedMinTargets: 20})
+	s := f.service(ServiceConfig{PageDefaultSource: "main", SharedMinTargets: 20})
 
 	authorizer := auth.NewStaticAuthorizer(func(in digest.InstanceName) bool { return in.String() == "visible" })
 	authService := dbauthservice.NewDbAuthService(f.db.Ent(), clock.SystemClock, authorizer, 0)
@@ -524,15 +535,15 @@ func TestLogScanningOffFlag(t *testing.T) {
 	require.Nil(t, target)
 
 	f.write(run{daysAgo: 1, label: "//pkg:test", n: 1, ms: 1000})
-	h = health(t, f.service(ServiceConfig{DefaultSource: "main"}), adminContext(), HealthArgs{})
+	h = health(t, f.service(ServiceConfig{PageDefaultSource: "main"}), adminContext(), HealthArgs{})
 	require.False(t, h.LogScanning)
 	require.Len(t, h.Slowest, 1)
-	target, err = f.service(ServiceConfig{DefaultSource: "main"}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
+	target, err = f.service(ServiceConfig{PageDefaultSource: "main"}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
 	require.NoError(t, err)
 	require.False(t, target.LogScanning)
-	h = health(t, f.service(ServiceConfig{DefaultSource: "main", LogScanning: true}), adminContext(), HealthArgs{})
+	h = health(t, f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true}), adminContext(), HealthArgs{})
 	require.True(t, h.LogScanning)
-	target, err = f.service(ServiceConfig{DefaultSource: "main", LogScanning: true}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
+	target, err = f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
 	require.NoError(t, err)
 	require.True(t, target.LogScanning)
 }
@@ -547,7 +558,7 @@ func TestLogScanningPerSource(t *testing.T) {
 
 	// Logs of main only are scanned: local must not claim to be scanned,
 	// or its empty error lists would read as healthy.
-	s := f.service(ServiceConfig{DefaultSource: "main", LogScanning: true, LogScanningSources: []string{"main"}})
+	s := f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true, LogScanningSources: []string{"main"}})
 	for _, tc := range []struct {
 		source *string
 		want   bool
@@ -560,11 +571,11 @@ func TestLogScanningPerSource(t *testing.T) {
 	}
 
 	// An empty list scans every source.
-	s = f.service(ServiceConfig{DefaultSource: "main", LogScanning: true})
+	s = f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true})
 	require.True(t, health(t, s, adminContext(), HealthArgs{Source: &local}).LogScanning)
 
 	// Sources do not matter when log scanning is off.
-	s = f.service(ServiceConfig{DefaultSource: "main", LogScanningSources: []string{"main"}})
+	s = f.service(ServiceConfig{PageDefaultSource: "main", LogScanningSources: []string{"main"}})
 	require.False(t, health(t, s, adminContext(), HealthArgs{Source: &main}).LogScanning)
 }
 
@@ -574,7 +585,7 @@ func TestBadFirstInSpecific(t *testing.T) {
 		run{daysAgo: 1, label: "//pkg:noisy", n: 10, ms: 1000, findings: []extract.Finding{finding(1, "harmless warning", false)}},
 		run{daysAgo: 1, label: "//pkg:buggy", n: 1, ms: 1000, findings: []extract.Finding{finding(2, "null dereference", true)}},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main", LogScanning: true})
+	s := f.service(ServiceConfig{PageDefaultSource: "main", LogScanning: true})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, []string{
 		"//pkg:buggy null dereference",
@@ -596,7 +607,7 @@ func TestPathPrefixAtPackageBoundary(t *testing.T) {
 		// Wildcards of LIKE are not special.
 		run{daysAgo: 1, label: "//re_ct:w", n: 1, ms: 500},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	for _, prefix := range []string{"//react", "//react/...", "//react/", "//react:"} {
 		h := health(t, s, adminContext(), HealthArgs{PathPrefix: ptr(prefix)})
 		require.Equal(t, []string{"//react:x", "//react/sub:y"}, slowLabels(h.Slowest), prefix)
@@ -644,7 +655,7 @@ func TestFlakyJudgedPerInstance(t *testing.T) {
 		run{instance: "a", daysAgo: 1, label: "//pkg:flaky_test", n: 1, ms: 1000, status: "FAILED"},
 		run{instance: "b", daysAgo: 1, label: "//pkg:flaky_test", n: 1, ms: 1000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Len(t, h.Flaky, 1)
 	require.Equal(t, "//pkg:flaky_test", h.Flaky[0].Label)
@@ -667,7 +678,7 @@ func TestInstanceMerge(t *testing.T) {
 		// targetHealth.
 		run{instance: "a", daysAgo: 1, label: "//pkg:test_long", n: 8, ms: 1000},
 	)
-	s := f.service(ServiceConfig{DefaultSource: "main"})
+	s := f.service(ServiceConfig{PageDefaultSource: "main"})
 	h := health(t, s, adminContext(), HealthArgs{})
 	require.Equal(t, []string{"//pkg:test_long", "//pkg:test"}, slowLabels(h.Slowest))
 	merged := h.Slowest[1]

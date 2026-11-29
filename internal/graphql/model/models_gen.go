@@ -121,8 +121,8 @@ type TargetFingerprint struct {
 type TargetHealth struct {
 	Label  string  `json:"label"`
 	Source *string `json:"source,omitempty"`
-	// Whether test logs are scanned, as in TestHealth. Without it, there are
-	// no fingerprints.
+	// Whether the test logs of the source are scanned, as in TestHealth.
+	// Without it, there are no fingerprints.
 	LogScanning  bool                 `json:"logScanning"`
 	Daily        []*DailyPoint        `json:"daily"`
 	Fingerprints []*TargetFingerprint `json:"fingerprints"`
@@ -147,7 +147,10 @@ type TestHealth struct {
 	Sources []string `json:"sources"`
 	// The source the lists are for, or null if there is no data.
 	Source *string `json:"source,omitempty"`
-	// Whether test logs are scanned. Without it, there are no fingerprints.
+	// Whether the test logs of the source are scanned: log scanning is
+	// configured and the source is one whose logs it reads. Without it, there
+	// are no fingerprints. Without a source, whether log scanning is
+	// configured at all.
 	LogScanning bool `json:"logScanning"`
 	// The first day of the window (UTC midnight).
 	WindowStart time.Time         `json:"windowStart"`

@@ -136,6 +136,8 @@ local adminAuthorizer = { allow: {} };
 
   // Background analyzer that rolls up test results into daily per-target
   // statistics and scans test logs for errors. Off unless configured.
+  // Every replica with this configuration runs an analyzer (they share the
+  // work); set disableAnalyzer on replicas that should only serve the UI.
   // testHealthConfiguration: {
   //   scanInterval: '60s',
   //   gracePeriod: '120s',
@@ -148,7 +150,12 @@ local adminAuthorizer = { allow: {} };
   //     { name: 'main', field: 'build_tag:branch', regex: '^main$' },
   //     { name: 'ci', field: 'invocation_tag:job' },
   //   ],
+  //   // Invocations matching no rule.
   //   defaultSource: 'local',
+  //   // The source the pages open on. Defaults to the first of
+  //   // logScanning.sources.
+  //   pageDefaultSource: 'main',
+  //   // disableAnalyzer: true,
   //   logScanning: {
   //     // Read logs through contentAddressableStorageServer above, or use
   //     // byteStream: { address: 'localhost:8980' } instead.

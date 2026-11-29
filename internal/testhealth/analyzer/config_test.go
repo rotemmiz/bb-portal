@@ -82,6 +82,19 @@ func TestConfigRejectsInvalid(t *testing.T) {
 		"BadIgnorePattern": {LogScanning: &bb_portal.TestHealthConfiguration_LogScanning{IgnorePatterns: []string{"["}}},
 		"NegativeLimit":    {LogScanning: &bb_portal.TestHealthConfiguration_LogScanning{Concurrency: -1}},
 		"NegativeDuration": {GracePeriod: durationpb.New(-time.Minute)},
+		"WindowNotAfterGrace": {
+			BackfillWindow: durationpb.New(time.Hour),
+			GracePeriod:    durationpb.New(time.Hour),
+		},
+		"WindowBeyondRetention": {
+			BackfillWindow:  durationpb.New(40 * 24 * time.Hour),
+			RollupRetention: durationpb.New(30 * 24 * time.Hour),
+		},
+		"UnknownLogSource": {
+			Sources:       []*bb_portal.TestHealthConfiguration_SourceRule{{Name: "main", Field: "username"}},
+			DefaultSource: "local",
+			LogScanning:   &bb_portal.TestHealthConfiguration_LogScanning{Sources: []string{"main", "mian"}},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := analyzer.ConfigFromProto(cfg)
@@ -105,6 +118,7 @@ func TestConfigExample(t *testing.T) {
 				{"name": "ci", "field": "invocation_tag:job"}
 			],
 			"defaultSource": "local",
+			"pageDefaultSource": "main",
 			"logScanning": {
 				"cas": {},
 				"maxLogBytes": 10485760,
@@ -118,6 +132,7 @@ func TestConfigExample(t *testing.T) {
 	require.Equal(t, 7*24*time.Hour, c.BackfillWindow)
 	require.Len(t, c.Classifier.Rules, 2)
 	require.NotNil(t, app.TestHealthConfiguration.LogScanning.GetCas())
+	require.Equal(t, "main", app.TestHealthConfiguration.GetPageDefaultSource())
 
 	require.NoError(t, protojson.Unmarshal([]byte(`{"logScanning": {"byteStream": {"address": "localhost:8980"}}}`), app.TestHealthConfiguration))
 	require.Equal(t, "localhost:8980", app.TestHealthConfiguration.LogScanning.GetByteStream().GetAddress())

@@ -183,8 +183,9 @@ func main() {
 			return util.StatusWrap(err, "Failed to create Blob Access")
 		}
 
-		// Create the test health analyzer, if configured. It is started
-		// together with the database cleanup, once everything else runs.
+		// Create the test health analyzer, if configured and not
+		// disabled in this replica. It is started together with the
+		// database cleanup, once everything else runs.
 		var testHealthAnalyzer *analyzer.Analyzer
 		if testHealthConfiguration := configuration.TestHealthConfiguration; testHealthConfiguration != nil {
 			if testHealthAnalyzer, err = newTestHealthAnalyzer(
@@ -448,11 +449,11 @@ func createBlobAccess(
 }
 
 // testHealthServiceConfig returns the configuration of the test health
-// queries. Without test health configured, the queries still answer, with
-// no data.
+// queries. It applies whether or not this replica runs the analyzer.
+// Without test health configured, the queries still answer, with no data.
 func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) testhealth.ServiceConfig {
 	return testhealth.ServiceConfig{
-		DefaultSource: configuration.GetDefaultSource(),
+		PageDefaultSource: configuration.GetPageDefaultSource(),
 		LogScanning:   configuration.GetLogScanning() != nil,
 		// Empty means all sources.
 		LogScanningSources: configuration.GetLogScanning().GetSources(),
@@ -462,7 +463,9 @@ func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) t
 }
 
 // newTestHealthAnalyzer creates the test health analyzer and, if log
-// scanning is configured, the reader it reads test logs with.
+// scanning is configured, the reader it reads test logs with. It returns
+// nil if the analyzer is disabled in this replica; the configuration is
+// still validated.
 func newTestHealthAnalyzer(
 	configuration *bb_portal.TestHealthConfiguration,
 	dbClient database.Client,
@@ -471,12 +474,15 @@ func newTestHealthAnalyzer(
 	dependenciesGroup program.Group,
 	tracerProvider trace.TracerProvider,
 ) (*analyzer.Analyzer, error) {
-	if dbClient == nil {
-		return nil, status.Error(codes.InvalidArgument, "The test health analyzer requires a database")
-	}
 	cfg, err := analyzer.ConfigFromProto(configuration)
 	if err != nil {
 		return nil, err
+	}
+	if configuration.GetDisableAnalyzer() {
+		return nil, nil
+	}
+	if dbClient == nil {
+		return nil, status.Error(codes.InvalidArgument, "The test health analyzer requires a database")
 	}
 	var reader logreader.Reader
 	if logScanning := configuration.LogScanning; logScanning != nil {

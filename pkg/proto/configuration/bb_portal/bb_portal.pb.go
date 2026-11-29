@@ -646,17 +646,19 @@ func (x *ApplicationConfiguration) GetTestHealthConfiguration() *TestHealthConfi
 }
 
 type TestHealthConfiguration struct {
-	state            protoimpl.MessageState                `protogen:"open.v1"`
-	ScanInterval     *durationpb.Duration                  `protobuf:"bytes,1,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
-	GracePeriod      *durationpb.Duration                  `protobuf:"bytes,2,opt,name=grace_period,json=gracePeriod,proto3" json:"grace_period,omitempty"`
-	BackfillWindow   *durationpb.Duration                  `protobuf:"bytes,3,opt,name=backfill_window,json=backfillWindow,proto3" json:"backfill_window,omitempty"`
-	RollupRetention  *durationpb.Duration                  `protobuf:"bytes,4,opt,name=rollup_retention,json=rollupRetention,proto3" json:"rollup_retention,omitempty"`
-	Sources          []*TestHealthConfiguration_SourceRule `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
-	DefaultSource    string                                `protobuf:"bytes,6,opt,name=default_source,json=defaultSource,proto3" json:"default_source,omitempty"`
-	LogScanning      *TestHealthConfiguration_LogScanning  `protobuf:"bytes,7,opt,name=log_scanning,json=logScanning,proto3" json:"log_scanning,omitempty"`
-	SharedMinTargets int32                                 `protobuf:"varint,8,opt,name=shared_min_targets,json=sharedMinTargets,proto3" json:"shared_min_targets,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state             protoimpl.MessageState                `protogen:"open.v1"`
+	ScanInterval      *durationpb.Duration                  `protobuf:"bytes,1,opt,name=scan_interval,json=scanInterval,proto3" json:"scan_interval,omitempty"`
+	GracePeriod       *durationpb.Duration                  `protobuf:"bytes,2,opt,name=grace_period,json=gracePeriod,proto3" json:"grace_period,omitempty"`
+	BackfillWindow    *durationpb.Duration                  `protobuf:"bytes,3,opt,name=backfill_window,json=backfillWindow,proto3" json:"backfill_window,omitempty"`
+	RollupRetention   *durationpb.Duration                  `protobuf:"bytes,4,opt,name=rollup_retention,json=rollupRetention,proto3" json:"rollup_retention,omitempty"`
+	Sources           []*TestHealthConfiguration_SourceRule `protobuf:"bytes,5,rep,name=sources,proto3" json:"sources,omitempty"`
+	DefaultSource     string                                `protobuf:"bytes,6,opt,name=default_source,json=defaultSource,proto3" json:"default_source,omitempty"`
+	LogScanning       *TestHealthConfiguration_LogScanning  `protobuf:"bytes,7,opt,name=log_scanning,json=logScanning,proto3" json:"log_scanning,omitempty"`
+	SharedMinTargets  int32                                 `protobuf:"varint,8,opt,name=shared_min_targets,json=sharedMinTargets,proto3" json:"shared_min_targets,omitempty"`
+	DisableAnalyzer   bool                                  `protobuf:"varint,9,opt,name=disable_analyzer,json=disableAnalyzer,proto3" json:"disable_analyzer,omitempty"`
+	PageDefaultSource string                                `protobuf:"bytes,10,opt,name=page_default_source,json=pageDefaultSource,proto3" json:"page_default_source,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TestHealthConfiguration) Reset() {
@@ -743,6 +745,20 @@ func (x *TestHealthConfiguration) GetSharedMinTargets() int32 {
 		return x.SharedMinTargets
 	}
 	return 0
+}
+
+func (x *TestHealthConfiguration) GetDisableAnalyzer() bool {
+	if x != nil {
+		return x.DisableAnalyzer
+	}
+	return false
+}
+
+func (x *TestHealthConfiguration) GetPageDefaultSource() string {
+	if x != nil {
+		return x.PageDefaultSource
+	}
+	return ""
 }
 
 type Database_PostgresSource struct {
@@ -1556,7 +1572,7 @@ const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_p
 	"\bdatabase\x18\x10 \x01(\v2+.buildbarn.configuration.bb_portal.DatabaseR\bdatabase\x12\x7f\n" +
 	"!graphql_api_service_configuration\x18\x11 \x01(\v24.buildbarn.configuration.bb_portal.GraphqlApiServiceR\x1egraphqlApiServiceConfiguration\x12v\n" +
 	"\x19test_health_configuration\x18\x12 \x01(\v2:.buildbarn.configuration.bb_portal.TestHealthConfigurationR\x17testHealthConfigurationJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"\"\xfc\b\n" +
+	"\"\xd7\t\n" +
 	"\x17TestHealthConfiguration\x12>\n" +
 	"\rscan_interval\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\fscanInterval\x12<\n" +
 	"\fgrace_period\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\vgracePeriod\x12B\n" +
@@ -1565,7 +1581,10 @@ const file_github_com_buildbarn_bb_portal_pkg_proto_configuration_bb_portal_bb_p
 	"\asources\x18\x05 \x03(\v2E.buildbarn.configuration.bb_portal.TestHealthConfiguration.SourceRuleR\asources\x12%\n" +
 	"\x0edefault_source\x18\x06 \x01(\tR\rdefaultSource\x12i\n" +
 	"\flog_scanning\x18\a \x01(\v2F.buildbarn.configuration.bb_portal.TestHealthConfiguration.LogScanningR\vlogScanning\x12,\n" +
-	"\x12shared_min_targets\x18\b \x01(\x05R\x10sharedMinTargets\x1aL\n" +
+	"\x12shared_min_targets\x18\b \x01(\x05R\x10sharedMinTargets\x12)\n" +
+	"\x10disable_analyzer\x18\t \x01(\bR\x0fdisableAnalyzer\x12.\n" +
+	"\x13page_default_source\x18\n" +
+	" \x01(\tR\x11pageDefaultSource\x1aL\n" +
 	"\n" +
 	"SourceRule\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +

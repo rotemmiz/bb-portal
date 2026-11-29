@@ -382,6 +382,22 @@ message ApplicationConfiguration {
   TestHealthConfiguration test_health_configuration = 18;
 }
 
+// Test health: a background analyzer that rolls up test results into
+// daily per-target statistics and optionally scans test logs for errors,
+// exceptions and crashes, and the /tests/health pages that show them.
+//
+// Every replica configured with this message, and without
+// disable_analyzer, runs an analyzer. Replicas share the work through
+// claims in the database, so that no invocation is counted twice. Each
+// invocation must be processed within 30 minutes, after which its claim
+// may be taken over by another replica: keep max_log_bytes, concurrency
+// and max_logs_per_invocation such that its logs are read well within
+// that time. Log scanning reads every uncached test log once; during the
+// first backfill this adds load on the storage, which concurrency bounds.
+//
+// The GraphQL API reads the source, log scanning and threshold settings
+// from this message, so replicas that serve the UI should carry it too,
+// with disable_analyzer set if they should not run the analyzer.
 message TestHealthConfiguration {
   // How often to look for invocations that are ready to be scanned.
   // Defaults to 1 minute.
@@ -393,11 +409,14 @@ message TestHealthConfiguration {
   google.protobuf.Duration grace_period = 2;
 
   // Only invocations that started within this window are scanned. This
-  // bounds the backfill when the analyzer is first enabled. Defaults to 7
+  // bounds the backfill when the analyzer is first enabled, and also how
+  // late an invocation may finish and still be scanned. Must be longer
+  // than grace_period, and no longer than rollup_retention. Defaults to 7
   // days.
   google.protobuf.Duration backfill_window = 3;
 
-  // How long daily rollups and fingerprints are kept. Defaults to 30 days.
+  // How long daily rollups and fingerprints are kept. The pages show up to
+  // 14 days. Defaults to 30 days.
   google.protobuf.Duration rollup_retention = 4;
 
   // Ordered rules that assign a build source (for example "main", "ci" or
@@ -406,16 +425,29 @@ message TestHealthConfiguration {
   repeated SourceRule sources = 5;
 
   // The source of invocations that match no rule. If empty, such
-  // invocations are skipped.
+  // invocations are skipped. This does not choose the source the pages
+  // open on; see page_default_source.
   string default_source = 6;
 
   // Scanning of test logs for errors, exceptions and crashes. If omitted,
-  // only the database rollups are written.
+  // only the database rollups are written. The findings of invocations
+  // already scanned are not recomputed when this changes.
   LogScanning log_scanning = 7;
 
   // Minimum number of distinct targets a fingerprint must appear in to be
   // reported as shared. Defaults to 20.
   int32 shared_min_targets = 8;
+
+  // Do not run the analyzer in this replica. The GraphQL API still uses
+  // this configuration (sources, log scanning, page_default_source and
+  // shared_min_targets), so set this on replicas that serve the UI while
+  // other replicas run the analyzer.
+  bool disable_analyzer = 9;
+
+  // The source the test health pages open on when none is selected. If
+  // empty, the first entry of log_scanning.sources is used, and without
+  // one the source with the most runs in the shown window.
+  string page_default_source = 10;
 
   message SourceRule {
     // The name of the source.
@@ -455,7 +487,8 @@ message TestHealthConfiguration {
     // Maximum number of fingerprints kept per log. Defaults to 50.
     int32 max_fingerprints_per_log = 6;
 
-    // Sources whose logs are scanned. Empty means all sources.
+    // Sources whose logs are scanned. Empty means all sources. Each must
+    // be the name of a rule in sources or the default_source.
     repeated string sources = 7;
 
     // Regular expressions; findings whose normalized text matches are

@@ -276,8 +276,9 @@ type TargetHealth {
 extend type Query {
   """
   Test health of one source over the last windowDays days. Without a
-  source, the configured default source is used, or, if none is
-  configured, the source with the most runs in the window.
+  source, the configured page default source is used; without one, the
+  first source whose logs are scanned; and otherwise the source with the
+  most runs in the window.
 
   pathPrefix limits the lists to the labels of a package and the packages
   below it. A trailing "/...", "/" or ":" is ignored, and a label matches

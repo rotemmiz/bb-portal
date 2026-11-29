@@ -62,9 +62,11 @@ type ServiceConfig struct {
 	// SharedMinTargets is the number of distinct labels from which on a
 	// fingerprint is shared. Defaults to DefaultSharedMinTargets.
 	SharedMinTargets int
-	// DefaultSource is the source used when a query names none. If empty,
-	// the first source with data is used.
-	DefaultSource string
+	// PageDefaultSource is the source used when a query names none. If
+	// empty, the first of LogScanningSources is used when log scanning is
+	// configured, and otherwise the source with the most runs in the
+	// window.
+	PageDefaultSource string
 	// LogScanning tells whether the analyzer scans test logs.
 	LogScanning bool
 	// LogScanningSources are the sources whose logs are scanned when
@@ -417,8 +419,11 @@ func (s *Service) scope(ctx context.Context, w window, requested *string) (names
 	switch {
 	case requested != nil && *requested != "":
 		source = *requested
-	case s.cfg.DefaultSource != "":
-		source = s.cfg.DefaultSource
+	case s.cfg.PageDefaultSource != "":
+		source = s.cfg.PageDefaultSource
+	case s.cfg.LogScanning && len(s.cfg.LogScanningSources) > 0:
+		// Open on a source whose logs are scanned.
+		source = s.cfg.LogScanningSources[0]
 	case len(rows) > 0:
 		// The source with the most runs in the window. Flakiness is
 		// judged within a source, so sources are never mixed.
