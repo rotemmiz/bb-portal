@@ -31,8 +31,9 @@ func TestConfigDefaults(t *testing.T) {
 
 func TestConfigFromProto(t *testing.T) {
 	c, err := analyzer.ConfigFromProto(&bb_portal.TestHealthConfiguration{
-		ScanInterval:  durationpb.New(5 * time.Minute),
-		DefaultSource: "local",
+		ScanInterval:      durationpb.New(5 * time.Minute),
+		DefaultSource:     "local",
+		PageDefaultSource: "main",
 		Sources: []*bb_portal.TestHealthConfiguration_SourceRule{
 			{Name: "main", Field: "invocation_tag:job", Regex: "^main$"},
 			{Name: "ci", Field: "build_tag:ci"},
@@ -89,6 +90,11 @@ func TestConfigRejectsInvalid(t *testing.T) {
 		"WindowBeyondRetention": {
 			BackfillWindow:  durationpb.New(40 * 24 * time.Hour),
 			RollupRetention: durationpb.New(30 * 24 * time.Hour),
+		},
+		"UnknownPageDefaultSource": {
+			Sources:           []*bb_portal.TestHealthConfiguration_SourceRule{{Name: "main", Field: "username"}},
+			DefaultSource:     "local",
+			PageDefaultSource: "mian",
 		},
 		"UnknownLogSource": {
 			Sources:       []*bb_portal.TestHealthConfiguration_SourceRule{{Name: "main", Field: "username"}},

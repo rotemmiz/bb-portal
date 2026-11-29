@@ -444,9 +444,10 @@ message TestHealthConfiguration {
   // other replicas run the analyzer.
   bool disable_analyzer = 9;
 
-  // The source the test health pages open on when none is selected. If
-  // empty, the first entry of log_scanning.sources is used, and without
-  // one the source with the most runs in the shown window.
+  // The source the test health pages open on when none is selected. Must
+  // be the name of a rule in sources or the default_source. If empty, the
+  // first entry of log_scanning.sources is used, and without one the
+  // source with the most runs in the shown window.
   string page_default_source = 10;
 
   message SourceRule {

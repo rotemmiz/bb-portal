@@ -147,11 +147,20 @@ func ConfigFromProto(p *bb_portal.TestHealthConfiguration) (Config, error) {
 		return Config{}, status.Errorf(codes.InvalidArgument,
 			"Test health backfill_window (%s) must not be longer than rollup_retention (%s), or rollups are deleted soon after being written", c.BackfillWindow, c.RollupRetention)
 	}
+	known := func(name string) bool {
+		return name == c.Classifier.Default || slices.ContainsFunc(c.Classifier.Rules, func(r sources.Rule) bool { return r.Name == name })
+	}
 	for _, name := range c.LogSources {
-		if name != c.Classifier.Default && !slices.ContainsFunc(c.Classifier.Rules, func(r sources.Rule) bool { return r.Name == name }) {
+		if !known(name) {
 			return Config{}, status.Errorf(codes.InvalidArgument,
 				"Test health log scanning source %q is neither the name of a source rule nor the default source", name)
 		}
+	}
+	// Not used by the analyzer, but validated here so that a typo is
+	// reported at start-up rather than opening the pages on no data.
+	if name := p.GetPageDefaultSource(); name != "" && !known(name) {
+		return Config{}, status.Errorf(codes.InvalidArgument,
+			"Test health page_default_source %q is neither the name of a source rule nor the default source", name)
 	}
 	return c, nil
 }
