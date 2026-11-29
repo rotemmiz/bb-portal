@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
+	"github.com/buildbarn/bb-portal/pkg/invocation"
 )
 
 // Rule assigns the source Name to invocations it matches.
@@ -36,20 +37,13 @@ type keyValue struct {
 	Value string `json:"value"`
 }
 
-type commandLine struct {
-	Options []struct {
-		Option string `json:"option"`
-		Value  string `json:"value"`
-	} `json:"options"`
-}
-
 // Source returns the source of an invocation, and false if it is to be
 // skipped. The first matching rule wins.
 func (c Classifier) Source(in sqlc.GetInvocationSourceInputsRow) (string, bool) {
 	var invocationTags, buildTags []keyValue
 	_ = json.Unmarshal(in.InvocationTags, &invocationTags)
 	_ = json.Unmarshal(in.BuildTags, &buildTags)
-	var cl commandLine
+	var cl invocation.CommandLineData
 	_ = json.Unmarshal(in.CommandLine, &cl)
 
 	for _, rule := range c.Rules {
@@ -67,7 +61,7 @@ func (r Rule) matchValue(v string) bool {
 	return r.Re == nil || r.Re.MatchString(v)
 }
 
-func (r Rule) matches(in sqlc.GetInvocationSourceInputsRow, invocationTags, buildTags []keyValue, cl commandLine) bool {
+func (r Rule) matches(in sqlc.GetInvocationSourceInputsRow, invocationTags, buildTags []keyValue, cl invocation.CommandLineData) bool {
 	switch {
 	case r.Field == "username":
 		return r.matchValue(in.Username)

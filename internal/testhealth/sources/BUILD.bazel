@@ -5,7 +5,10 @@ go_library(
     srcs = ["sources.go"],
     importpath = "github.com/buildbarn/bb-portal/internal/testhealth/sources",
     visibility = ["//:__subpackages__"],
-    deps = ["//internal/database/sqlc"],
+    deps = [
+        "//internal/database/sqlc",
+        "//pkg/invocation",
+    ],
 )
 
 go_test(
