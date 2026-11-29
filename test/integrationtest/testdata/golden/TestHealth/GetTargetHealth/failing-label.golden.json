@@ -104,6 +104,7 @@
       "runs": 3
     },
     "label": "//next.js/pages:jest_test",
+    "logScanning": true,
     "slow": {
       "earlierMedianMs": 1041.2502929101652,
       "label": "//next.js/pages:jest_test",

@@ -178,3 +178,21 @@ test("explains when the test has no data in the window", async () => {
   await waitFor(() => text().includes("No test health data"));
   expect(text()).toContain("No test health data for this test");
 });
+
+test("says log scanning is not configured instead of an empty list", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock(targetHealthResponse({ logScanning: false })),
+  ]);
+  await waitFor(() => text().includes("Log scanning is not configured"));
+  expect(text()).toContain("Log scanning is not configured");
+  expect(text()).not.toContain("No errors found in the logs");
+  expect(container.querySelectorAll("[data-fingerprint-row]")).toHaveLength(0);
+});
+
+test("says no errors were found when logs are scanned", async () => {
+  const data = targetHealthResponse();
+  data.targetHealth.fingerprints = [];
+  await render(<TargetHealthPage label={FOO_TEST} />, [mock(data)]);
+  await waitFor(() => text().includes("No errors found in the logs"));
+  expect(text()).not.toContain("Log scanning is not configured");
+});

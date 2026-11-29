@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button, Empty, Tag, Tooltip, Typography } from "antd";
 import type React from "react";
 import { createContext, useContext } from "react";
+import z from "zod";
 import { Sparkline } from "@/components/TestDashboard/Sparkline";
 import type { DailyPoint, HealthFingerprint } from "./queries";
 import styles from "./TestHealth.module.css";
@@ -23,32 +24,19 @@ export const HealthScopeContext = createContext<HealthScope>({
 export const useHealthScope = () => useContext(HealthScopeContext);
 
 /**
- * The $label path param of the health page of `label`. The router encodes
- * params once more, so the URL holds the label encoded twice, e.g.
- * /tests/health/%252F%252Fapp%252Ffoo%253Afoo_test. Encoded once, the
- * slashes of a label are decoded by HTTP servers before routing, and a
- * Go ServeMux redirects the resulting "//" to a cleaned path that no longer
- * holds the label.
+ * The search params of the health page of one test, on top of the scope.
+ * The label is a search param rather than a path segment: HTTP servers
+ * decode and clean the slashes of a path before routing.
  */
-export const labelParam = (label: string) => encodeURIComponent(label);
-
-/** The label of a $label path param; also accepts a label encoded once. */
-export function labelFromParam(param: string): string {
-  try {
-    return decodeURIComponent(param);
-  } catch {
-    return param;
-  }
-}
+export const targetSearchSchema = z.object({ label: z.string().min(1) });
 
 /** A label linking to its health page, in the current source and window. */
 export const LabelLink: React.FC<{ label: string }> = ({ label }) => {
   const { source, windowDays } = useHealthScope();
   return (
     <Link
-      to="/tests/health/$label"
-      params={{ label: labelParam(label) }}
-      search={{ source: source || undefined, windowDays }}
+      to="/tests/health/target"
+      search={{ label, source: source || undefined, windowDays }}
       className={styles.label}
     >
       {label}

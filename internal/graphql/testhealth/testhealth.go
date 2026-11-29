@@ -332,6 +332,7 @@ func (s *Service) Target(ctx context.Context, args TargetArgs) (*model.TargetHea
 	result := &model.TargetHealth{
 		Label:        args.Label,
 		Source:       &source,
+		LogScanning:  s.cfg.LogScanning,
 		Daily:        []*model.DailyPoint{},
 		Fingerprints: []*model.TargetFingerprint{},
 	}

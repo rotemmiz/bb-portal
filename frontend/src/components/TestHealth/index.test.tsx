@@ -181,7 +181,7 @@ test("renders the tabs from the response", async () => {
     (a) => a.textContent === FOO_TEST,
   );
   expect(link?.getAttribute("href")).toBe(
-    "/tests/health/%252F%252Fapp%252Ffoo%253Afoo_test?source=main&windowDays=14",
+    "/tests/health/target?label=%2F%2Fapp%2Ffoo%3Afoo_test&source=main&windowDays=14",
   );
 
   await click(tab("Flaky"));

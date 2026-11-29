@@ -119,8 +119,11 @@ type TargetFingerprint struct {
 }
 
 type TargetHealth struct {
-	Label        string               `json:"label"`
-	Source       *string              `json:"source,omitempty"`
+	Label  string  `json:"label"`
+	Source *string `json:"source,omitempty"`
+	// Whether test logs are scanned, as in TestHealth. Without it, there are
+	// no fingerprints.
+	LogScanning  bool                 `json:"logScanning"`
 	Daily        []*DailyPoint        `json:"daily"`
 	Fingerprints []*TargetFingerprint `json:"fingerprints"`
 	Slow         *SlowTest            `json:"slow,omitempty"`

@@ -9,25 +9,32 @@ import {
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
-import { labelFromParam, labelParam } from "./common";
+import { targetSearchSchema } from "./common";
+import { targetHealthUrl } from "./copyAsTask";
 
 const LABEL = "//app/foo:foo_test";
 
-/** The label the /tests/health/$label route reads from `path`. */
-async function labelAt(path: string): Promise<string> {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+/** A router with the /tests/health/target route, at `path`. */
+function targetRouter(path: string) {
   const rootRoute = createRootRoute({ component: Outlet });
-  const labelRoute = createRoute({
+  const targetRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/tests/health/$label",
-    component: function Label() {
-      return <>{labelFromParam(labelRoute.useParams().label)}</>;
+    path: "/tests/health/target",
+    validateSearch: (s: Record<string, unknown>) => targetSearchSchema.parse(s),
+    component: function Target() {
+      return <>{targetRoute.useSearch().label}</>;
     },
   });
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([labelRoute]),
+  return createRouter({
+    routeTree: rootRoute.addChildren([targetRoute]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
+}
+
+/** The label the target route reads at `path`. */
+async function labelAt(path: string): Promise<string> {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const router = targetRouter(path);
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => {
@@ -38,24 +45,23 @@ async function labelAt(path: string): Promise<string> {
   return text;
 }
 
-test("a label survives the path, with no // left after one decoding", async () => {
-  const router = createRouter({
-    routeTree: createRootRoute(),
-    history: createMemoryHistory(),
-  });
-  const href = router.buildLocation({
-    to: "/tests/health/$label",
-    params: { label: labelParam(LABEL) },
+test("a label with //, / and : round-trips through the search param", async () => {
+  const href = targetRouter("/").buildLocation({
+    to: "/tests/health/target",
+    search: { label: LABEL },
   } as never).href;
-  expect(href).toBe("/tests/health/%252F%252Fapp%252Ffoo%253Afoo_test");
-  // What an HTTP server routes on: no empty path segments to clean up.
-  expect(decodeURIComponent(href)).not.toContain("//");
+  // Encoded once, in the query: the path has nothing for a server to clean.
+  expect(href).toBe("/tests/health/target?label=%2F%2Fapp%2Ffoo%3Afoo_test");
+  expect(href).not.toContain("%25");
 
   expect(await labelAt(href)).toBe(LABEL);
 });
 
-test("a label encoded once in the path is read too", async () => {
-  expect(await labelAt(`/tests/health/${encodeURIComponent(LABEL)}`)).toBe(
-    LABEL,
+test("the URL of a copied task opens the same label", async () => {
+  const url = new URL(
+    targetHealthUrl("https://portal.example.com", LABEL, "main", 14),
   );
+  expect(url.pathname).toBe("/tests/health/target");
+  expect(url.search).not.toContain("%25");
+  expect(await labelAt(`${url.pathname}${url.search}`)).toBe(LABEL);
 });

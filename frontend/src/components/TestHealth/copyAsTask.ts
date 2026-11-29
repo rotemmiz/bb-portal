@@ -1,9 +1,5 @@
 import type { HealthFingerprint } from "./queries";
 
-// The same encoding as labelParam in common.tsx, which imports React.
-const labelPath = (label: string) =>
-  encodeURIComponent(encodeURIComponent(label));
-
 export type { HealthFingerprint };
 
 export interface CopyAsTaskInput {
@@ -65,10 +61,11 @@ export function targetHealthUrl(
   windowDays: number,
 ): string {
   const params = new URLSearchParams({
+    label,
     source,
     windowDays: String(windowDays),
   });
-  return `${portalUrl}/tests/health/${labelPath(label)}?${params}`;
+  return `${portalUrl}/tests/health/target?${params}`;
 }
 
 /**

@@ -133,6 +133,7 @@ export const TARGET_HEALTH = gql(/* GraphQL */ `
     targetHealth(label: $label, source: $source, windowDays: $windowDays) {
       label
       source
+      logScanning
       daily {
         ...HealthDailyPoint
       }

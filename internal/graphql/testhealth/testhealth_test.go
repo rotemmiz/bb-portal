@@ -505,8 +505,14 @@ func TestLogScanningOffFlag(t *testing.T) {
 	h = health(t, f.service(ServiceConfig{DefaultSource: "main"}), adminContext(), HealthArgs{})
 	require.False(t, h.LogScanning)
 	require.Len(t, h.Slowest, 1)
+	target, err = f.service(ServiceConfig{DefaultSource: "main"}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
+	require.NoError(t, err)
+	require.False(t, target.LogScanning)
 	h = health(t, f.service(ServiceConfig{DefaultSource: "main", LogScanning: true}), adminContext(), HealthArgs{})
 	require.True(t, h.LogScanning)
+	target, err = f.service(ServiceConfig{DefaultSource: "main", LogScanning: true}).Target(adminContext(), TargetArgs{Label: "//pkg:test", WindowDays: 14})
+	require.NoError(t, err)
+	require.True(t, target.LogScanning)
 }
 
 func TestBadFirstInSpecific(t *testing.T) {

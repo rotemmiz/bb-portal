@@ -17,6 +17,7 @@ import {
   ExpandIcon,
   formatDay,
   HealthScopeContext,
+  LogScanningNotConfigured,
   ProblemCell,
 } from "./common";
 import { FingerprintDetail } from "./FingerprintDetail";
@@ -272,8 +273,10 @@ export const TargetHealthPage: React.FC<Props> = ({
             }
             onRow={() => ({ "data-fingerprint-row": true }) as never}
             locale={{
-              emptyText: (
-                <Empty description="No errors found in the logs. Errors are only found when log scanning is configured." />
+              emptyText: health.logScanning ? (
+                <Empty description="No errors found in the logs" />
+              ) : (
+                <LogScanningNotConfigured />
               ),
             }}
             expandable={{

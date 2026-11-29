@@ -153,31 +153,37 @@ export function testHealthResponse({
   };
 }
 
-export function targetHealthResponse({ latest = true } = {}) {
+export function targetHealthResponse({
+  latest = true,
+  logScanning = true,
+} = {}) {
   return {
     targetHealth: {
       __typename: "TargetHealth" as const,
       label: FOO_TEST,
       source: "main",
+      logScanning,
       daily: DAILY,
-      fingerprints: [
-        {
-          __typename: "TargetFingerprint" as const,
-          label: FOO_TEST,
-          runsWith: 12,
-          occurrences: 48,
-          shared: false,
-          fingerprint: NPE_FINGERPRINT,
-        },
-        {
-          __typename: "TargetFingerprint" as const,
-          label: FOO_TEST,
-          runsWith: 10,
-          occurrences: 20,
-          shared: true,
-          fingerprint: SHARED_FINGERPRINT,
-        },
-      ],
+      fingerprints: logScanning
+        ? [
+            {
+              __typename: "TargetFingerprint" as const,
+              label: FOO_TEST,
+              runsWith: 12,
+              occurrences: 48,
+              shared: false,
+              fingerprint: NPE_FINGERPRINT,
+            },
+            {
+              __typename: "TargetFingerprint" as const,
+              label: FOO_TEST,
+              runsWith: 10,
+              occurrences: 20,
+              shared: true,
+              fingerprint: SHARED_FINGERPRINT,
+            },
+          ]
+        : [],
       slow: {
         __typename: "SlowTest" as const,
         label: FOO_TEST,

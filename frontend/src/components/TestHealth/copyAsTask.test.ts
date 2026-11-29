@@ -70,7 +70,7 @@ test("formats a test-specific fingerprint as a Markdown task", () => {
     ## Example
 
     - Invocation: https://portal.example.com/bazel-invocations/00000000-0000-4000-8000-000000000001
-    - Test health: https://portal.example.com/tests/health/%252F%252Fapp%252Ffoo%253Afoo_test?source=main&windowDays=14
+    - Test health: https://portal.example.com/tests/health/target?label=%2F%2Fapp%2Ffoo%3Afoo_test&source=main&windowDays=14
 
     ## Done when
 

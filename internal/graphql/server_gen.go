@@ -696,6 +696,7 @@ type ComplexityRoot struct {
 		Fingerprints func(childComplexity int) int
 		Flaky        func(childComplexity int) int
 		Label        func(childComplexity int) int
+		LogScanning  func(childComplexity int) int
 		Slow         func(childComplexity int) int
 		Source       func(childComplexity int) int
 	}
@@ -4017,6 +4018,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TargetHealth.Label(childComplexity), true
+	case "TargetHealth.logScanning":
+		if e.ComplexityRoot.TargetHealth.LogScanning == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TargetHealth.LogScanning(childComplexity), true
 	case "TargetHealth.slow":
 		if e.ComplexityRoot.TargetHealth.Slow == nil {
 			break
@@ -5975,6 +5982,8 @@ func (ec *executionContext) childFields_TargetHealth(ctx context.Context, field 
 		return ec.fieldContext_TargetHealth_label(ctx, field)
 	case "source":
 		return ec.fieldContext_TargetHealth_source(ctx, field)
+	case "logScanning":
+		return ec.fieldContext_TargetHealth_logScanning(ctx, field)
 	case "daily":
 		return ec.fieldContext_TargetHealth_daily(ctx, field)
 	case "fingerprints":
@@ -17593,6 +17602,29 @@ func (ec *executionContext) _TargetHealth_source(ctx context.Context, field grap
 }
 func (ec *executionContext) fieldContext_TargetHealth_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("TargetHealth", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _TargetHealth_logScanning(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TargetHealth_logScanning(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LogScanning, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TargetHealth_logScanning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TargetHealth", field, false, false, errors.New("field of type Boolean does not have child fields"))
 }
 
 func (ec *executionContext) _TargetHealth_daily(ctx context.Context, field graphql.CollectedField, obj *model.TargetHealth) (ret graphql.Marshaler) {
@@ -51278,6 +51310,11 @@ func (ec *executionContext) _TargetHealth(ctx context.Context, sel ast.Selection
 		case "source":
 			out.Values[i] = ec._TargetHealth_source(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "logScanning":
+			out.Values[i] = ec._TargetHealth_logScanning(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		case "daily":

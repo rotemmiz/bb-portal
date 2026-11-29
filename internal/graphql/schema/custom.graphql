@@ -258,6 +258,11 @@ type DailyPoint {
 type TargetHealth {
   label: String!
   source: String
+  """
+  Whether test logs are scanned, as in TestHealth. Without it, there are
+  no fingerprints.
+  """
+  logScanning: Boolean!
   daily: [DailyPoint!]!
   fingerprints: [TargetFingerprint!]!
   slow: SlowTest
