@@ -382,7 +382,7 @@ func (a *Analyzer) runBatch(ctx context.Context) (b batchResult, err error) {
 	return b, a.finishSpan(span, errors.Join(errs...))
 }
 
-func (a *Analyzer) finishSpan(span trace.Span, err error) error {
+func (*Analyzer) finishSpan(span trace.Span, err error) error {
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "test health analyzer batch failed")
@@ -464,7 +464,8 @@ func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsR
 	span.SetAttributes(
 		attribute.Int64("logs_scanned", stats.logsScanned),
 		attribute.Int64("bytes_read", stats.bytesRead),
-		attribute.Int64("read_errors", stats.readErrors))
+		attribute.Int64("read_errors", stats.readErrors),
+	)
 
 	if err := a.completeRetrying(ctx, row, source, rollups, findings, stats); err != nil {
 		return outcome(err), false, a.finishSpan(span, err)

@@ -454,7 +454,7 @@ func createBlobAccess(
 func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) testhealth.ServiceConfig {
 	return testhealth.ServiceConfig{
 		PageDefaultSource: configuration.GetPageDefaultSource(),
-		LogScanning:   configuration.GetLogScanning() != nil,
+		LogScanning:       configuration.GetLogScanning() != nil,
 		// Empty means all sources.
 		LogScanningSources: configuration.GetLogScanning().GetSources(),
 		// Zero selects the default.

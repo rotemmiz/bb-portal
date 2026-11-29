@@ -184,7 +184,7 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) config() analyzer.Config {
+func (*fixture) config() analyzer.Config {
 	return analyzer.Config{
 		Classifier: sources.Classifier{
 			Rules:   []sources.Rule{{Name: "ci", Field: "username", Re: regexp.MustCompile(`^ci-bot$`)}},

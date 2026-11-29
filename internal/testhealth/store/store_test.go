@@ -316,8 +316,8 @@ func TestDeleteExpiredFingerprintsInUTC(t *testing.T) {
 		})
 		require.NoError(t, err)
 	}
-	upsert(1, cutoff.Add(-time.Hour))   // before the cutoff: deleted
-	upsert(2, cutoff.Add(6*time.Hour))  // on the cutoff day: kept
+	upsert(1, cutoff.Add(-time.Hour))  // before the cutoff: deleted
+	upsert(2, cutoff.Add(6*time.Hour)) // on the cutoff day: kept
 	// The test database has a single connection, so this applies to the
 	// statement below. Midnight here is noon UTC.
 	_, err := conn.ExecContext(ctx, "SET TIME ZONE 'Etc/GMT+12'")
