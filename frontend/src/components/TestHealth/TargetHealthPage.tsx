@@ -69,7 +69,7 @@ export function dailyChartOption(daily: DailyPoint[]): EChartsOption {
       ),
       bar(
         "Crashes",
-        "#8e4ec6",
+        STATUS_COLORS.CRASHED,
         daily.map((d) => d.crashes),
       ),
       {
@@ -220,6 +220,14 @@ export const TargetHealthPage: React.FC<Props> = ({
     <HealthScopeContext.Provider value={scope}>
       <Space orientation="vertical" size="middle" className={styles.page}>
         {header}
+        {error && (
+          <Alert
+            type="warning"
+            showIcon
+            title="Could not refresh the health of this test"
+            description={error.message}
+          />
+        )}
         <Typography.Text type="secondary">
           Last {windowDays} days
           {health.source ? ` of the ${health.source} build source` : ""}
@@ -271,7 +279,6 @@ export const TargetHealthPage: React.FC<Props> = ({
             pagination={
               health.fingerprints.length > 20 ? { pageSize: 20 } : false
             }
-            onRow={() => ({ "data-fingerprint-row": true }) as never}
             locale={{
               emptyText: health.logScanning ? (
                 <Empty description="No errors found in the logs" />

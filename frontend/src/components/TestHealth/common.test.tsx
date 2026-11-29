@@ -22,7 +22,7 @@ function targetRouter(path: string) {
     path: "/tests/health/target",
     validateSearch: (s: Record<string, unknown>) => targetSearchSchema.parse(s),
     component: function Target() {
-      return <>{targetRoute.useSearch().label}</>;
+      return <>{targetRoute.useSearch().label ?? "no label"}</>;
     },
   });
   return createRouter({
@@ -64,4 +64,9 @@ test("the URL of a copied task opens the same label", async () => {
   expect(url.pathname).toBe("/tests/health/target");
   expect(url.search).not.toContain("%25");
   expect(await labelAt(`${url.pathname}${url.search}`)).toBe(LABEL);
+});
+
+test("a missing or empty label is no label, not an error", async () => {
+  expect(await labelAt("/tests/health/target")).toBe("no label");
+  expect(await labelAt("/tests/health/target?label=")).toBe("no label");
 });

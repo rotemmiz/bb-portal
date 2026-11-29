@@ -1,3 +1,4 @@
+import { formatDay } from "./format";
 import type { HealthFingerprint } from "./queries";
 
 export type { HealthFingerprint };
@@ -44,8 +45,6 @@ function fenced(s: string, info: string): string {
   return `${fence}${info}\n${s.replace(/\n+$/, "")}\n${fence}`;
 }
 
-const day = (t: string) => new Date(t).toISOString().slice(0, 10);
-
 function shortName(f: HealthFingerprint): string {
   const name = f.exceptionType || f.message.split("\n")[0];
   return name.length > MAX_TITLE_LENGTH
@@ -60,11 +59,9 @@ export function targetHealthUrl(
   source: string,
   windowDays: number,
 ): string {
-  const params = new URLSearchParams({
-    label,
-    source,
-    windowDays: String(windowDays),
-  });
+  const params = new URLSearchParams({ label });
+  if (source) params.set("source", source);
+  params.set("windowDays", String(windowDays));
   return `${portalUrl}/tests/health/target?${params}`;
 }
 
@@ -84,8 +81,8 @@ export function copyAsTask({
   const lines: string[] = [];
   lines.push(
     label
-      ? `# Fix ${shortName(f)} in ${label}`
-      : `# Fix shared problem: ${shortName(f)}`,
+      ? `# Fix ${inlineCode(shortName(f))} in ${inlineCode(label)}`
+      : `# Fix shared problem: ${inlineCode(shortName(f))}`,
     "",
   );
 
@@ -114,12 +111,14 @@ export function copyAsTask({
   lines.push(
     "## How often",
     "",
-    `In the last ${windowDays} days of the ${inlineCode(source)} build source:`,
+    source
+      ? `In the last ${windowDays} days of the ${inlineCode(source)} build source:`
+      : `In the last ${windowDays} days:`,
     "",
     `- Runs whose log contains it: ${runsWith}`,
     `- Occurrences: ${occurrences}`,
-    `- First seen: ${day(f.firstSeen)}`,
-    `- Last seen: ${day(f.lastSeen)}`,
+    `- First seen: ${formatDay(f.firstSeen)}`,
+    `- Last seen: ${formatDay(f.lastSeen)}`,
     "",
   );
 

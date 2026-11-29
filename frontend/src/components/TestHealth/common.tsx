@@ -28,7 +28,10 @@ export const useHealthScope = () => useContext(HealthScopeContext);
  * The label is a search param rather than a path segment: HTTP servers
  * decode and clean the slashes of a path before routing.
  */
-export const targetSearchSchema = z.object({ label: z.string().min(1) });
+export const targetSearchSchema = z.object({
+  // Missing or empty: the page explains that no test was given.
+  label: z.string().min(1).optional().catch(undefined),
+});
 
 /** A label linking to its health page, in the current source and window. */
 export const LabelLink: React.FC<{ label: string }> = ({ label }) => {
@@ -130,5 +133,4 @@ export const LogScanningNotConfigured: React.FC = () => (
   />
 );
 
-/** A date in the window, e.g. 2026-11-27 (UTC, like the daily rollups). */
-export const formatDay = (t: string) => new Date(t).toISOString().slice(0, 10);
+export { formatDay } from "./format";

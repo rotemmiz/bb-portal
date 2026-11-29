@@ -36,7 +36,7 @@ test("formats a test-specific fingerprint as a Markdown task", () => {
     portalUrl: "https://portal.example.com",
   });
   expect(md).toMatchInlineSnapshot(`
-    "# Fix java.lang.NullPointerException in //app/foo:foo_test
+    "# Fix \`java.lang.NullPointerException\` in \`//app/foo:foo_test\`
 
     ## What
 
@@ -98,7 +98,7 @@ test("formats a shared fingerprint with the labels it was seen in", () => {
     windowDays: 7,
     portalUrl: "https://portal.example.com",
   });
-  expect(md).toContain("# Fix shared problem: Failed to get host name");
+  expect(md).toContain("# Fix shared problem: `Failed to get host name`\n");
   expect(md).toContain("- Kind: error\n");
   expect(md).not.toContain("- Type:");
   expect(md).not.toContain("- Top frame:");
@@ -123,4 +123,73 @@ test("keeps inline code intact when the message contains backticks", () => {
     portalUrl: "https://portal.example.com",
   });
   expect(md).toContain("- Message: `` bad `value` second line ``");
+});
+
+const INJECTIONS = [
+  ["HTML", "<b>x</b>"],
+  ["a link", "[x](http://y)"],
+  ["a mention", "@someone"],
+];
+
+for (const [name, text] of INJECTIONS) {
+  test(`keeps ${name} in the message out of the title's Markdown`, () => {
+    const md = copyAsTask({
+      label: "//app/foo:foo_test",
+      fingerprint: { ...FINGERPRINT, exceptionType: null, message: text },
+      runsWith: 1,
+      source: "main",
+      windowDays: 14,
+      portalUrl: "https://portal.example.com",
+    });
+    expect(md.split("\n")[0]).toBe(
+      `# Fix \`${text}\` in \`//app/foo:foo_test\``,
+    );
+  });
+}
+
+test("keeps a label with Markdown characters inside inline code", () => {
+  const md = copyAsTask({
+    label: "//app/foo:[x](y)_<b>@x",
+    fingerprint: FINGERPRINT,
+    runsWith: 1,
+    source: "main",
+    windowDays: 14,
+    portalUrl: "https://portal.example.com",
+  });
+  expect(md.split("\n")[0]).toBe(
+    "# Fix `java.lang.NullPointerException` in `//app/foo:[x](y)_<b>@x`",
+  );
+});
+
+test("uses a longer backtick run in the title when the message has backticks", () => {
+  const md = copyAsTask({
+    fingerprint: {
+      ...FINGERPRINT,
+      exceptionType: null,
+      message: "bad `value` and ``more``",
+    },
+    runsWith: 1,
+    source: "main",
+    windowDays: 14,
+    portalUrl: "https://portal.example.com",
+  });
+  expect(md.split("\n")[0]).toBe(
+    "# Fix shared problem: ``` bad `value` and ``more`` ```",
+  );
+});
+
+test("leaves out an empty source", () => {
+  const md = copyAsTask({
+    label: "//app/foo:foo_test",
+    fingerprint: FINGERPRINT,
+    runsWith: 1,
+    source: "",
+    windowDays: 14,
+    portalUrl: "https://portal.example.com",
+  });
+  expect(md).toContain("In the last 14 days:\n");
+  expect(md).not.toContain("build source");
+  expect(md).toContain(
+    "/tests/health/target?label=%2F%2Fapp%2Ffoo%3Afoo_test&windowDays=14\n",
+  );
 });

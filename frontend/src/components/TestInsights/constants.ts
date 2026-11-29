@@ -14,6 +14,7 @@ export const STATUS_COLORS = {
   FLAKY: "#d18a00",
   FAILED: "#e5484d",
   TIMEOUT: "#e5484d",
+  CRASHED: "#8e4ec6",
   CACHED: "#adb5bd",
   RUNNING: "#2f6fed",
   NO_RESULT: "#ced4da",

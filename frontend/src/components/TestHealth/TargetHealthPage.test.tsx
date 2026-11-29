@@ -137,7 +137,7 @@ test("renders the daily chart and the fingerprints, with shared ones tagged", as
   expect(series.Crashes).toEqual([0, 0, 1]);
   expect(series["Median duration"]).toEqual([60, 90, 120]);
 
-  const rows = [...container.querySelectorAll("[data-fingerprint-row]")];
+  const rows = [...container.querySelectorAll("tr.ant-table-row")];
   expect(rows).toHaveLength(2);
   expect(rows[0].textContent).toContain(NPE_FINGERPRINT.exceptionType);
   expect(rows[0].textContent).not.toContain("Shared");
@@ -186,7 +186,7 @@ test("says log scanning is not configured instead of an empty list", async () =>
   await waitFor(() => text().includes("Log scanning is not configured"));
   expect(text()).toContain("Log scanning is not configured");
   expect(text()).not.toContain("No errors found in the logs");
-  expect(container.querySelectorAll("[data-fingerprint-row]")).toHaveLength(0);
+  expect(container.querySelectorAll("tr.ant-table-row")).toHaveLength(0);
 });
 
 test("says no errors were found when logs are scanned", async () => {

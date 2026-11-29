@@ -162,11 +162,11 @@ test("renders the tabs from the response", async () => {
     (t) => t.textContent,
   );
   expect(tabs).toEqual([
-    "Shared problems1",
-    "Slow2",
-    "Flaky1",
-    "Crashes1",
-    "Errors & bad exceptions1",
+    "Shared problems, 1",
+    "Slow, 2",
+    "Flaky, 1",
+    "Crashes, 1",
+    "Errors & bad exceptions, 1",
   ]);
   // The shared tab is the default when logs are scanned.
   expect(text()).toContain(SHARED_FINGERPRINT.message);
@@ -224,6 +224,9 @@ test("defaults to the slow tab when log scanning is not configured", async () =>
   ]);
   await waitFor(() => text().includes(FOO_TEST));
   expect(tab("Slow").getAttribute("aria-selected")).toBe("true");
+  // No counts that would read as healthy on the tabs without log findings.
+  expect(tab("Shared problems").textContent).toBe("Shared problems");
+  expect(tab("Errors").textContent).toBe("Errors & bad exceptions");
 });
 
 test("the source selector defaults to the source of the response", async () => {
@@ -296,7 +299,7 @@ test("copies a finding as a task", async () => {
   if (button) await click(button);
   await waitFor(() => writeText.mock.calls.length > 0);
   expect(writeText.mock.calls[0][0]).toContain(
-    "# Fix shared problem: Failed to get host name",
+    "# Fix shared problem: `Failed to get host name`",
   );
   await waitFor(
     () => document.body.textContent?.includes("Task copied") ?? false,
@@ -320,7 +323,7 @@ test("shows the task to copy by hand without a clipboard", async () => {
   if (button) await click(button);
   await waitFor(() => container.querySelector("textarea") !== null);
   expect(container.querySelector("textarea")?.value).toContain(
-    `# Fix java.lang.NullPointerException in ${FOO_TEST}`,
+    `# Fix \`java.lang.NullPointerException\` in \`${FOO_TEST}\``,
   );
 });
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@apollo/client/react";
-import { Alert, Empty, Input, Select, Skeleton, Space, Tabs } from "antd";
+import { Alert, Empty, Input, Select, Skeleton, Space, Spin, Tabs } from "antd";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import z from "zod";
@@ -166,9 +166,15 @@ export const TestHealthPage: React.FC<Props> = ({ search, onSearchChange }) => {
   const activeTab = search.tab ?? defaultTab;
   const logFindings = (node: React.ReactNode) =>
     health.logScanning ? node : <LogScanningNotConfigured />;
-  const count = (n: number) => (
-    <span className={styles.tabCount}>{n.toLocaleString("en-US")}</span>
-  );
+  // Counts are separated for screen readers, and left out of the log
+  // tabs when there are no log findings to count.
+  const count = (n: number, fromLogs = false) =>
+    fromLogs && !health.logScanning ? null : (
+      <span className={styles.tabCount}>
+        <span className={styles.srOnly}>, </span>
+        {n.toLocaleString("en-US")}
+      </span>
+    );
 
   return (
     <HealthScopeContext.Provider value={scope}>
@@ -182,52 +188,59 @@ export const TestHealthPage: React.FC<Props> = ({ search, onSearchChange }) => {
             description={error.message}
           />
         )}
-        <HealthKpis health={health} windowDays={windowDays} />
-        <Tabs
-          activeKey={activeTab}
-          onChange={(key) => onSearchChange({ tab: key as HealthTab })}
-          items={[
-            {
-              key: "shared",
-              label: <>Shared problems{count(health.sharedProblems.length)}</>,
-              children: logFindings(
-                <SharedProblems problems={health.sharedProblems} />,
-              ),
-            },
-            {
-              key: "slow",
-              label: <>Slow{count(health.slowest.length)}</>,
-              children: (
-                <SlowTests
-                  slowest={health.slowest}
-                  slowedDown={health.slowedDown}
-                />
-              ),
-            },
-            {
-              key: "flaky",
-              label: <>Flaky{count(health.flaky.length)}</>,
-              children: <FlakyTests flaky={health.flaky} />,
-            },
-            {
-              key: "crashes",
-              label: <>Crashes{count(health.crashing.length)}</>,
-              children: <CrashingTests crashing={health.crashing} />,
-            },
-            {
-              key: "errors",
-              label: (
-                <>
-                  Errors &amp; bad exceptions
-                  {count(health.testSpecificErrors.length)}
-                </>
-              ),
-              children: logFindings(
-                <ErrorsTab errors={health.testSpecificErrors} />,
-              ),
-            },
-          ]}
-        />
+        {/* While other filters load, the shown data is the previous one. */}
+        <Spin spinning={loading && !data} delay={200}>
+          <HealthKpis health={health} windowDays={windowDays} />
+          <Tabs
+            activeKey={activeTab}
+            onChange={(key) => onSearchChange({ tab: key as HealthTab })}
+            items={[
+              {
+                key: "shared",
+                label: (
+                  <>
+                    Shared problems{count(health.sharedProblems.length, true)}
+                  </>
+                ),
+                children: logFindings(
+                  <SharedProblems problems={health.sharedProblems} />,
+                ),
+              },
+              {
+                key: "slow",
+                label: <>Slow{count(health.slowest.length)}</>,
+                children: (
+                  <SlowTests
+                    slowest={health.slowest}
+                    slowedDown={health.slowedDown}
+                  />
+                ),
+              },
+              {
+                key: "flaky",
+                label: <>Flaky{count(health.flaky.length)}</>,
+                children: <FlakyTests flaky={health.flaky} />,
+              },
+              {
+                key: "crashes",
+                label: <>Crashes{count(health.crashing.length)}</>,
+                children: <CrashingTests crashing={health.crashing} />,
+              },
+              {
+                key: "errors",
+                label: (
+                  <>
+                    Errors &amp; bad exceptions
+                    {count(health.testSpecificErrors.length, true)}
+                  </>
+                ),
+                children: logFindings(
+                  <ErrorsTab errors={health.testSpecificErrors} />,
+                ),
+              },
+            ]}
+          />
+        </Spin>
       </Space>
     </HealthScopeContext.Provider>
   );
