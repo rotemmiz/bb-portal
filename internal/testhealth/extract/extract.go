@@ -1,7 +1,17 @@
 // Package extract finds errors, exceptions and crashes in test logs and
 // groups them into stable fingerprints. It is a pure, streaming, line-oriented
-// function of its input: it never holds more than one line plus the current
-// stack block in memory.
+// function of its input. Besides the current line (at most 8 KiB) and the
+// current stack block (at most 40 excerpt lines), it holds the distinct
+// fingerprints found so far, each with an excerpt of at most 4 KiB and a
+// message of at most 8 KiB, up to 1000 or 20 times Options.MaxFingerprints,
+// whichever is more; further distinct fingerprints are dropped. With the
+// defaults that bounds the memory of one Extract call to about 12 MiB in the
+// worst case, and usually far less, as messages are short.
+//
+// Terminal escape sequences (colours) are removed from each line before it is
+// looked at. An error line immediately followed by the exception it logs
+// gives one finding, the exception, with the error line kept at the start of
+// its excerpt.
 package extract
 
 import (
@@ -60,7 +70,9 @@ type Finding struct {
 // Result is the outcome of Extract.
 type Result struct {
 	Findings []Finding
-	// ErrorLines counts error-level lines (not ignored).
+	// ErrorLines counts error-level lines (not ignored), except those
+	// immediately followed by the exception they log, which count as that
+	// exception.
 	ErrorLines int
 	// Exceptions counts exception and panic occurrences (not ignored).
 	Exceptions int
@@ -90,6 +102,17 @@ type block struct {
 	goFunc    string // go: function of the pending frame
 	valid     bool
 	cppSanitz bool
+	// context is the error line that immediately preceded the block and
+	// is recorded as part of it, or on its own if the block turns out not
+	// to be an exception.
+	context *pendingError
+}
+
+// pendingError is an error line whose recording waits for the next line,
+// which may start the exception it logs.
+type pendingError struct {
+	line, msg string
+	lineNo    int
 }
 
 type extractor struct {
@@ -99,6 +122,8 @@ type extractor struct {
 	seq   int
 	line  int
 	cur   *block
+	// pending is the error line of the previous line, if any.
+	pending *pendingError
 	// Retry bookkeeping.
 	lastRetry int
 	retryUsed bool
@@ -123,6 +148,7 @@ func Extract(r io.Reader, opts Options) (Result, error) {
 		}
 		if err != nil {
 			e.flush()
+			e.recordPending()
 			if errors.Is(err, io.EOF) {
 				break
 			}
@@ -171,16 +197,30 @@ func clean(b []byte) string {
 }
 
 func (e *extractor) processLine(line string) {
+	if strings.IndexByte(line, '\x1b') >= 0 {
+		line = ansiEscape.ReplaceAllString(line, "")
+	}
+	// e.pending is only set between a line that has no block and the
+	// next one.
 	if e.cur != nil {
 		if e.consume(line) {
 			return
 		}
 		e.flush()
 	}
-	started := e.markers(line)
 	if e.startBlock(line) {
+		if p := e.pending; p != nil && e.cur.kind == KindException {
+			// The exception logged by the preceding error line.
+			e.pending = nil
+			e.cur.context = p
+			e.cur.excerpt = append([]string{p.line}, e.cur.excerpt...)
+		}
+		e.recordPending()
+		e.markers(line)
 		return
 	}
+	e.recordPending()
+	started := e.markers(line)
 	if e.errorLine(line) || e.extraPatterns(line) || started {
 		return
 	}
@@ -194,13 +234,13 @@ func (e *extractor) processLine(line string) {
 func (e *extractor) markers(line string) bool {
 	found := false
 	for _, m := range crashMarkers {
-		i := strings.Index(line, m)
-		if i < 0 {
+		i := strings.Index(line, m.text)
+		if i < 0 || (m.atStart && i != 0) {
 			continue
 		}
 		msg := line[i:]
-		if m == "hs_err_pid" {
-			msg = m
+		if m.text == "hs_err_pid" {
+			msg = m.text
 		}
 		e.record(KindCrash, "", msg, "", false, []string{line}, e.line, e.line)
 		found = true
@@ -378,8 +418,19 @@ func (e *extractor) isFramework(s string) bool {
 func (e *extractor) flush() {
 	b := e.cur
 	e.cur = nil
-	if b == nil || !b.valid {
+	if b == nil {
 		return
+	}
+	if !b.valid {
+		if b.context != nil {
+			e.pending = b.context
+			e.recordPending()
+		}
+		return
+	}
+	start := b.start
+	if b.context != nil {
+		start = b.context.lineNo
 	}
 	bad := false
 	switch b.lang {
@@ -392,7 +443,7 @@ func (e *extractor) flush() {
 			}
 		}
 	}
-	e.record(b.kind, b.typ, b.msg, b.top, bad, b.excerpt, b.start, b.last)
+	e.record(b.kind, b.typ, b.msg, b.top, bad, b.excerpt, start, b.last)
 }
 
 func (e *extractor) isBadType(t string) bool {
@@ -437,8 +488,20 @@ func (e *extractor) errorLine(line string) bool {
 	if m == nil {
 		return false
 	}
-	e.record(KindError, "", msg, "", false, []string{line}, e.line, e.line)
+	// Recorded once the next line shows whether it starts the exception
+	// this line logs.
+	e.pending = &pendingError{line: line, msg: msg, lineNo: e.line}
 	return true
+}
+
+// recordPending records the pending error line, if any, on its own.
+func (e *extractor) recordPending() {
+	p := e.pending
+	if p == nil {
+		return
+	}
+	e.pending = nil
+	e.record(KindError, "", p.msg, "", false, []string{p.line}, p.lineNo, p.lineNo)
 }
 
 // messageAfterLogger drops "[thread] logger [] - " style prefixes that follow

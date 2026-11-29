@@ -38,3 +38,31 @@ func TestNormalizeSameHash(t *testing.T) {
 		t.Error("hashes differ")
 	}
 }
+
+func TestNormalizeKeyValues(t *testing.T) {
+	// Values of key=value pairs vary between runs.
+	pairs := [][2]string{
+		{"cache miss name=foo-cache size=12", "cache miss name=bar-cache size=7"},
+		{"connect failed host=db-1.example.com:5432", "connect failed host=db-2.example.com:5433"},
+		{"bad state (user=alice, role=admin)", "bad state (user=bob, role=viewer)"},
+	}
+	for _, p := range pairs {
+		if a, b := Normalize(p[0]), Normalize(p[1]); a != b {
+			t.Errorf("%q -> %q differs from %q -> %q", p[0], a, p[1], b)
+		}
+	}
+	if got := Normalize("cache miss name=foo-cache"); got != "cache miss name=<v>" {
+		t.Errorf("got %q", got)
+	}
+	// Messages that differ in more than the values stay apart.
+	distinct := [][2]string{
+		{"failed to open cache name=foo", "failed to close cache name=foo"},
+		{"cache miss name=foo", "cache miss id=foo"},
+		{"timeout reading name=a", "timeout writing name=b"},
+	}
+	for _, p := range distinct {
+		if Normalize(p[0]) == Normalize(p[1]) {
+			t.Errorf("%q and %q collapsed to %q", p[0], p[1], Normalize(p[0]))
+		}
+	}
+}

@@ -17,6 +17,9 @@ var normalizers = []struct {
 	{regexp.MustCompile(`(^|[^A-Za-z0-9])'[^']*'`), "${1}<str>"},
 	{regexp.MustCompile(`\[[^\]\[]*\d[^\]\[]*\]`), "[<thread>]"},
 	{regexp.MustCompile(`(?:[A-Za-z]:)?(?:/[\w.@+~-]+){2,}/?`), "<path>"},
+	// The value of a key=value pair (name=foo-cache, host=db-1:5432),
+	// up to a space or a closing delimiter. The key is kept.
+	{regexp.MustCompile(`\b([A-Za-z_][\w.-]*)=[^\s,;)\]}>]+`), "${1}=<v>"},
 }
 
 var (
@@ -26,8 +29,9 @@ var (
 )
 
 // Normalize replaces the volatile parts of a message (timestamps, UUIDs,
-// quoted strings, bracketed thread names, paths, hex values and numbers) with
-// placeholders so that equivalent messages compare equal.
+// quoted strings, bracketed thread names, paths, values of key=value pairs,
+// hex values and numbers) with placeholders so that equivalent messages
+// compare equal.
 func Normalize(s string) string {
 	if len(s) > maxLineBytes {
 		s = s[:maxLineBytes]

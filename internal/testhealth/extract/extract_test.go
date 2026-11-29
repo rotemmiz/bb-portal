@@ -306,3 +306,76 @@ func TestBareErrorMessageKeptIntact(t *testing.T) {
 		t.Fatalf("unexpected %+v", res.Findings)
 	}
 }
+
+func TestFatalErrorMarkerAnchored(t *testing.T) {
+	// A test that prints the phrase, or a compiler diagnostic, is no crash.
+	for _, line := range []string{
+		`--- PASS: TestParse (0.00s): input "fatal error: x" handled`,
+		"foo.c:1:10: fatal error: bar.h: No such file or directory",
+	} {
+		if res := run(t, line+"\n", DefaultOptions()); res.Crash {
+			t.Errorf("%q: false crash %+v", line, res.Findings)
+		}
+	}
+	if res := run(t, "fatal error: concurrent map writes\n", DefaultOptions()); !res.Crash {
+		t.Error("Go runtime fatal error not detected")
+	}
+}
+
+func TestANSIColoursStripped(t *testing.T) {
+	in := "\x1b[31mERROR\x1b[0m connect failed\n" +
+		"\x1b[1;31m2025-01-02 03:04:05 ERROR\x1b[0m [main] app.Server - bind failed\n" +
+		"\x1b[31mfatal error: all goroutines are asleep - deadlock!\x1b[0m\n"
+	res := run(t, in, DefaultOptions())
+	if res.ErrorLines != 2 || !res.Crash {
+		t.Fatalf("unexpected %+v", res)
+	}
+	for _, f := range res.Findings {
+		if strings.Contains(f.Message, "\x1b") || strings.Contains(f.Excerpt, "\x1b") {
+			t.Errorf("escape code kept in %+v", f)
+		}
+	}
+}
+
+func TestErrorLineFollowedByItsException(t *testing.T) {
+	in := "INFO start\n" +
+		"2025-01-02 03:04:05 ERROR [main] com.example.Handler - Request failed\n" +
+		"java.lang.IllegalStateException: not ready\n" +
+		"\tat com.example.Handler.handle(Handler.java:10)\n" +
+		"\tat com.example.Main.main(Main.java:5)\n" +
+		"INFO next\n"
+	res := run(t, in, DefaultOptions())
+	if len(res.Findings) != 1 {
+		t.Fatalf("want one finding, got %+v", res.Findings)
+	}
+	f := res.Findings[0]
+	if f.Kind != KindException || f.ExceptionType != "java.lang.IllegalStateException" {
+		t.Fatalf("unexpected %+v", f)
+	}
+	if !strings.HasPrefix(f.Excerpt, "2025-01-02 03:04:05 ERROR [main] com.example.Handler - Request failed\njava.lang.IllegalStateException") {
+		t.Errorf("error line not kept as context: %q", f.Excerpt)
+	}
+	if res.Exceptions != 1 || res.ErrorLines != 0 {
+		t.Errorf("Exceptions=%d ErrorLines=%d", res.Exceptions, res.ErrorLines)
+	}
+
+	// Python's logging.exception.
+	py := "ERROR:root:Request failed\nTraceback (most recent call last):\n  File \"svc.py\", line 3, in handle\n    d[k]\nKeyError: 'k'\n"
+	res = run(t, py, DefaultOptions())
+	if len(res.Findings) != 1 || res.Findings[0].ExceptionType != "KeyError" {
+		t.Fatalf("unexpected %+v", res.Findings)
+	}
+
+	// Not immediately followed, or followed by something that turns out
+	// not to be an exception: the error line stays a finding.
+	for _, in := range []string{
+		"ERROR Request failed\nINFO between\njava.lang.IllegalStateException: x\n\tat a.B.c(B.java:1)\n",
+		"ERROR Request failed\njava.lang.IllegalStateException: no frames follow\nINFO done\n",
+		"ERROR Request failed\n",
+	} {
+		res = run(t, in, DefaultOptions())
+		if len(find(res, KindError)) != 1 || res.ErrorLines != 1 {
+			t.Errorf("%q: unexpected %+v", in, res)
+		}
+	}
+}

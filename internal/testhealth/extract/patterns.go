@@ -59,14 +59,23 @@ var badSimplePrefixes = []string{"IndexOutOfBounds", "ArrayIndexOutOfBounds"}
 // badGoMessages are substrings of a Go panic message that indicate a bug.
 var badGoMessages = []string{"nil pointer dereference", "index out of range"}
 
-// crashMarkers are substrings that mark a crashed process.
-var crashMarkers = []string{
-	"java.lang.OutOfMemoryError",
-	"# A fatal error has been detected by the Java Runtime",
-	"hs_err_pid",
-	"fatal error:",
-	"Segmentation fault",
-	"Aborted (core dumped)",
+// crashMarker is a text that marks a crashed process.
+type crashMarker struct {
+	text string
+	// atStart requires the text to start the line.
+	atStart bool
+}
+
+// crashMarkers are texts that mark a crashed process. "fatal error:" is
+// how the Go runtime reports a fatal error, at the start of a line;
+// elsewhere (compiler diagnostics, test output) it is no crash.
+var crashMarkers = []crashMarker{
+	{text: "java.lang.OutOfMemoryError"},
+	{text: "# A fatal error has been detected by the Java Runtime"},
+	{text: "hs_err_pid"},
+	{text: "fatal error:", atStart: true},
+	{text: "Segmentation fault"},
+	{text: "Aborted (core dumped)"},
 }
 
 var (
@@ -94,6 +103,10 @@ var (
 	glog    = regexp.MustCompile(`^[EF]\d{4} \d\d:\d\d:\d\d\.\d+\s+\d+\s+\S+:\d+\]\s*(.*)$`)
 
 	loggerPrefix = regexp.MustCompile(`^(?:\[[^\]]*\]\s*)*[\w.$]+(?:\s+\[[^\]]*\])?$`)
+
+	// ansiEscape matches terminal escape sequences (colours, cursor
+	// movement) that coloured CI output puts around log levels.
+	ansiEscape = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
 
 	retryWord = regexp.MustCompile(`(?i)\b(?:retry|retrying|retried|retries|backoff|back-off)\b|\battempt\s+\d+\s+of\s+\d+\b`)
 )
