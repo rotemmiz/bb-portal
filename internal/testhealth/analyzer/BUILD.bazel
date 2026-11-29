@@ -41,6 +41,7 @@ go_test(
         "analyzer_test.go",
         "config_test.go",
         "deadlock_test.go",
+        "export_test.go",
     ],
     embed = [":analyzer"],
     deps = [

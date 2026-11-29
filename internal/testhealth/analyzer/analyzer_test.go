@@ -934,3 +934,33 @@ func TestSweepCoversWindowInSlices(t *testing.T) {
 	require.Equal(t, 0, n)
 	require.Equal(t, invocations, f.db.Ent().TestHealthScan.Query().CountX(f.ctx))
 }
+
+func TestReaderBackoffRecovers(t *testing.T) {
+	f := newFixture(t)
+	for i := 0; i < 4; i++ {
+		bi := f.invocation(finished(time.Duration(i+10) * time.Hour))
+		f.test(bi, "//pkg:a_test", "PASSED", passed(fmt.Sprintf("%srun %d\n", javaLog, i)))
+	}
+	f.bs.errFor = func(context.Context, string) error {
+		return status.Error(codes.Unauthenticated, "no credentials")
+	}
+	a := f.analyzer(f.config(), true)
+	_, backoff, err := a.RunBatchForTest(f.ctx)
+	require.Error(t, err)
+	require.Positive(t, backoff)
+
+	// The reader is fixed. Newer invocations have no logs to read (build
+	// only, cached or from an unscanned source): completing them proves
+	// the analyzer works, so it must not stay throttled.
+	f.bs.mu.Lock()
+	f.bs.errFor = nil
+	f.bs.mu.Unlock()
+	for i := 0; i < 4; i++ {
+		bi := f.invocation(finished(time.Duration(i+1) * time.Hour))
+		f.test(bi, "//pkg:b_test", "PASSED", passed(""))
+	}
+	n, backoff, err := a.RunBatchForTest(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 4, n)
+	require.Zero(t, backoff)
+}
