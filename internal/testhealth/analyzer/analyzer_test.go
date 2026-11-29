@@ -542,8 +542,14 @@ func TestResourceExhaustedIsPermanent(t *testing.T) {
 	f := newFixture(t)
 	bi := f.invocation(finished(time.Hour))
 	f.test(bi, "//pkg:a_test", "PASSED", passed(javaLog))
-	f.bs.errFor = func(context.Context, string) error {
-		return status.Error(codes.ResourceExhausted, "message larger than max")
+	// Another log reads fine, so the reader is not taken to be broken.
+	f.test(bi, "//pkg:b_test", "PASSED", passed(javaLog+"b\n"))
+	tooLarge := hashOf(javaLog)
+	f.bs.errFor = func(_ context.Context, hash string) error {
+		if hash == tooLarge {
+			return status.Error(codes.ResourceExhausted, "message larger than max")
+		}
+		return nil
 	}
 
 	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
@@ -745,4 +751,186 @@ func TestNilReaderSkipsLogs(t *testing.T) {
 	require.Equal(t, "done", s.State.String())
 	require.EqualValues(t, 0, s.LogsScanned)
 	require.Equal(t, 0, f.bs.totalReads())
+}
+
+func TestBrokenReaderDoesNotCompleteOldInvocations(t *testing.T) {
+	f := newFixture(t)
+	// Old enough that transient errors are no longer retried.
+	bi := f.invocation(finished(3 * time.Hour))
+	f.test(bi, "//pkg:a_test", "PASSED", passed(javaLog+"a\n"))
+	f.test(bi, "//pkg:b_test", "PASSED", passed(javaLog+"b\n"))
+	f.bs.errFor = func(context.Context, string) error {
+		return status.Error(codes.PermissionDenied, "wrong credentials")
+	}
+
+	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "test logs could not be read")
+	require.Equal(t, 0, n)
+	// Not done: once the reader is fixed, the logs are scanned.
+	require.Equal(t, "running", f.scan(bi).State.String())
+	require.Empty(t, f.daily())
+
+	f.bs.mu.Lock()
+	f.bs.errFor = nil
+	f.bs.mu.Unlock()
+	f.backdateClaims(31 * time.Minute)
+	n, err = f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	require.EqualValues(t, 1, f.daily()["ci //pkg:a_test"].LogsScanned)
+}
+
+func TestAllLogsMissingCompletes(t *testing.T) {
+	f := newFixture(t)
+	bi := f.invocation(finished(3 * time.Hour))
+	// Missing logs prove that the reader works: they were evicted.
+	f.test(bi, "//pkg:a_test", "PASSED", attempt{status: "PASSED", ms: 1000, log: javaLog, missing: true})
+
+	n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	s := f.scan(bi)
+	require.Equal(t, "done", s.State.String())
+	require.EqualValues(t, 1, s.ReadErrors)
+	require.EqualValues(t, 1, f.daily()["ci //pkg:a_test"].UncachedRuns)
+}
+
+func TestBrokenReaderBacksOff(t *testing.T) {
+	f := newFixture(t)
+	for i := 0; i < 4; i++ {
+		bi := f.invocation(finished(time.Duration(i+3) * time.Hour))
+		f.test(bi, "//pkg:a_test", "PASSED", passed(fmt.Sprintf("%srun %d\n", javaLog, i)))
+	}
+	f.bs.errFor = func(context.Context, string) error {
+		return status.Error(codes.Unauthenticated, "no credentials")
+	}
+
+	_, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+	require.Error(t, err)
+	// The batch stops after three failed invocations; the fourth is
+	// not claimed.
+	require.Equal(t, 3, f.db.Ent().TestHealthScan.Query().CountX(f.ctx))
+}
+
+func TestCursorContinuesBelowFullBatch(t *testing.T) {
+	f := newFixture(t)
+	var invs []*ent.BazelInvocation
+	for i := 1; i <= 9; i++ {
+		// invs[0] is the newest.
+		invs = append(invs, f.invocation(finished(time.Duration(i)*time.Hour)))
+	}
+	a := f.analyzer(f.config(), false)
+	n, err := a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 4, n)
+
+	// A newer invocation arrives. The sweep continues below the last
+	// full batch rather than walking down from the newest again.
+	newer := f.invocation(finished(30 * time.Minute))
+	n, err = a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 4, n)
+	require.Nil(t, f.scan(newer))
+	for i, bi := range invs[:8] {
+		require.NotNil(t, f.scan(bi), "invocation %d", i)
+	}
+	require.Nil(t, f.scan(invs[8]))
+
+	// The rest of the sweep comes back short, and the next sweep
+	// starts from the newest invocation.
+	n, err = a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	require.NotNil(t, f.scan(invs[8]))
+	n, err = a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	require.NotNil(t, f.scan(newer))
+}
+
+func TestSweepRestartsAfterScanInterval(t *testing.T) {
+	f := newFixture(t)
+	for i := 1; i <= 9; i++ {
+		f.invocation(finished(time.Duration(i) * time.Hour))
+	}
+	a := f.analyzer(f.config(), false)
+	n, err := a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 4, n)
+
+	newer := f.invocation(finished(30 * time.Minute))
+	f.clock.advance(analyzer.DefaultScanInterval)
+	_, err = a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.NotNil(t, f.scan(newer))
+}
+
+func TestTwoAnalyzersSharedFingerprintAcrossLabels(t *testing.T) {
+	f := newFixture(t)
+	const invocations = 12
+	shared := javaLog
+	for i := 0; i < invocations; i++ {
+		bi := f.invocation(finished(time.Duration(i+1) * time.Minute * 10))
+		// Each label has the shared exception plus one of its own,
+		// and labels overlap between invocations.
+		for _, l := range []string{"a", "m", "z"}[i%2:] {
+			own := fmt.Sprintf("ERROR only in %s\n", l)
+			f.test(bi, "//pkg:"+l+"_test", "PASSED", passed(fmt.Sprintf("%s%srun %d\n", shared, own, i)))
+		}
+	}
+	analyzers := []*analyzer.Analyzer{f.analyzer(f.config(), true), f.analyzer(f.config(), true)}
+	var wg sync.WaitGroup
+	errs := make([]error, len(analyzers))
+	for i, a := range analyzers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				n, err := a.RunOnce(f.ctx)
+				if err != nil {
+					errs[i] = err
+					return
+				}
+				if n == 0 {
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	require.NoError(t, errs[0])
+	require.NoError(t, errs[1])
+	for {
+		n, err := f.analyzer(f.config(), true).RunOnce(f.ctx)
+		require.NoError(t, err)
+		if n == 0 {
+			break
+		}
+	}
+
+	d := f.daily()
+	require.EqualValues(t, invocations/2, d["ci //pkg:a_test"].UncachedRuns)
+	require.EqualValues(t, invocations, d["ci //pkg:m_test"].Exceptions)
+	require.EqualValues(t, invocations, d["ci //pkg:z_test"].LogsScanned)
+	require.Equal(t, invocations, f.db.Ent().TestHealthScan.Query().CountX(f.ctx))
+}
+
+func TestSweepCoversWindowInSlices(t *testing.T) {
+	f := newFixture(t)
+	// Spread over six days, with gaps of more than a slice.
+	const invocations = 20
+	for i := 0; i < invocations; i++ {
+		f.invocation(finished(time.Duration(i)*7*time.Hour + time.Hour))
+	}
+	a := f.analyzer(f.config(), false)
+	for i := 0; i < invocations/4; i++ {
+		n, err := a.RunOnce(f.ctx)
+		require.NoError(t, err)
+		require.Equal(t, 4, n, "batch %d", i)
+	}
+	n, err := a.RunOnce(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, 0, n)
+	require.Equal(t, invocations, f.db.Ent().TestHealthScan.Query().CountX(f.ctx))
 }

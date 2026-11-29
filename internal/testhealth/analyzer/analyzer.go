@@ -16,6 +16,33 @@
 // still running after staleClaimAge is considered abandoned and may be
 // taken over by any analyzer.
 //
+// Rollups are written in a fixed lock order (see store.WriteInvocation), so
+// that analyzers do not deadlock each other. Should the database still
+// report a deadlock, the write is retried once.
+//
+// # Listing
+//
+// Invocations are listed newest first, a few at a time. Walking past the
+// invocations that are already done on every batch would make a backfill
+// cost time quadratic in the backlog, so the analyzer sweeps the backfill
+// window instead:
+//
+//   - It keeps a cursor: the start time of the oldest invocation of its
+//     last full batch. The next batch continues below it.
+//   - Each query is limited to a slice of sweepSlice (6 hours) of start
+//     times below the cursor; a batch that a slice does not fill continues
+//     in the next slice down. The cost of one query is therefore bounded
+//     by the invocations of one slice, whatever plan the database picks.
+//   - A batch comes back short only when the sweep reached the end of the
+//     window. The next batch starts a new sweep from the newest invocation.
+//     A sweep also restarts at the latest scan_interval after it started,
+//     so that new invocations do not wait behind a long backfill.
+//
+// A backfill therefore walks each invocation of the window about once per
+// sweep, and an idle poll walks the window once, at most once per
+// scan_interval. Invocations that started at the same time as the oldest
+// one of a full batch, but were not listed in it, wait for the next sweep.
+//
 // staleClaimAge also bounds how long the processing of one invocation may
 // take: a scan still running after it may be taken over by another
 // analyzer. That is safe (only one of them can complete the claim) but
@@ -40,6 +67,18 @@
 //     that exceeds logReadTimeout, ResourceExhausted (which is also what a
 //     too large message gives) and any other error are counted in
 //     read_errors, and the remaining logs are scanned.
+//   - If every log of an invocation failed to read, and none of them was
+//     simply missing, the log reader itself is taken to be broken (for
+//     example misconfigured, unreachable or unauthorized), whatever the
+//     age of the invocation. The invocation fails as for a transient
+//     error, and is logged at error level. Otherwise a broken reader would
+//     mark the whole backfill done without log findings, and findings of
+//     an invocation that is done are never recomputed.
+//   - After readerFailureThreshold consecutive invocations failed because
+//     of their logs, the analyzer backs off: it stops the batch and waits
+//     scan_interval, doubling up to staleClaimAge, before trying the next
+//     invocation. Rollups are withheld meanwhile; the read_errors metric
+//     and the error log show why.
 package analyzer
 
 import (
@@ -66,6 +105,7 @@ import (
 	"github.com/buildbarn/bb-storage/pkg/clock"
 	"github.com/buildbarn/bb-storage/pkg/program"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -89,11 +129,21 @@ const (
 	transientRetryWindow = 2 * time.Hour
 	// retentionInterval is how often expired rollups are deleted.
 	retentionInterval = 24 * time.Hour
+	// sweepSlice is the range of start times one listing query covers.
+	sweepSlice = 6 * time.Hour
+	// readerFailureThreshold is the number of consecutive invocations
+	// whose logs could not be read after which the analyzer backs off.
+	readerFailureThreshold = 3
 )
 
 // errLostClaim is returned when another analyzer took over the claim of an
 // invocation while it was being processed.
 var errLostClaim = errors.New("claim was taken over by another analyzer")
+
+// errLogsUnreadable is returned when the scan of an invocation failed
+// because its logs could not be read: a transient error on a recent
+// invocation, or every log failing.
+var errLogsUnreadable = errors.New("test logs could not be read")
 
 // Analyzer is the test health background job.
 type Analyzer struct {
@@ -108,6 +158,16 @@ type Analyzer struct {
 
 	// lastRetention is the time retention last ran, as Unix nanoseconds.
 	lastRetention atomic.Int64
+
+	mu sync.Mutex
+	// cursor is the start time of the oldest invocation of the last full
+	// batch of the current sweep; invalid at the start of a sweep.
+	cursor pgtype.Timestamptz
+	// sweepStart is when the current sweep started.
+	sweepStart time.Time
+	// readFailures counts consecutive invocations whose scan failed
+	// because their logs could not be read.
+	readFailures int
 }
 
 // New creates an Analyzer. A nil reader disables log scanning; rollups are
@@ -156,11 +216,17 @@ func (a *Analyzer) Start(ctx context.Context, group program.Group) {
 			if err != nil && ctx.Err() == nil {
 				slog.Warn("Test health analyzer batch failed", "err", err)
 			}
-			// Keep going while there is a backlog and claims succeed.
-			// Invocations that failed keep their claim and so back off
-			// on their own; they need not slow down the others.
+			// Keep going while there is a backlog. The cursor moves
+			// past every listed invocation, so a full batch whose
+			// claims all failed does not list the same invocations
+			// again. Invocations that failed keep their claim and so
+			// back off on their own; they need not slow down the
+			// others, unless the log reader seems broken.
 			wait := a.cfg.ScanInterval
-			if b.listed == batchSize && b.claimed > 0 {
+			switch {
+			case b.backoff > 0:
+				wait = b.backoff
+			case b.listed == batchSize:
 				wait = 0
 			}
 			timer, ch := a.clock.NewTimer(wait)
@@ -185,6 +251,22 @@ func (a *Analyzer) RunOnce(ctx context.Context) (int, error) {
 // batchResult counts the invocations of one batch.
 type batchResult struct {
 	listed, claimed, scanned int
+	// backoff, if set, is how long to wait before the next batch
+	// because the log reader seems broken.
+	backoff time.Duration
+}
+
+// readerBackoff returns how long to wait after failures consecutive
+// invocations whose logs could not be read, or zero.
+func (a *Analyzer) readerBackoff(failures int) time.Duration {
+	if failures < readerFailureThreshold {
+		return 0
+	}
+	d := a.cfg.ScanInterval
+	for i := readerFailureThreshold; i < failures && d < staleClaimAge; i++ {
+		d *= 2
+	}
+	return min(d, staleClaimAge)
 }
 
 func (a *Analyzer) runBatch(ctx context.Context) (b batchResult, err error) {
@@ -197,15 +279,51 @@ func (a *Analyzer) runBatch(ctx context.Context) (b batchResult, err error) {
 		errs = append(errs, err)
 	}
 
-	rows, err := a.db.Sqlc().ListInvocationsReadyToScan(ctx, sqlc.ListInvocationsReadyToScanParams{
-		BackfillCutoff:    timestamptz(now.Add(-a.cfg.BackfillWindow)),
-		GraceCutoff:       timestamptz(now.Add(-a.cfg.GracePeriod)),
-		StaleAfterSeconds: int64(staleClaimAge / time.Second),
-		Lim:               batchSize,
-	})
-	if err != nil {
-		errs = append(errs, fmt.Errorf("list invocations: %w", err))
-		return b, a.finishSpan(span, errors.Join(errs...))
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.cursor.Valid && now.Sub(a.sweepStart) >= a.cfg.ScanInterval {
+		// Look at new invocations before continuing the backfill.
+		a.cursor = pgtype.Timestamptz{}
+	}
+	if !a.cursor.Valid {
+		a.sweepStart = now
+	}
+	backfillCutoff := now.Add(-a.cfg.BackfillWindow)
+	var rows []sqlc.ListInvocationsReadyToScanRow
+	before := a.cursor
+	var nextCursor pgtype.Timestamptz
+	for {
+		upper := now
+		if before.Valid {
+			upper = before.Time
+		}
+		from := upper.Add(-sweepSlice)
+		if !from.After(backfillCutoff) {
+			from = backfillCutoff
+		}
+		slice, err := a.db.Sqlc().ListInvocationsReadyToScan(ctx, sqlc.ListInvocationsReadyToScanParams{
+			StartedFrom:       timestamptz(from),
+			Before:            before,
+			GraceCutoff:       timestamptz(now.Add(-a.cfg.GracePeriod)),
+			StaleAfterSeconds: int64(staleClaimAge / time.Second),
+			Lim:               int32(batchSize - len(rows)),
+		})
+		if err != nil {
+			errs = append(errs, fmt.Errorf("list invocations: %w", err))
+			return b, a.finishSpan(span, errors.Join(errs...))
+		}
+		rows = append(rows, slice...)
+		if len(rows) == batchSize {
+			// Continue below the oldest listed invocation.
+			nextCursor = timestamptz(rows[len(rows)-1].StartedAt.Time)
+			break
+		}
+		if from.Equal(backfillCutoff) {
+			// The sweep is complete; the next one starts at the top.
+			break
+		}
+		// Everything of this slice was listed: continue below it.
+		before = timestamptz(from)
 	}
 	b.listed = len(rows)
 
@@ -229,19 +347,37 @@ func (a *Analyzer) runBatch(ctx context.Context) (b batchResult, err error) {
 		}
 		b.claimed++
 		start := a.clock.Now()
-		result, err := a.scanInvocation(ctx, row)
+		result, logsRead, err := a.scanInvocation(ctx, row)
 		scanDuration.Observe(a.clock.Now().Sub(start).Seconds())
 		invocationsScanned.WithLabelValues(result).Inc()
 		switch {
 		case errors.Is(err, errLostClaim):
 			slog.Info("Test health scan lost its claim", "invocation", uuid.UUID(row.InvocationID.Bytes))
+		case errors.Is(err, errLogsUnreadable):
+			// The claim stays running and is retried once stale.
+			a.readFailures++
+			slog.Error("Test health analyzer could not read the test logs of an invocation; it is retried later",
+				"invocation", uuid.UUID(row.InvocationID.Bytes), "consecutive_failures", a.readFailures, "err", err)
+			errs = append(errs, fmt.Errorf("scan invocation %s: %w", uuid.UUID(row.InvocationID.Bytes), err))
 		case err != nil:
 			// The claim stays running and is retried once stale.
 			errs = append(errs, fmt.Errorf("scan invocation %s: %w", uuid.UUID(row.InvocationID.Bytes), err))
 		default:
 			b.scanned++
+			if logsRead {
+				a.readFailures = 0
+			}
+		}
+		if b.backoff = a.readerBackoff(a.readFailures); b.backoff > 0 {
+			// Keep the cursor, so that the invocations not tried yet
+			// are listed again after the backoff.
+			nextCursor = a.cursor
+			slog.Error("Test health analyzer backs off: the test log reader seems broken",
+				"consecutive_failures", a.readFailures, "backoff", b.backoff)
+			break
 		}
 	}
+	a.cursor = nextCursor
 	span.SetAttributes(attribute.Int("listed", b.listed), attribute.Int("scanned", b.scanned))
 	return b, a.finishSpan(span, errors.Join(errs...))
 }
@@ -284,8 +420,8 @@ type scanStats struct {
 }
 
 // scanInvocation processes one claimed invocation and returns the metric
-// result label.
-func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsReadyToScanRow) (string, error) {
+// result label, and whether at least one log was read.
+func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsReadyToScanRow) (string, bool, error) {
 	ctx, span := a.tracer.Start(ctx, "TestHealthAnalyzer.scanInvocation",
 		trace.WithAttributes(attribute.String("invocation_id", uuid.UUID(row.InvocationID.Bytes).String())))
 	defer span.End()
@@ -293,21 +429,21 @@ func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsR
 	q := a.db.Sqlc()
 	inputs, err := q.GetInvocationSourceInputs(ctx, row.ID)
 	if err != nil {
-		return resultFailed, a.finishSpan(span, fmt.Errorf("get source inputs: %w", err))
+		return resultFailed, false, a.finishSpan(span, fmt.Errorf("get source inputs: %w", err))
 	}
 	source, ok := a.cfg.Classifier.Source(inputs)
 	if !ok {
 		// No source: mark the invocation done without rolling it up.
-		if err := a.complete(ctx, row, "", nil, nil, scanStats{}); err != nil {
-			return outcome(err), a.finishSpan(span, err)
+		if err := a.completeRetrying(ctx, row, "", nil, nil, scanStats{}); err != nil {
+			return outcome(err), false, a.finishSpan(span, err)
 		}
-		return resultSkipped, nil
+		return resultSkipped, false, nil
 	}
 	span.SetAttributes(attribute.String("source", source))
 
 	attempts, err := q.ListInvocationTestAttempts(ctx, row.ID)
 	if err != nil {
-		return resultFailed, a.finishSpan(span, fmt.Errorf("list test attempts: %w", err))
+		return resultFailed, false, a.finishSpan(span, fmt.Errorf("list test attempts: %w", err))
 	}
 	rollups := store.BuildRollups(attempts)
 
@@ -322,7 +458,7 @@ func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsR
 		retryTransient := a.clock.Now().Sub(ended) < transientRetryWindow
 		findings, stats, err = a.scanLogs(ctx, attempts, rollups, retryTransient)
 		if err != nil {
-			return resultFailed, a.finishSpan(span, err)
+			return resultFailed, false, a.finishSpan(span, err)
 		}
 	}
 	span.SetAttributes(
@@ -330,10 +466,10 @@ func (a *Analyzer) scanInvocation(ctx context.Context, row sqlc.ListInvocationsR
 		attribute.Int64("bytes_read", stats.bytesRead),
 		attribute.Int64("read_errors", stats.readErrors))
 
-	if err := a.complete(ctx, row, source, rollups, findings, stats); err != nil {
-		return outcome(err), a.finishSpan(span, err)
+	if err := a.completeRetrying(ctx, row, source, rollups, findings, stats); err != nil {
+		return outcome(err), false, a.finishSpan(span, err)
 	}
-	return resultDone, nil
+	return resultDone, stats.logsScanned > 0, nil
 }
 
 func outcome(err error) string {
@@ -341,6 +477,30 @@ func outcome(err error) string {
 		return resultLost
 	}
 	return resultFailed
+}
+
+// completeRetrying is complete, retried once if the database aborted it to
+// resolve a deadlock.
+func (a *Analyzer) completeRetrying(
+	ctx context.Context,
+	row sqlc.ListInvocationsReadyToScanRow,
+	source string,
+	rollups map[string]*store.LabelRollup,
+	findings map[string][]store.LogFindings,
+	stats scanStats,
+) error {
+	err := a.complete(ctx, row, source, rollups, findings, stats)
+	if isDeadlock(err) {
+		slog.Info("Test health rollup write deadlocked; retrying", "invocation", uuid.UUID(row.InvocationID.Bytes))
+		err = a.complete(ctx, row, source, rollups, findings, stats)
+	}
+	return err
+}
+
+// isDeadlock tells whether err is PostgreSQL's deadlock_detected error.
+func isDeadlock(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "40P01"
 }
 
 // complete writes the rollups of an invocation and marks its scan done in
@@ -407,7 +567,8 @@ func (j *logJob) digest() string {
 // digest once, and adds the results to rollups. It returns the findings by
 // label, with one entry per (label, digest). A transient read error fails
 // the scan if retryTransient is set, and is counted as a read error
-// otherwise.
+// otherwise. If every log failed to read and none was missing, the scan
+// fails whatever retryTransient says: the reader is likely broken.
 func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationTestAttemptsRow, rollups map[string]*store.LabelRollup, retryTransient bool) (map[string][]store.LogFindings, scanStats, error) {
 	type key struct {
 		instance string
@@ -444,6 +605,7 @@ func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationT
 	var stats scanStats
 	var errMu sync.Mutex
 	var firstErr error
+	var notFound int
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(a.cfg.Concurrency)
 	for _, j := range jobs {
@@ -454,13 +616,19 @@ func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationT
 			}
 			reason, transient := classifyReadError(gctx, err)
 			if transient {
-				if retryTransient || gctx.Err() != nil {
+				if gctx.Err() != nil {
 					return fmt.Errorf("read log %s: %w", j.digest(), err)
+				}
+				if retryTransient {
+					return fmt.Errorf("%w: read log %s: %w", errLogsUnreadable, j.digest(), err)
 				}
 				reason = reasonTransientExpired
 			}
 			readErrors.WithLabelValues(reason).Inc()
 			errMu.Lock()
+			if reason == reasonNotFound {
+				notFound++
+			}
 			stats.readErrors++
 			if firstErr == nil {
 				firstErr = fmt.Errorf("read log %s: %w", j.digest(), err)
@@ -471,6 +639,9 @@ func (a *Analyzer) scanLogs(ctx context.Context, attempts []sqlc.ListInvocationT
 	}
 	if err := g.Wait(); err != nil {
 		return nil, scanStats{}, err
+	}
+	if len(jobs) > 0 && stats.readErrors == int64(len(jobs)) && notFound == 0 {
+		return nil, scanStats{}, fmt.Errorf("%w: all %d logs failed, first error: %w", errLogsUnreadable, len(jobs), firstErr)
 	}
 	if stats.readErrors > 0 {
 		// One message per invocation rather than per log.

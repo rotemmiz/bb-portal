@@ -234,7 +234,7 @@ func TestScanClaims(t *testing.T) {
 	list := func(staleAfter time.Duration) []sqlc.ListInvocationsReadyToScanRow {
 		rows, err := q.ListInvocationsReadyToScan(ctx, sqlc.ListInvocationsReadyToScanParams{
 			GraceCutoff:       ts(now.Add(-2 * time.Minute)),
-			BackfillCutoff:    ts(now.Add(-24 * time.Hour)),
+			StartedFrom:       ts(now.Add(-24 * time.Hour)),
 			StaleAfterSeconds: int64(staleAfter.Seconds()),
 			Lim:               10,
 		})

@@ -103,10 +103,15 @@ type Querier interface {
 	ListInvocationTests(ctx context.Context, bazelInvocationID int64) ([]ListInvocationTestsRow, error)
 	// Lists invocations whose tests should be rolled up by the test health
 	// analyzer, newest first: finished (or past the grace period after
-	// finishing), started within the backfill window, and either never
-	// claimed or claimed by an analyzer that has not finished within
-	// stale_after_seconds (measured with the database clock, like
-	// claimed_at).
+	// finishing), started at or after started_from and, if before is set,
+	// before it, and either never claimed or claimed by an analyzer that has
+	// not finished within stale_after_seconds (measured with the database
+	// clock, like claimed_at).
+	//
+	// The analyzer sweeps the backfill window in slices of bounded length,
+	// so that the cost of one call is bounded by the invocations of one
+	// slice, whatever the plan, and a sweep of the window walks past the
+	// invocations that are already done once rather than on every batch.
 	//
 	// This takes no row locks: ingestion of late events must never wait for
 	// a scan. Claiming is done by ClaimTestHealthScan.

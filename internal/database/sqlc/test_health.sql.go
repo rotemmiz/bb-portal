@@ -307,20 +307,22 @@ FROM bazel_invocations bi
 LEFT JOIN test_health_scans s
     ON s.bazel_invocation_test_health_scan = bi.id
 WHERE bi.started_at >= $1::timestamptz
+    AND ($2::timestamptz IS NULL OR bi.started_at < $2::timestamptz)
     AND (
-        (bi.exit_code_name IS NOT NULL AND bi.ended_at < $2::timestamptz)
+        (bi.exit_code_name IS NOT NULL AND bi.ended_at < $3::timestamptz)
         OR bi.bep_completed
     )
     AND (
         s.id IS NULL
-        OR (s.state = 'running' AND s.claimed_at < now() - $3::bigint * interval '1 second')
+        OR (s.state = 'running' AND s.claimed_at < now() - $4::bigint * interval '1 second')
     )
 ORDER BY bi.started_at DESC
-LIMIT $4::int
+LIMIT $5::int
 `
 
 type ListInvocationsReadyToScanParams struct {
-	BackfillCutoff    pgtype.Timestamptz
+	StartedFrom       pgtype.Timestamptz
+	Before            pgtype.Timestamptz
 	GraceCutoff       pgtype.Timestamptz
 	StaleAfterSeconds int64
 	Lim               int32
@@ -335,16 +337,22 @@ type ListInvocationsReadyToScanRow struct {
 
 // Lists invocations whose tests should be rolled up by the test health
 // analyzer, newest first: finished (or past the grace period after
-// finishing), started within the backfill window, and either never
-// claimed or claimed by an analyzer that has not finished within
-// stale_after_seconds (measured with the database clock, like
-// claimed_at).
+// finishing), started at or after started_from and, if before is set,
+// before it, and either never claimed or claimed by an analyzer that has
+// not finished within stale_after_seconds (measured with the database
+// clock, like claimed_at).
+//
+// The analyzer sweeps the backfill window in slices of bounded length,
+// so that the cost of one call is bounded by the invocations of one
+// slice, whatever the plan, and a sweep of the window walks past the
+// invocations that are already done once rather than on every batch.
 //
 // This takes no row locks: ingestion of late events must never wait for
 // a scan. Claiming is done by ClaimTestHealthScan.
 func (q *Queries) ListInvocationsReadyToScan(ctx context.Context, arg ListInvocationsReadyToScanParams) ([]ListInvocationsReadyToScanRow, error) {
 	rows, err := q.db.Query(ctx, listInvocationsReadyToScan,
-		arg.BackfillCutoff,
+		arg.StartedFrom,
+		arg.Before,
 		arg.GraceCutoff,
 		arg.StaleAfterSeconds,
 		arg.Lim,
