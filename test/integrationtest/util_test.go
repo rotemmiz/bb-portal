@@ -79,8 +79,8 @@ func setupTestBepUploader(t *testing.T, db database.Client, testCase testCase) *
 var testHealthNow = time.Date(2025, 3, 20, 12, 0, 0, 0, time.UTC)
 
 var testHealthConfig = testhealth.ServiceConfig{
-	DefaultSource: "main",
-	LogScanning:   true,
+	PageDefaultSource: "main",
+	LogScanning:       true,
 	// Low enough for the few labels of the BEP files to share a
 	// fingerprint.
 	SharedMinTargets: 2,
