@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
 	"github.com/buildbarn/bb-portal/internal/testhealth/extract"
@@ -118,4 +119,65 @@ func indexOf(h store.Histogram) int {
 		}
 	}
 	return -1
+}
+
+// TestWriteInvocationLockOrder checks that writers of overlapping labels
+// sharing a fingerprint cannot deadlock: WriteInvocation takes the
+// fingerprint locks before any label lock, so a writer waiting for a
+// fingerprint holds no label row that another writer could need.
+func TestWriteInvocationLockOrder(t *testing.T) {
+	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	db, conn := testutils.SetupTestDBWithConn(t, dbProvider)
+	conn.SetMaxOpenConns(4)
+	testutils.CreateInstanceName(ctx, t, db.Ent(), "instance")
+	day := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	s := &store.Store{}
+
+	shared := extract.Finding{Hash: [16]byte{1}, Kind: extract.KindError, Message: "shared", Count: 1}
+	other := extract.Finding{Hash: [16]byte{2}, Kind: extract.KindError, Message: "other", Count: 1}
+	write := func(h database.Handle, findings map[string][]extract.Finding) error {
+		rollups := map[string]*store.LabelRollup{}
+		byLabel := map[string][]store.LogFindings{}
+		for label, fs := range findings {
+			rollups[label] = &store.LabelRollup{InstanceName: "instance", Label: label, Runs: 1}
+			byLabel[label] = []store.LogFindings{{Digest: "d-1", Findings: fs}}
+		}
+		return s.WriteInvocation(ctx, h, day, "ci", rollups, byLabel, uuid.New())
+	}
+	// Rows exist already, so that the upserts below update (and lock)
+	// them.
+	require.NoError(t, write(db, map[string][]extract.Finding{
+		"//a:test": {shared, other},
+		"//m:test": {shared},
+	}))
+
+	// Writer A holds the label //m:test and the shared fingerprint.
+	txA, err := db.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer txA.Rollback()
+	require.NoError(t, write(txA, map[string][]extract.Finding{"//m:test": {shared}}))
+
+	// Writer B, with labels //a:test and //m:test, blocks on the shared
+	// fingerprint.
+	txB, err := db.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer txB.Rollback()
+	errB := make(chan error, 1)
+	go func() {
+		errB <- write(txB, map[string][]extract.Finding{"//a:test": {shared}, "//m:test": {shared}})
+	}()
+	require.Eventually(t, func() bool {
+		var waiting int
+		require.NoError(t, conn.QueryRowContext(ctx, "SELECT count(*) FROM pg_locks WHERE NOT granted").Scan(&waiting))
+		return waiting > 0
+	}, 10*time.Second, 10*time.Millisecond)
+
+	// Writer A now needs the label //a:test. Had B locked it before
+	// waiting, this would be a deadlock and one of them would abort.
+	require.NoError(t, write(txA, map[string][]extract.Finding{"//a:test": {other}}))
+	require.NoError(t, txA.Commit())
+	require.NoError(t, <-errB)
+	require.NoError(t, txB.Commit())
 }

@@ -31,6 +31,7 @@ go_test(
     deps = [
         ":store",
         "//ent/gen/ent/runtime",
+        "//internal/database",
         "//internal/database/dbauthservice",
         "//internal/database/embedded",
         "//internal/database/sqlc",
