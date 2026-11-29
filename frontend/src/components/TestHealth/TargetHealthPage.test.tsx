@@ -198,3 +198,18 @@ test("says no errors were found when logs are scanned", async () => {
   await waitFor(() => text().includes("No errors found in the logs"));
   expect(text()).not.toContain("Test logs of this source are not scanned");
 });
+
+test("shows the summed run time as the test time", async () => {
+  const data = targetHealthResponse();
+  // Not the median times the runs (12 × 90 s = 18m), which only
+  // approximates it.
+  if (data.targetHealth.slow) data.targetHealth.slow.totalMs = 1_000_000;
+  await render(<TargetHealthPage label={FOO_TEST} />, [mock(data)]);
+  await waitFor(() => text().includes("Test time"));
+  const tile = [...container.querySelectorAll("*")]
+    .filter((e) => e.textContent?.startsWith("Test time"))
+    .at(0);
+  expect(tile?.textContent).toContain("16m 40s");
+  expect(tile?.textContent).toContain("sum of all runs");
+  expect(tile?.textContent).not.toContain("median × runs");
+});

@@ -246,7 +246,7 @@ export const TargetHealthPage: React.FC<Props> = ({
           <KpiTile
             title="Test time"
             value={formatDurationMs(slow?.totalMs ?? 0)}
-            subtitle="median × runs"
+            subtitle="sum of all runs"
           />
           <KpiTile
             title="Flaky days"
