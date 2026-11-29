@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -66,6 +67,9 @@ type ServiceConfig struct {
 	DefaultSource string
 	// LogScanning tells whether the analyzer scans test logs.
 	LogScanning bool
+	// LogScanningSources are the sources whose logs are scanned when
+	// LogScanning is set. Empty means all sources.
+	LogScanningSources []string
 	// Now returns the current time. Defaults to time.Now.
 	Now func() time.Time
 }
@@ -102,6 +106,18 @@ func NewService(db database.Client, cfg ServiceConfig) *Service {
 		cfg.Now = time.Now
 	}
 	return &Service{db: db, cfg: cfg}
+}
+
+// logScanning tells whether the logs of source are scanned. Without a
+// source (no data), it tells whether log scanning is configured at all.
+func (s *Service) logScanning(source string) bool {
+	if !s.cfg.LogScanning {
+		return false
+	}
+	if source == "" || len(s.cfg.LogScanningSources) == 0 {
+		return true
+	}
+	return slices.Contains(s.cfg.LogScanningSources, source)
 }
 
 // window is a range of whole UTC days, both ends included.
@@ -165,6 +181,7 @@ func (s *Service) Health(ctx context.Context, args HealthArgs) (*model.TestHealt
 		return result, nil
 	}
 	result.Source = &source
+	result.LogScanning = s.logScanning(source)
 	q := s.db.Sqlc()
 
 	stats, err := s.labelStats(ctx, names, w, source, prefix, pgtype.Text{})
@@ -332,7 +349,7 @@ func (s *Service) Target(ctx context.Context, args TargetArgs) (*model.TargetHea
 	result := &model.TargetHealth{
 		Label:        args.Label,
 		Source:       &source,
-		LogScanning:  s.cfg.LogScanning,
+		LogScanning:  s.logScanning(source),
 		Daily:        []*model.DailyPoint{},
 		Fingerprints: []*model.TargetFingerprint{},
 	}

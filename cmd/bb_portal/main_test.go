@@ -296,14 +296,16 @@ func TestTestHealthServiceConfig(t *testing.T) {
 	cfg := testHealthServiceConfig(nil)
 	require.Equal(t, "", cfg.DefaultSource)
 	require.False(t, cfg.LogScanning)
+	require.Empty(t, cfg.LogScanningSources)
 	require.Zero(t, cfg.SharedMinTargets)
 
 	cfg = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
 		DefaultSource:    "main",
-		LogScanning:      &bb_portal.TestHealthConfiguration_LogScanning{},
+		LogScanning:      &bb_portal.TestHealthConfiguration_LogScanning{Sources: []string{"main"}},
 		SharedMinTargets: 7,
 	})
 	require.Equal(t, "main", cfg.DefaultSource)
 	require.True(t, cfg.LogScanning)
+	require.Equal(t, []string{"main"}, cfg.LogScanningSources)
 	require.Equal(t, 7, cfg.SharedMinTargets)
 }

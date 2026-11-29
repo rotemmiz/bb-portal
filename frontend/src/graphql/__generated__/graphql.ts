@@ -3429,8 +3429,8 @@ export type TargetHealth = {
   flaky?: Maybe<FlakyTest>;
   label: Scalars['String']['output'];
   /**
-   * Whether test logs are scanned, as in TestHealth. Without it, there are
-   * no fingerprints.
+   * Whether the test logs of the source are scanned, as in TestHealth.
+   * Without it, there are no fingerprints.
    */
   logScanning: Scalars['Boolean']['output'];
   slow?: Maybe<SlowTest>;
@@ -3597,7 +3597,12 @@ export type TestHealth = {
    * a failed run.
    */
   flaky: Array<FlakyTest>;
-  /** Whether test logs are scanned. Without it, there are no fingerprints. */
+  /**
+   * Whether the test logs of the source are scanned: log scanning is
+   * configured and the source is one whose logs it reads. Without it, there
+   * are no fingerprints. Without a source, whether log scanning is
+   * configured at all.
+   */
   logScanning: Scalars['Boolean']['output'];
   /**
    * Fingerprints seen in many labels, which point at infrastructure rather

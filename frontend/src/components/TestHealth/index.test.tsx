@@ -205,20 +205,22 @@ test("shows the tab from the URL", async () => {
   expect(tab("Crashes").getAttribute("aria-selected")).toBe("true");
 });
 
-test("explains that log scanning is not configured", async () => {
+test("explains that the logs of the source are not scanned", async () => {
   await renderAt("/?tab=errors", [
     mock({ windowDays: 14 }, testHealthResponse({ logScanning: false })),
   ]);
-  await waitFor(() => text().includes("Log scanning is not configured"));
+  await waitFor(() =>
+    text().includes("Test logs of this source are not scanned"),
+  );
   expect(text()).not.toContain("No test-specific errors");
 
   await click(tab("Shared problems"));
   await waitFor(() => search().tab === "shared");
-  expect(text()).toContain("Log scanning is not configured");
+  expect(text()).toContain("Test logs of this source are not scanned");
   expect(text()).not.toContain("No shared problems");
 });
 
-test("defaults to the slow tab when log scanning is not configured", async () => {
+test("defaults to the slow tab when logs are not scanned", async () => {
   await renderAt("/", [
     mock({ windowDays: 14 }, testHealthResponse({ logScanning: false })),
   ]);

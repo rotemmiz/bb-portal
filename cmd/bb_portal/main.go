@@ -454,6 +454,8 @@ func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) t
 	return testhealth.ServiceConfig{
 		DefaultSource: configuration.GetDefaultSource(),
 		LogScanning:   configuration.GetLogScanning() != nil,
+		// Empty means all sources.
+		LogScanningSources: configuration.GetLogScanning().GetSources(),
 		// Zero selects the default.
 		SharedMinTargets: int(configuration.GetSharedMinTargets()),
 	}

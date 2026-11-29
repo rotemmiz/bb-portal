@@ -13,7 +13,7 @@ interface Props {
   windowDays: number;
 }
 
-const NOT_SCANNED = "log scanning is not configured";
+const NOT_SCANNED = "logs of this source are not scanned";
 
 /** The totals of the window, one tile each. */
 export const HealthKpis: React.FC<Props> = ({ health, windowDays }) => {

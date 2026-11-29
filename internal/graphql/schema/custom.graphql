@@ -116,7 +116,10 @@ type TestHealth {
   """
   source: String
   """
-  Whether test logs are scanned. Without it, there are no fingerprints.
+  Whether the test logs of the source are scanned: log scanning is
+  configured and the source is one whose logs it reads. Without it, there
+  are no fingerprints. Without a source, whether log scanning is
+  configured at all.
   """
   logScanning: Boolean!
   """
@@ -259,8 +262,8 @@ type TargetHealth {
   label: String!
   source: String
   """
-  Whether test logs are scanned, as in TestHealth. Without it, there are
-  no fingerprints.
+  Whether the test logs of the source are scanned, as in TestHealth.
+  Without it, there are no fingerprints.
   """
   logScanning: Boolean!
   daily: [DailyPoint!]!

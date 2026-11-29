@@ -114,19 +114,22 @@ export const DailySparkline: React.FC<{ daily: DailyPoint[] }> = ({
   />
 );
 
-/** Shown instead of log findings when logs are not scanned. */
+/**
+ * Shown instead of log findings when the logs of the source are not
+ * scanned: log scanning is not configured, or limited to other sources.
+ */
 export const LogScanningNotConfigured: React.FC = () => (
   <Empty
     image={Empty.PRESENTED_IMAGE_SIMPLE}
     description={
       <>
         <Typography.Paragraph strong>
-          Log scanning is not configured
+          Test logs of this source are not scanned
         </Typography.Paragraph>
         <Typography.Paragraph type="secondary">
           Errors and exceptions come from scanning test logs. Configure log
-          scanning in the test health section of the portal configuration to see
-          them.
+          scanning in the test health section of the portal configuration, and
+          include this source in its sources, to see them.
         </Typography.Paragraph>
       </>
     }

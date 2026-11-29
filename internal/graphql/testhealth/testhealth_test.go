@@ -515,6 +515,37 @@ func TestLogScanningOffFlag(t *testing.T) {
 	require.True(t, target.LogScanning)
 }
 
+func TestLogScanningPerSource(t *testing.T) {
+	f := newFixture(t)
+	f.write(
+		run{daysAgo: 1, source: "main", label: "//pkg:test", n: 1, ms: 1000},
+		run{daysAgo: 1, source: "local", label: "//pkg:test", n: 1, ms: 1000},
+	)
+	main, local := "main", "local"
+
+	// Logs of main only are scanned: local must not claim to be scanned,
+	// or its empty error lists would read as healthy.
+	s := f.service(ServiceConfig{DefaultSource: "main", LogScanning: true, LogScanningSources: []string{"main"}})
+	for _, tc := range []struct {
+		source *string
+		want   bool
+	}{{nil, true}, {&main, true}, {&local, false}} {
+		h := health(t, s, adminContext(), HealthArgs{Source: tc.source})
+		require.Equal(t, tc.want, h.LogScanning, "testHealth source %s", *h.Source)
+		target, err := s.Target(adminContext(), TargetArgs{Label: "//pkg:test", Source: tc.source, WindowDays: 14})
+		require.NoError(t, err)
+		require.Equal(t, tc.want, target.LogScanning, "targetHealth source %s", *target.Source)
+	}
+
+	// An empty list scans every source.
+	s = f.service(ServiceConfig{DefaultSource: "main", LogScanning: true})
+	require.True(t, health(t, s, adminContext(), HealthArgs{Source: &local}).LogScanning)
+
+	// Sources do not matter when log scanning is off.
+	s = f.service(ServiceConfig{DefaultSource: "main", LogScanningSources: []string{"main"}})
+	require.False(t, health(t, s, adminContext(), HealthArgs{Source: &main}).LogScanning)
+}
+
 func TestBadFirstInSpecific(t *testing.T) {
 	f := newFixture(t)
 	f.write(
