@@ -106,3 +106,16 @@ func TestFlakyWithinSource(t *testing.T) {
 	both := store.BuildRollups([]attempt{pass, fail})["//a:t"]
 	require.True(t, derivedFlaky(both))
 }
+
+func TestTimedOutSummaryCountsAsFailed(t *testing.T) {
+	// A pass and a timeout of one label on one day make it flaky, like a
+	// pass and a failure: the timeout counts with the failures.
+	rollups := store.BuildRollups([]attempt{
+		{Label: "//a:t", InstanceName: "i", SummaryID: 1, OverallStatus: "PASSED", Status: "PASSED"},
+		{Label: "//a:t", InstanceName: "i", SummaryID: 2, OverallStatus: "TIMEOUT", Status: "TIMEOUT", ExitCode: 142},
+	})
+	r := rollups["//a:t"]
+	require.EqualValues(t, 1, r.Passed)
+	require.EqualValues(t, 1, r.Failed)
+	require.EqualValues(t, 1, r.Timeouts)
+}

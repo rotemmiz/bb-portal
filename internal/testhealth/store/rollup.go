@@ -7,9 +7,9 @@ import (
 
 // LabelRollup is what one invocation contributes to the daily rollup of one
 // test label. Passed, Failed and Flaky count uncached test summaries by
-// overall status; Runs counts uncached attempts. Whether a label-day is flaky
-// is derived at read time (Flaky > 0, or both Passed > 0 and Failed > 0
-// within one source).
+// overall status, where TIMEOUT counts as failed; Runs counts uncached
+// attempts. Whether a label-day is flaky is derived at read time (Flaky > 0,
+// or both Passed > 0 and Failed > 0 within one source).
 type LabelRollup struct {
 	InstanceName, Label                            string
 	Runs, Passed, Failed, Flaky, Timeouts, Crashes int32
@@ -54,7 +54,9 @@ func BuildRollups(attempts []sqlc.ListInvocationTestAttemptsRow) map[string]*Lab
 			switch a.OverallStatus {
 			case "PASSED":
 				r.Passed++
-			case "FAILED":
+			case "FAILED", "TIMEOUT":
+				// A pass and a timeout on one day is as flaky as
+				// a pass and a failure.
 				r.Failed++
 			case "FLAKY":
 				r.Flaky++
