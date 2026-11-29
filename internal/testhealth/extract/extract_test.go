@@ -366,6 +366,27 @@ func TestErrorLineFollowedByItsException(t *testing.T) {
 		t.Fatalf("unexpected %+v", res.Findings)
 	}
 
+	// A Go panic.
+	goPanic := "2025-01-02 03:04:05 ERROR handler crashed\n" +
+		"panic: runtime error: index out of range [3] with length 2\n" +
+		"\n" +
+		"goroutine 1 [running]:\n" +
+		"example.com/svc.handle(...)\n" +
+		"\t/src/svc/handle.go:12 +0x1d\n" +
+		"main.main()\n" +
+		"\t/src/main.go:5 +0x25\n" +
+		"\n"
+	res = run(t, goPanic, DefaultOptions())
+	if len(res.Findings) != 1 || res.Findings[0].Kind != KindException || res.Findings[0].ExceptionType != "panic" {
+		t.Fatalf("unexpected %+v", res.Findings)
+	}
+	if !strings.HasPrefix(res.Findings[0].Excerpt, "2025-01-02 03:04:05 ERROR handler crashed\npanic: ") {
+		t.Errorf("error line not kept as context: %q", res.Findings[0].Excerpt)
+	}
+	if res.ErrorLines != 0 || res.Exceptions != 1 {
+		t.Errorf("ErrorLines=%d Exceptions=%d", res.ErrorLines, res.Exceptions)
+	}
+
 	// Not immediately followed, or followed by something that turns out
 	// not to be an exception: the error line stays a finding.
 	for _, in := range []string{
