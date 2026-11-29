@@ -16,6 +16,8 @@
 //   - Example invocation links of findings older than the invocation
 //     retention lead to deleted invocations.
 //   - lastSeen and firstSeen of a fingerprint span all sources.
+//   - A log reader pointed at the wrong storage gets NotFound for every log,
+//     which looks like eviction, so the backfill completes without findings.
 package testhealth
 
 import (
