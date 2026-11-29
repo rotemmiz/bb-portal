@@ -5,6 +5,17 @@
 // label, or a fingerprint (identified by its hash), seen in several
 // visible instance names is reported once. Results only include instance
 // names the caller may see.
+//
+// # Known limitations and follow-ups
+//
+//   - Page load at scale: on a source with a few hundred thousand test runs
+//     a day, the 14 day page takes several seconds, most of it in the shared
+//     and test specific fingerprint queries, which count distinct labels per
+//     fingerprint over the whole window. A pre-aggregated per-window label
+//     count, or an integer array histogram instead of jsonb, would help.
+//   - Example invocation links of findings older than the invocation
+//     retention lead to deleted invocations.
+//   - lastSeen and firstSeen of a fingerprint span all sources.
 package testhealth
 
 import (
