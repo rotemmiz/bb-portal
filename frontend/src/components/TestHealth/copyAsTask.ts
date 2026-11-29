@@ -45,11 +45,23 @@ function fenced(s: string, info: string): string {
   return `${fence}${info}\n${s.replace(/\n+$/, "")}\n${fence}`;
 }
 
+/**
+ * The name of `f` in a title: its type or the first line of its message as
+ * inline code, or, when both are empty, its kind in plain words (an empty
+ * code span is not valid Markdown).
+ */
 function shortName(f: HealthFingerprint): string {
-  const name = f.exceptionType || f.message.split("\n")[0];
-  return name.length > MAX_TITLE_LENGTH
-    ? `${name.slice(0, MAX_TITLE_LENGTH - 1)}…`
-    : name;
+  const name = (f.exceptionType || f.message.split("\n")[0]).trim();
+  if (!name) {
+    const kind = f.kind.trim() || "finding";
+    const article = /^[aeiou]/i.test(kind) ? "an" : "a";
+    return `${article} ${kind} without a message`;
+  }
+  return inlineCode(
+    name.length > MAX_TITLE_LENGTH
+      ? `${name.slice(0, MAX_TITLE_LENGTH - 1)}…`
+      : name,
+  );
 }
 
 /** The URL of the health page of `label`. */
@@ -81,8 +93,8 @@ export function copyAsTask({
   const lines: string[] = [];
   lines.push(
     label
-      ? `# Fix ${inlineCode(shortName(f))} in ${inlineCode(label)}`
-      : `# Fix shared problem: ${inlineCode(shortName(f))}`,
+      ? `# Fix ${shortName(f)} in ${inlineCode(label)}`
+      : `# Fix shared problem: ${shortName(f)}`,
     "",
   );
 
@@ -92,7 +104,9 @@ export function copyAsTask({
       `- Type: ${inlineCode(f.exceptionType)}${f.bad ? " (usually a programming bug)" : ""}`,
     );
   }
-  lines.push(`- Message: ${inlineCode(f.message)}`);
+  lines.push(
+    `- Message: ${f.message.trim() ? inlineCode(f.message) : "(empty)"}`,
+  );
   if (f.topFrame) lines.push(`- Top frame: ${inlineCode(f.topFrame)}`);
   lines.push("");
 

@@ -193,3 +193,32 @@ test("leaves out an empty source", () => {
     "/tests/health/target?label=%2F%2Fapp%2Ffoo%3Afoo_test&windowDays=14\n",
   );
 });
+
+test("falls back to the kind when the message and type are empty", () => {
+  const empty = { ...FINGERPRINT, exceptionType: null, message: "" };
+  const specific = copyAsTask({
+    label: "//app/foo:foo_test",
+    fingerprint: { ...empty, kind: "error" },
+    runsWith: 1,
+    source: "main",
+    windowDays: 14,
+    portalUrl: "https://portal.example.com",
+  });
+  expect(specific.split("\n")[0]).toBe(
+    "# Fix an error without a message in `//app/foo:foo_test`",
+  );
+  expect(specific).toContain("- Message: (empty)\n");
+  // No empty code span outside the excerpt's fence.
+  expect(specific.split("## Excerpt")[0]).not.toContain("``");
+
+  const shared = copyAsTask({
+    fingerprint: { ...empty, kind: "crash", topFrame: null },
+    runsWith: 1,
+    source: "main",
+    windowDays: 14,
+    portalUrl: "https://portal.example.com",
+  });
+  expect(shared.split("\n")[0]).toBe(
+    "# Fix shared problem: a crash without a message",
+  );
+});
