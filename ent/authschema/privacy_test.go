@@ -9,11 +9,14 @@ import (
 
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/embedded"
+	"github.com/buildbarn/bb-portal/internal/database/sqlc"
 	"github.com/buildbarn/bb-portal/internal/mock"
 	"github.com/buildbarn/bb-portal/test/testutils"
 	"github.com/buildbarn/bb-storage/pkg/auth"
+	"github.com/buildbarn/bb-storage/pkg/clock"
 	"github.com/buildbarn/bb-storage/pkg/jmespath"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -231,4 +234,58 @@ func TestPrivacy(t *testing.T) {
 		require.Contains(t, testSummaries, allowed1TestSummary.ID)
 		require.Contains(t, testSummaries, allowed2TestSummary.ID)
 	})
+}
+
+func TestTestHealthPrivacy(t *testing.T) {
+	ctx := context.Background()
+	db := testutils.SetupTestDB(t, dbProvider)
+
+	// Rows of an allowed and of a denied instance name, written as the
+	// analyzer does, bypassing authorization.
+	bypass := dbauthservice.NewContextWithDbAuthServiceBypass(ctx)
+	day := pgtype.Date{Time: time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC), Valid: true}
+	for i, name := range []string{"allowed1", "denied"} {
+		inst := testutils.CreateInstanceName(bypass, t, db.Ent(), name)
+		require.NoError(t, db.Sqlc().UpsertTestHealthDaily(bypass, sqlc.UpsertTestHealthDailyParams{
+			InstanceNameID: inst.ID, Source: "ci", Label: "//" + name + ":test", Day: day, DurationHistogram: []byte("[]"),
+		}))
+		fpID, err := db.Sqlc().UpsertTestHealthFingerprint(bypass, sqlc.UpsertTestHealthFingerprintParams{
+			InstanceNameID: inst.ID, Hash: []byte{byte(i), 15: 0}, Kind: "error",
+			SeenAt: pgtype.Timestamptz{Time: day.Time, Valid: true},
+		})
+		require.NoError(t, err)
+		require.NoError(t, db.Sqlc().UpsertTestHealthTargetFingerprintDaily(bypass, sqlc.UpsertTestHealthTargetFingerprintDailyParams{
+			InstanceNameID: inst.ID, Source: "ci", Label: "//" + name + ":test", FingerprintID: fpID, Day: day,
+		}))
+		invocation, err := testutils.StartCreateInvocation(db.Ent(), inst).Save(bypass)
+		require.NoError(t, err)
+		_, err = db.Ent().TestHealthScan.Create().SetBazelInvocation(invocation).SetClaimedAt(time.Now()).SetClaimedBy("analyzer").Save(bypass)
+		require.NoError(t, err)
+	}
+
+	authorizer := auth.NewJMESPathExpressionAuthorizer(jmespath.MustCompile("instanceName == 'allowed1'"))
+	ctx = dbauthservice.NewContextWithDbAuthService(ctx, dbauthservice.NewDbAuthService(db.Ent(), clock.SystemClock, authorizer, time.Second*5))
+
+	dailies, err := db.Ent().TestHealthDaily.Query().All(ctx)
+	require.NoError(t, err)
+	require.Len(t, dailies, 1)
+	require.Equal(t, "//allowed1:test", dailies[0].Label)
+
+	fingerprints, err := db.Ent().TestHealthFingerprint.Query().All(ctx)
+	require.NoError(t, err)
+	require.Len(t, fingerprints, 1)
+	require.Equal(t, byte(0), fingerprints[0].Hash[0])
+
+	targetFingerprints, err := db.Ent().TestHealthTargetFingerprintDaily.Query().All(ctx)
+	require.NoError(t, err)
+	require.Len(t, targetFingerprints, 1)
+	require.Equal(t, "//allowed1:test", targetFingerprints[0].Label)
+
+	scans, err := db.Ent().TestHealthScan.Query().WithBazelInvocation().All(ctx)
+	require.NoError(t, err)
+	require.Len(t, scans, 1)
+
+	// Without an authorization service, access is denied.
+	_, err = db.Ent().TestHealthDaily.Query().Count(context.Background())
+	require.Error(t, err)
 }
