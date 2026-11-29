@@ -57,6 +57,8 @@ func (TestHealthFingerprint) Indexes() []ent.Index {
 			Edges("instance_name").
 			Unique(),
 		index.Fields("last_seen"),
+		// Backs the foreign key, e.g. for deleting an instance name.
+		index.Edges("instance_name"),
 	}
 }
 

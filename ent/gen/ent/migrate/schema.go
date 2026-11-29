@@ -1333,6 +1333,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{TestHealthDailiesColumns[3]},
 			},
+			{
+				Name:    "testhealthdaily_instance_name_test_health_dailies",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthDailiesColumns[15]},
+			},
 		},
 	}
 	// TestHealthFingerprintsColumns holds the columns for the "test_health_fingerprints" table.
@@ -1372,6 +1377,11 @@ var (
 				Name:    "testhealthfingerprint_last_seen",
 				Unique:  false,
 				Columns: []*schema.Column{TestHealthFingerprintsColumns[9]},
+			},
+			{
+				Name:    "testhealthfingerprint_instance_name_test_health_fingerprints",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthFingerprintsColumns[10]},
 			},
 		},
 	}
@@ -1449,6 +1459,11 @@ var (
 				Name:    "testhealthtargetfingerprintdaily_day",
 				Unique:  false,
 				Columns: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[3]},
+			},
+			{
+				Name:    "testhealthtargetfingerprintdaily_instance_name_test_health_target_fingerprint_dailies",
+				Unique:  false,
+				Columns: []*schema.Column{TestHealthTargetFingerprintDailiesColumns[9]},
 			},
 		},
 	}

@@ -68,6 +68,8 @@ func (TestHealthTargetFingerprintDaily) Indexes() []ent.Index {
 			Unique(),
 		index.Fields("fingerprint_id"),
 		index.Fields("day"),
+		// Backs the foreign key, e.g. for deleting an instance name.
+		index.Edges("instance_name"),
 	}
 }
 

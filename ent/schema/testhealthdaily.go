@@ -68,6 +68,8 @@ func (TestHealthDaily) Indexes() []ent.Index {
 			Edges("instance_name").
 			Unique(),
 		index.Fields("day"),
+		// Backs the foreign key, e.g. for deleting an instance name.
+		index.Edges("instance_name"),
 	}
 }
 
