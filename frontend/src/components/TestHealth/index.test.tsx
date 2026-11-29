@@ -154,6 +154,29 @@ async function click(el: Element) {
   });
 }
 
+test("tab counts show the totals, not the capped list lengths", async () => {
+  const response = testHealthResponse();
+  response.testHealth.totals = {
+    ...response.testHealth.totals,
+    sharedProblems: 250,
+    flakyLabels: 340,
+    crashingLabels: 120,
+  };
+  await renderAt("/", [mock({ windowDays: 14 }, response)]);
+  await waitFor(() => text().includes("Shared problems"));
+
+  const tabs = [...container.querySelectorAll("[role=tab]")].map(
+    (t) => t.textContent,
+  );
+  expect(tabs).toEqual([
+    "Shared problems, 250",
+    "Slow, 2",
+    "Flaky, 340",
+    "Crashes, 120",
+    "Errors & bad exceptions, 1",
+  ]);
+});
+
 test("renders the tabs from the response", async () => {
   await renderAt("/", [mock({ windowDays: 14 }, testHealthResponse())]);
   await waitFor(() => text().includes("Shared problems"));

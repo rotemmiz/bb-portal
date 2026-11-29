@@ -167,7 +167,8 @@ export const TestHealthPage: React.FC<Props> = ({ search, onSearchChange }) => {
   const logFindings = (node: React.ReactNode) =>
     health.logScanning ? node : <LogScanningNotConfigured />;
   // Counts are separated for screen readers, and left out of the log
-  // tabs when there are no log findings to count.
+  // tabs when there are no log findings to count. Lists are capped, so
+  // totals are shown where the API has them.
   const count = (n: number, fromLogs = false) =>
     fromLogs && !health.logScanning ? null : (
       <span className={styles.tabCount}>
@@ -199,7 +200,7 @@ export const TestHealthPage: React.FC<Props> = ({ search, onSearchChange }) => {
                 key: "shared",
                 label: (
                   <>
-                    Shared problems{count(health.sharedProblems.length, true)}
+                    Shared problems{count(health.totals.sharedProblems, true)}
                   </>
                 ),
                 children: logFindings(
@@ -218,12 +219,12 @@ export const TestHealthPage: React.FC<Props> = ({ search, onSearchChange }) => {
               },
               {
                 key: "flaky",
-                label: <>Flaky{count(health.flaky.length)}</>,
+                label: <>Flaky{count(health.totals.flakyLabels)}</>,
                 children: <FlakyTests flaky={health.flaky} />,
               },
               {
                 key: "crashes",
-                label: <>Crashes{count(health.crashing.length)}</>,
+                label: <>Crashes{count(health.totals.crashingLabels)}</>,
                 children: <CrashingTests crashing={health.crashing} />,
               },
               {
