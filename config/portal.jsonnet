@@ -184,6 +184,7 @@ local adminAuthorizer = { allow: {} };
           pageTargets: {},
           pageTests: {},
           pageTrends: {},
+          pageTestHealth: {},
         },
         browser: {},
         scheduler: {},

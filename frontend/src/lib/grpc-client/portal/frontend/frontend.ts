@@ -103,7 +103,15 @@ export interface PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags {
     | Empty
     | undefined;
   /** Enables/Disables the trends page. */
-  pageTrends: Empty | undefined;
+  pageTrends:
+    | Empty
+    | undefined;
+  /**
+   * Enables/Disables the test health page under the tests page, which
+   * shows slow, flaky and crashing tests and errors found in test logs.
+   * Requires page_tests.
+   */
+  pageTestHealth: Empty | undefined;
 }
 
 export interface PortalFrontendConfiguration_FooterElement {
@@ -546,6 +554,7 @@ function createBasePortalFrontendConfiguration_FeatureFlags_BesFeatureFlags(): P
     pageTargets: undefined,
     pageTests: undefined,
     pageTrends: undefined,
+    pageTestHealth: undefined,
   };
 }
 
@@ -570,6 +579,9 @@ export const PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags: MessageFn
     }
     if (message.pageTrends !== undefined) {
       Empty.encode(message.pageTrends, writer.uint32(42).fork()).join();
+    }
+    if (message.pageTestHealth !== undefined) {
+      Empty.encode(message.pageTestHealth, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -621,6 +633,14 @@ export const PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags: MessageFn
           message.pageTrends = Empty.decode(reader, reader.uint32());
           continue;
         }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.pageTestHealth = Empty.decode(reader, reader.uint32());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -657,6 +677,11 @@ export const PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags: MessageFn
         : isSet(object.page_trends)
         ? Empty.fromJSON(object.page_trends)
         : undefined,
+      pageTestHealth: isSet(object.pageTestHealth)
+        ? Empty.fromJSON(object.pageTestHealth)
+        : isSet(object.page_test_health)
+        ? Empty.fromJSON(object.page_test_health)
+        : undefined,
     };
   },
 
@@ -676,6 +701,9 @@ export const PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags: MessageFn
     }
     if (message.pageTrends !== undefined) {
       obj.pageTrends = Empty.toJSON(message.pageTrends);
+    }
+    if (message.pageTestHealth !== undefined) {
+      obj.pageTestHealth = Empty.toJSON(message.pageTestHealth);
     }
     return obj;
   },
@@ -703,6 +731,9 @@ export const PortalFrontendConfiguration_FeatureFlags_BesFeatureFlags: MessageFn
       : undefined;
     message.pageTrends = (object.pageTrends !== undefined && object.pageTrends !== null)
       ? Empty.fromPartial(object.pageTrends)
+      : undefined;
+    message.pageTestHealth = (object.pageTestHealth !== undefined && object.pageTestHealth !== null)
+      ? Empty.fromPartial(object.pageTestHealth)
       : undefined;
     return message;
   },

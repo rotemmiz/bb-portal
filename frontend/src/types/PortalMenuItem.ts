@@ -27,8 +27,13 @@ export const usePortalMenuSelectedKeys = (
   const matches = useMatches();
   return useMemo(() => {
     const routeIds: string[] = matches.map((match) => match.routeId);
-    return menuItems
+    const matched = menuItems
       .map((item) => item.key)
       .filter((itemKey) => routeIds.includes(itemKey));
+    // Only the most specific of nested items, e.g. /tests/health and not
+    // also /tests.
+    return matched.filter(
+      (key) => !matched.some((other) => other.startsWith(`${key}/`)),
+    );
   }, [matches, menuItems]);
 };

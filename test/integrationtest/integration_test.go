@@ -27,11 +27,8 @@ import (
 // Run `bazel run //test/integrationtest:integrationtest_test -- --update-golden` to update golden files.
 
 const (
-	bepFolderPath    = "testdata/bepfiles"
-	goldenFolderPath = "testdata/golden"
-	// queryFolderPath holds operations that are not (yet) used by the
-	// frontend.
-	queryFolderPath      = "testdata/queries"
+	bepFolderPath        = "testdata/bepfiles"
+	goldenFolderPath     = "testdata/golden"
 	consumerContractFile = "../../frontend/src/graphql/__generated__/persisted-documents.json"
 )
 
@@ -976,7 +973,7 @@ var (
 				seededInvocation{bepFile: failedBazelTest, daysAgo: 1},
 			),
 			graphqlTestCases: graphqlTestTable{
-				"TestHealthApi": {
+				"GetTestHealth": {
 					"default source": {},
 					"path prefix": {
 						variables: testkit.Variables{
@@ -994,7 +991,7 @@ var (
 						},
 					},
 				},
-				"TargetHealthApi": {
+				"GetTargetHealth": {
 					"failing label": {
 						variables: testkit.Variables{
 							"label": "//next.js/pages:jest_test",
@@ -1017,7 +1014,7 @@ var (
 // running a series of queries against the GraphQL API, comparing the results
 // against golden files stored in the testdata/golden folder.
 func TestFromBesToGraphql(t *testing.T) {
-	queryRegistry := testkit.LoadQueryRegistry(t, queryFolderPath, consumerContractFile)
+	queryRegistry := testkit.LoadQueryRegistry(t, "", consumerContractFile)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

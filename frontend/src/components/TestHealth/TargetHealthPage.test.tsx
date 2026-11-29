@@ -1,0 +1,180 @@
+import type { MockLink } from "@apollo/client/testing";
+import { MockedProvider } from "@apollo/client/testing/react";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import type { EChartsOption } from "@/components/charts/EChart";
+import {
+  FOO_TEST,
+  NPE_FINGERPRINT,
+  SHARED_FINGERPRINT,
+  targetHealthResponse,
+} from "./fixtures";
+import { TARGET_HEALTH } from "./queries";
+import { TargetHealthPage } from "./TargetHealthPage";
+
+const charts: { label?: string; option: EChartsOption }[] = [];
+vi.mock("@/components/charts/EChart", () => ({
+  EChart: (p: { label?: string; option: EChartsOption }) => {
+    charts.push(p);
+    return null;
+  },
+}));
+
+let root: Root;
+let container: HTMLDivElement;
+
+beforeAll(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => false,
+  }));
+  const getComputedStyle = window.getComputedStyle.bind(window);
+  vi.stubGlobal("getComputedStyle", (el: Element) => getComputedStyle(el));
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  charts.length = 0;
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function withRouter(ui: ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  return <RouterProvider router={router as never} />;
+}
+
+async function render(ui: ReactNode, responses: MockLink.MockedResponse[]) {
+  await act(async () => {
+    root.render(
+      <MockedProvider mocks={responses}>{withRouter(ui)}</MockedProvider>,
+    );
+  });
+}
+
+async function waitFor(check: () => boolean, timeoutMs = 2000) {
+  const end = Date.now() + timeoutMs;
+  while (!check() && Date.now() < end) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+  }
+}
+
+function mock(data: Record<string, unknown>): MockLink.MockedResponse {
+  return {
+    request: {
+      query: TARGET_HEALTH,
+      variables: { label: FOO_TEST, windowDays: 14 },
+    },
+    result: { data },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+  };
+}
+
+const text = () => container.textContent ?? "";
+
+type Series = { name: string; data: (number | null)[] };
+
+test("renders the daily chart and the fingerprints, with shared ones tagged", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock(targetHealthResponse()),
+  ]);
+  await waitFor(() => text().includes(NPE_FINGERPRINT.message));
+
+  const daily = charts.findLast((c) => c.label === "Daily runs");
+  expect(daily).toBeDefined();
+  const option = daily?.option as {
+    xAxis: { data: string[] };
+    series: Series[];
+  };
+  expect(option.xAxis.data).toEqual(["2026-11-25", "2026-11-26", "2026-11-27"]);
+  const series = Object.fromEntries(option.series.map((s) => [s.name, s.data]));
+  expect(series.Runs).toEqual([4, 5, 3]);
+  expect(series.Flaky).toEqual([0, 1, 0]);
+  expect(series.Crashes).toEqual([0, 0, 1]);
+  expect(series["Median duration"]).toEqual([60, 90, 120]);
+
+  const rows = [...container.querySelectorAll("[data-fingerprint-row]")];
+  expect(rows).toHaveLength(2);
+  expect(rows[0].textContent).toContain(NPE_FINGERPRINT.exceptionType);
+  expect(rows[0].textContent).not.toContain("Shared");
+  expect(rows[0].textContent).toContain("Bug");
+  expect(rows[1].textContent).toContain(SHARED_FINGERPRINT.message);
+  expect(rows[1].textContent).toContain("Shared");
+
+  const latest = [...container.querySelectorAll("a")].find(
+    (a) => a.textContent === "Latest run",
+  );
+  expect(latest?.getAttribute("href")).toBe(
+    "/bazel-invocations/00000000-0000-4000-8000-000000000007/tests/test-summary-7",
+  );
+  const history = [...container.querySelectorAll("a")].find(
+    (a) => a.textContent === "Test history",
+  );
+  expect(history?.getAttribute("href")).toBe("/targets/target-7/tests");
+});
+
+test("leaves out the latest run link when no run is kept", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock(targetHealthResponse({ latest: false })),
+  ]);
+  await waitFor(() => text().includes(NPE_FINGERPRINT.message));
+  expect(text()).not.toContain("Latest run");
+});
+
+test("explains when the test has no data in the window", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock({
+      targetHealth: null,
+      findTestSummaries: {
+        __typename: "TestSummaryConnection",
+        edges: [],
+      },
+    }),
+  ]);
+  await waitFor(() => text().includes("No test health data"));
+  expect(text()).toContain("No test health data for this test");
+});

@@ -1693,6 +1693,15 @@ export type ConnectionMetadataWhereInput = {
   or?: InputMaybe<Array<ConnectionMetadataWhereInput>>;
 };
 
+export type CrashingTest = {
+  __typename?: 'CrashingTest';
+  crashes: Scalars['Int']['output'];
+  daily: Array<DailyPoint>;
+  label: Scalars['String']['output'];
+  runs: Scalars['Int']['output'];
+  timeouts: Scalars['Int']['output'];
+};
+
 export type CumulativeMetrics = Node & {
   __typename?: 'CumulativeMetrics';
   id: Scalars['ID']['output'];
@@ -1743,6 +1752,17 @@ export type CumulativeMetricsWhereInput = {
   numBuildsNotIn?: InputMaybe<Array<Scalars['Int']['input']>>;
   numBuildsNotNil?: InputMaybe<Scalars['Boolean']['input']>;
   or?: InputMaybe<Array<CumulativeMetricsWhereInput>>;
+};
+
+export type DailyPoint = {
+  __typename?: 'DailyPoint';
+  crashes: Scalars['Int']['output'];
+  day: Scalars['Time']['output'];
+  errorLines: Scalars['Int']['output'];
+  failed: Scalars['Int']['output'];
+  flaky: Scalars['Int']['output'];
+  medianMs?: Maybe<Scalars['Float']['output']>;
+  runs: Scalars['Int']['output'];
 };
 
 export type Digest = Node & {
@@ -2045,6 +2065,16 @@ export type FileWhereInput = {
   or?: InputMaybe<Array<FileWhereInput>>;
 };
 
+export type FlakyTest = {
+  __typename?: 'FlakyTest';
+  daily: Array<DailyPoint>;
+  failed: Scalars['Int']['output'];
+  flakyDays: Scalars['Int']['output'];
+  flakyRuns: Scalars['Int']['output'];
+  label: Scalars['String']['output'];
+  runs: Scalars['Int']['output'];
+};
+
 export type GarbageMetrics = Node & {
   __typename?: 'GarbageMetrics';
   garbageCollected?: Maybe<Scalars['Int']['output']>;
@@ -2100,6 +2130,32 @@ export type GarbageMetricsWhereInput = {
   typeNEQ?: InputMaybe<Scalars['String']['input']>;
   typeNotIn?: InputMaybe<Array<Scalars['String']['input']>>;
   typeNotNil?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/**
+ * A normalized error, exception or crash found in test logs. Counts are
+ * summed over all labels of the window.
+ */
+export type HealthFingerprint = {
+  __typename?: 'HealthFingerprint';
+  /** Whether the exception type indicates a bug. */
+  bad: Scalars['Boolean']['output'];
+  exampleInvocationID?: Maybe<Scalars['String']['output']>;
+  exampleLabels: Array<Scalars['String']['output']>;
+  exceptionType?: Maybe<Scalars['String']['output']>;
+  excerpt: Scalars['String']['output'];
+  firstSeen: Scalars['Time']['output'];
+  id: Scalars['ID']['output'];
+  kind: Scalars['String']['output'];
+  lastSeen: Scalars['Time']['output'];
+  message: Scalars['String']['output'];
+  occurrences: Scalars['Int']['output'];
+  retryLines: Scalars['Int']['output'];
+  /** The number of runs whose log contained it. */
+  runsWith: Scalars['Int']['output'];
+  /** The number of distinct labels it was seen in. */
+  targets: Scalars['Int']['output'];
+  topFrame?: Maybe<Scalars['String']['output']>;
 };
 
 export type InstanceName = Node & {
@@ -2826,6 +2882,22 @@ export type Query = {
   /** Lookup nodes by a list of IDs. */
   nodes: Array<Maybe<Node>>;
   /**
+   * Test health of one label, or null if it has no data in the window. The
+   * source is chosen as for testHealth.
+   */
+  targetHealth?: Maybe<TargetHealth>;
+  /**
+   * Test health of one source over the last windowDays days. Without a
+   * source, the configured default source is used, or, if none is
+   * configured, the source with the most runs in the window.
+   *
+   * pathPrefix limits the lists to the labels of a package and the packages
+   * below it. A trailing "/...", "/" or ":" is ignored, and a label matches
+   * when it equals the prefix or continues it with "/" or ":": "//pkg"
+   * selects "//pkg:test" and "//pkg/sub:test" but not "//pkg-other:test".
+   */
+  testHealth: TestHealth;
+  /**
    * Attempts of uncached runs of a target over the same window as
    * testTargetHistory, newest first.
    */
@@ -2923,6 +2995,21 @@ export type QueryNodesArgs = {
 };
 
 
+export type QueryTargetHealthArgs = {
+  label: Scalars['String']['input'];
+  source?: InputMaybe<Scalars['String']['input']>;
+  windowDays?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryTestHealthArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  pathPrefix?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  windowDays?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryTestShardHistoryArgs = {
   invocationID?: InputMaybe<Scalars['UUID']['input']>;
   targetID: Scalars['ID']['input'];
@@ -3014,6 +3101,20 @@ export type ShardPoint = {
   durationMs: Scalars['Int']['output'];
   shard: Scalars['Int']['output'];
   status: Scalars['String']['output'];
+};
+
+export type SlowTest = {
+  __typename?: 'SlowTest';
+  daily: Array<DailyPoint>;
+  /** Approximate median duration before the last 3 days. */
+  earlierMedianMs?: Maybe<Scalars['Float']['output']>;
+  label: Scalars['String']['output'];
+  /** Approximate median duration over the window. */
+  medianMs?: Maybe<Scalars['Float']['output']>;
+  /** Approximate median duration over the last 3 days. */
+  recentMedianMs?: Maybe<Scalars['Float']['output']>;
+  runs: Scalars['Int']['output'];
+  totalMs: Scalars['Float']['output'];
 };
 
 export type SourceControl = Node & {
@@ -3310,6 +3411,27 @@ export type TargetEdge = {
   node?: Maybe<Target>;
 };
 
+/** A fingerprint as seen in one label. */
+export type TargetFingerprint = {
+  __typename?: 'TargetFingerprint';
+  fingerprint: HealthFingerprint;
+  label: Scalars['String']['output'];
+  occurrences: Scalars['Int']['output'];
+  runsWith: Scalars['Int']['output'];
+  shared: Scalars['Boolean']['output'];
+};
+
+export type TargetHealth = {
+  __typename?: 'TargetHealth';
+  crashing?: Maybe<CrashingTest>;
+  daily: Array<DailyPoint>;
+  fingerprints: Array<TargetFingerprint>;
+  flaky?: Maybe<FlakyTest>;
+  label: Scalars['String']['output'];
+  slow?: Maybe<SlowTest>;
+  source?: Maybe<Scalars['String']['output']>;
+};
+
 export type TargetMetrics = Node & {
   __typename?: 'TargetMetrics';
   id: Scalars['ID']['output'];
@@ -3452,6 +3574,61 @@ export type TestBaseline = {
   recent: Array<BaselineRun>;
   runCount: Scalars['Int']['output'];
   testSummaryID: Scalars['ID']['output'];
+};
+
+/**
+ * Test health over a window of days, read from the daily rollups written by
+ * the test health analyzer. All lists are limited to one build source.
+ */
+export type TestHealth = {
+  __typename?: 'TestHealth';
+  /**
+   * Labels with crashes: timeouts, exit codes other than 0 and 1, or crash
+   * markers in the log.
+   */
+  crashing: Array<CrashingTest>;
+  /**
+   * Labels with flaky days: days with a flaky run, or with both a passed and
+   * a failed run.
+   */
+  flaky: Array<FlakyTest>;
+  /** Whether test logs are scanned. Without it, there are no fingerprints. */
+  logScanning: Scalars['Boolean']['output'];
+  /**
+   * Fingerprints seen in many labels, which point at infrastructure rather
+   * than at one test. Whether a fingerprint is shared is decided over all
+   * labels, regardless of pathPrefix.
+   */
+  sharedProblems: Array<HealthFingerprint>;
+  /**
+   * Labels whose median over the last 3 days is at least 1.5 times, and more
+   * than 5 s above, the median of the earlier days of the window, with at
+   * least 5 runs on each side. Ordered by the increase of the median in
+   * milliseconds (recent minus earlier), largest first, so that the slowdowns
+   * costing the most time per run come first.
+   */
+  slowedDown: Array<SlowTest>;
+  /** Labels by total test time. */
+  slowest: Array<SlowTest>;
+  /** The source the lists are for, or null if there is no data. */
+  source?: Maybe<Scalars['String']['output']>;
+  /** The sources with rollups in the window. */
+  sources: Array<Scalars['String']['output']>;
+  /** Fingerprints of single labels that are not shared, bad ones first. */
+  testSpecificErrors: Array<TargetFingerprint>;
+  totals: TestHealthTotals;
+  /** The first day of the window (UTC midnight). */
+  windowStart: Scalars['Time']['output'];
+};
+
+export type TestHealthTotals = {
+  __typename?: 'TestHealthTotals';
+  crashingLabels: Scalars['Int']['output'];
+  flakyLabels: Scalars['Int']['output'];
+  labels: Scalars['Int']['output'];
+  labelsWithBadExceptions: Scalars['Int']['output'];
+  sharedProblems: Scalars['Int']['output'];
+  testTimeMs: Scalars['Float']['output'];
 };
 
 export type TestResult = Node & {
@@ -4457,6 +4634,53 @@ export type GetTestsForTargetQueryVariables = Exact<{
 
 export type GetTestsForTargetQuery = { __typename?: 'Query', findTestSummaries: { __typename?: 'TestSummaryConnection', pageInfo: { __typename?: 'PageInfo', startCursor?: any | null, endCursor?: any | null, hasNextPage: boolean, hasPreviousPage: boolean }, edges?: Array<{ __typename?: 'TestSummaryEdge', node?: { __typename?: 'TestSummary', id: string, overallStatus?: string | null, invocationTarget: { __typename?: 'InvocationTarget', bazelInvocation: { __typename?: 'BazelInvocation', invocationID: any } } } | null } | null> | null } };
 
+export type HealthDailyPointFragment = { __typename?: 'DailyPoint', day: any, runs: number, medianMs?: number | null, failed: number, flaky: number, crashes: number, errorLines: number } & { ' $fragmentName'?: 'HealthDailyPointFragment' };
+
+export type HealthFingerprintFieldsFragment = { __typename?: 'HealthFingerprint', id: string, kind: string, exceptionType?: string | null, message: string, topFrame?: string | null, bad: boolean, excerpt: string, targets: number, runsWith: number, occurrences: number, retryLines: number, firstSeen: any, lastSeen: any, exampleInvocationID?: string | null, exampleLabels: Array<string> } & { ' $fragmentName'?: 'HealthFingerprintFieldsFragment' };
+
+export type GetTestHealthQueryVariables = Exact<{
+  source?: InputMaybe<Scalars['String']['input']>;
+  windowDays?: InputMaybe<Scalars['Int']['input']>;
+  pathPrefix?: InputMaybe<Scalars['String']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type GetTestHealthQuery = { __typename?: 'Query', testHealth: { __typename?: 'TestHealth', sources: Array<string>, source?: string | null, logScanning: boolean, windowStart: any, totals: { __typename?: 'TestHealthTotals', testTimeMs: number, labels: number, flakyLabels: number, crashingLabels: number, sharedProblems: number, labelsWithBadExceptions: number }, sharedProblems: Array<(
+      { __typename?: 'HealthFingerprint' }
+      & { ' $fragmentRefs'?: { 'HealthFingerprintFieldsFragment': HealthFingerprintFieldsFragment } }
+    )>, slowest: Array<{ __typename?: 'SlowTest', label: string, runs: number, totalMs: number, medianMs?: number | null, earlierMedianMs?: number | null, recentMedianMs?: number | null, daily: Array<(
+        { __typename?: 'DailyPoint' }
+        & { ' $fragmentRefs'?: { 'HealthDailyPointFragment': HealthDailyPointFragment } }
+      )> }>, slowedDown: Array<{ __typename?: 'SlowTest', label: string, runs: number, totalMs: number, medianMs?: number | null, earlierMedianMs?: number | null, recentMedianMs?: number | null, daily: Array<(
+        { __typename?: 'DailyPoint' }
+        & { ' $fragmentRefs'?: { 'HealthDailyPointFragment': HealthDailyPointFragment } }
+      )> }>, flaky: Array<{ __typename?: 'FlakyTest', label: string, runs: number, flakyDays: number, flakyRuns: number, failed: number, daily: Array<(
+        { __typename?: 'DailyPoint' }
+        & { ' $fragmentRefs'?: { 'HealthDailyPointFragment': HealthDailyPointFragment } }
+      )> }>, crashing: Array<{ __typename?: 'CrashingTest', label: string, runs: number, crashes: number, timeouts: number, daily: Array<(
+        { __typename?: 'DailyPoint' }
+        & { ' $fragmentRefs'?: { 'HealthDailyPointFragment': HealthDailyPointFragment } }
+      )> }>, testSpecificErrors: Array<{ __typename?: 'TargetFingerprint', label: string, runsWith: number, occurrences: number, shared: boolean, fingerprint: (
+        { __typename?: 'HealthFingerprint' }
+        & { ' $fragmentRefs'?: { 'HealthFingerprintFieldsFragment': HealthFingerprintFieldsFragment } }
+      ) }> } };
+
+export type GetTargetHealthQueryVariables = Exact<{
+  label: Scalars['String']['input'];
+  source?: InputMaybe<Scalars['String']['input']>;
+  windowDays?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type GetTargetHealthQuery = { __typename?: 'Query', targetHealth?: { __typename?: 'TargetHealth', label: string, source?: string | null, daily: Array<(
+      { __typename?: 'DailyPoint' }
+      & { ' $fragmentRefs'?: { 'HealthDailyPointFragment': HealthDailyPointFragment } }
+    )>, fingerprints: Array<{ __typename?: 'TargetFingerprint', label: string, runsWith: number, occurrences: number, shared: boolean, fingerprint: (
+        { __typename?: 'HealthFingerprint' }
+        & { ' $fragmentRefs'?: { 'HealthFingerprintFieldsFragment': HealthFingerprintFieldsFragment } }
+      ) }>, slow?: { __typename?: 'SlowTest', label: string, runs: number, totalMs: number, medianMs?: number | null, earlierMedianMs?: number | null, recentMedianMs?: number | null } | null, flaky?: { __typename?: 'FlakyTest', label: string, runs: number, flakyDays: number, flakyRuns: number, failed: number } | null, crashing?: { __typename?: 'CrashingTest', label: string, runs: number, crashes: number, timeouts: number } | null } | null, findTestSummaries: { __typename?: 'TestSummaryConnection', edges?: Array<{ __typename?: 'TestSummaryEdge', node?: { __typename?: 'TestSummary', id: string, invocationTarget: { __typename?: 'InvocationTarget', id: string, target: { __typename?: 'Target', id: string }, bazelInvocation: { __typename?: 'BazelInvocation', id: string, invocationID: any } } } | null } | null> | null } };
+
 export type GetTestSummaryQueryVariables = Exact<{
   invocationID: Scalars['UUID']['input'];
   testSummaryID: Scalars['String']['input'];
@@ -4874,6 +5098,8 @@ export type AuthenticatedUserNodeFragmentFragment = { __typename?: 'Authenticate
 
 export type FileDetailsFragment = { __typename?: 'File', id: string, filePath: { __typename?: 'FilePath', id: string, path: string }, digest: { __typename?: 'Digest', id: string, rev2InstanceName: string, digestFunction: string, hash: string, sizeBytes: number } } & { ' $fragmentName'?: 'FileDetailsFragment' };
 
+export const HealthDailyPointFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthDailyPoint"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DailyPoint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"day"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"flaky"}},{"kind":"Field","name":{"kind":"Name","value":"crashes"}},{"kind":"Field","name":{"kind":"Name","value":"errorLines"}}]}}]} as unknown as DocumentNode<HealthDailyPointFragment, unknown>;
+export const HealthFingerprintFieldsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthFingerprintFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"HealthFingerprint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"exceptionType"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"topFrame"}},{"kind":"Field","name":{"kind":"Name","value":"bad"}},{"kind":"Field","name":{"kind":"Name","value":"excerpt"}},{"kind":"Field","name":{"kind":"Name","value":"targets"}},{"kind":"Field","name":{"kind":"Name","value":"runsWith"}},{"kind":"Field","name":{"kind":"Name","value":"occurrences"}},{"kind":"Field","name":{"kind":"Name","value":"retryLines"}},{"kind":"Field","name":{"kind":"Name","value":"firstSeen"}},{"kind":"Field","name":{"kind":"Name","value":"lastSeen"}},{"kind":"Field","name":{"kind":"Name","value":"exampleInvocationID"}},{"kind":"Field","name":{"kind":"Name","value":"exampleLabels"}}]}}]} as unknown as DocumentNode<HealthFingerprintFieldsFragment, unknown>;
 export const FileDetailsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FileDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"File"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"path"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"rev2InstanceName"}},{"kind":"Field","name":{"kind":"Name","value":"digestFunction"}},{"kind":"Field","name":{"kind":"Name","value":"hash"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}}]}}]}}]} as unknown as DocumentNode<FileDetailsFragment, unknown>;
 export const InvocationTestResultDetailsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"InvocationTestResultDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"TestResult"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"run"}},{"kind":"Field","name":{"kind":"Name","value":"shard"}},{"kind":"Field","name":{"kind":"Name","value":"attempt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"statusDetails"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptDurationInMs"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptStart"}},{"kind":"Field","name":{"kind":"Name","value":"cachedLocally"}},{"kind":"Field","name":{"kind":"Name","value":"cachedRemotely"}},{"kind":"Field","name":{"kind":"Name","value":"exitCode"}},{"kind":"Field","name":{"kind":"Name","value":"strategy"}},{"kind":"Field","name":{"kind":"Name","value":"hostname"}},{"kind":"Field","name":{"kind":"Name","value":"timingBreakdown"}},{"kind":"Field","name":{"kind":"Name","value":"testActionOutput"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FileDetails"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FileDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"File"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"path"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"rev2InstanceName"}},{"kind":"Field","name":{"kind":"Name","value":"digestFunction"}},{"kind":"Field","name":{"kind":"Name","value":"hash"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}}]}}]}}]} as unknown as DocumentNode<InvocationTestResultDetailsFragment, unknown>;
 export const InvocationTestSummaryDetailsFragmentDoc = {"kind":"Document","definitions":[{"kind":"FragmentDefinition","name":{"kind":"Name","value":"InvocationTestSummaryDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"TestSummary"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"overallStatus"}},{"kind":"Field","name":{"kind":"Name","value":"totalRunCount"}},{"kind":"Field","name":{"kind":"Name","value":"runCount"}},{"kind":"Field","name":{"kind":"Name","value":"attemptCount"}},{"kind":"Field","name":{"kind":"Name","value":"shardCount"}},{"kind":"Field","name":{"kind":"Name","value":"totalNumCached"}},{"kind":"Field","name":{"kind":"Name","value":"firstStartTime"}},{"kind":"Field","name":{"kind":"Name","value":"lastStopTime"}},{"kind":"Field","name":{"kind":"Name","value":"totalRunDurationInMs"}},{"kind":"Field","name":{"kind":"Name","value":"testResults"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"InvocationTestResultDetails"}}]}},{"kind":"Field","name":{"kind":"Name","value":"invocationTarget"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"target"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetKind"}},{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"aspect"}},{"kind":"Field","name":{"kind":"Name","value":"instanceName"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FileDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"File"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"path"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"rev2InstanceName"}},{"kind":"Field","name":{"kind":"Name","value":"digestFunction"}},{"kind":"Field","name":{"kind":"Name","value":"hash"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"InvocationTestResultDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"TestResult"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"run"}},{"kind":"Field","name":{"kind":"Name","value":"shard"}},{"kind":"Field","name":{"kind":"Name","value":"attempt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"statusDetails"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptDurationInMs"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptStart"}},{"kind":"Field","name":{"kind":"Name","value":"cachedLocally"}},{"kind":"Field","name":{"kind":"Name","value":"cachedRemotely"}},{"kind":"Field","name":{"kind":"Name","value":"exitCode"}},{"kind":"Field","name":{"kind":"Name","value":"strategy"}},{"kind":"Field","name":{"kind":"Name","value":"hostname"}},{"kind":"Field","name":{"kind":"Name","value":"timingBreakdown"}},{"kind":"Field","name":{"kind":"Name","value":"testActionOutput"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FileDetails"}}]}}]}}]} as unknown as DocumentNode<InvocationTestSummaryDetailsFragment, unknown>;
@@ -4918,6 +5144,8 @@ export const GetInvocationTargetsForTargetDocument = {"__meta__":{"hash":"831e73
 export const InvocationTestOverviewDocument = {"__meta__":{"hash":"6d7107595a29bcd8a4941ea8dd107df2816bf4f1"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"InvocationTestOverview"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invocationTestOverview"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invocationID"}},{"kind":"Field","name":{"kind":"Name","value":"startedAt"}},{"kind":"Field","name":{"kind":"Name","value":"endedAt"}},{"kind":"Field","name":{"kind":"Name","value":"complete"}},{"kind":"Field","name":{"kind":"Name","value":"tests"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testSummaryID"}},{"kind":"Field","name":{"kind":"Name","value":"targetID"}},{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"cached"}},{"kind":"Field","name":{"kind":"Name","value":"shardCount"}},{"kind":"Field","name":{"kind":"Name","value":"attemptCount"}},{"kind":"Field","name":{"kind":"Name","value":"firstStartTime"}},{"kind":"Field","name":{"kind":"Name","value":"lastStopTime"}},{"kind":"Field","name":{"kind":"Name","value":"queueMs"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"getBazelInvocation"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"bepCompleted"}},{"kind":"Field","name":{"kind":"Name","value":"exitCodeName"}},{"kind":"Field","name":{"kind":"Name","value":"connectionMetadata"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"timeSinceLastConnectionMillis"}}]}}]}}]}}]} as unknown as DocumentNode<InvocationTestOverviewQuery, InvocationTestOverviewQueryVariables>;
 export const InvocationTestBaselinesDocument = {"__meta__":{"hash":"aa4c46f3ac35b01255231eabc37a02c0977f14c7"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"InvocationTestBaselines"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invocationTestBaselines"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testSummaryID"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"runCount"}},{"kind":"Field","name":{"kind":"Name","value":"recent"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"status"}}]}}]}}]}}]} as unknown as DocumentNode<InvocationTestBaselinesQuery, InvocationTestBaselinesQueryVariables>;
 export const GetTestsForTargetDocument = {"__meta__":{"hash":"6c1e39a0efc1fff3d86e44fa051126bd9dce1b6e"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTestsForTarget"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"before"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Cursor"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"last"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"TestSummaryOrder"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"where"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"TestSummaryWhereInput"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"findTestSummaries"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"after"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}},{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"before"},"value":{"kind":"Variable","name":{"kind":"Name","value":"before"}}},{"kind":"Argument","name":{"kind":"Name","value":"last"},"value":{"kind":"Variable","name":{"kind":"Name","value":"last"}}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"Variable","name":{"kind":"Name","value":"orderBy"}}},{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"Variable","name":{"kind":"Name","value":"where"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"pageInfo"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"startCursor"}},{"kind":"Field","name":{"kind":"Name","value":"endCursor"}},{"kind":"Field","name":{"kind":"Name","value":"hasNextPage"}},{"kind":"Field","name":{"kind":"Name","value":"hasPreviousPage"}}]}},{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"overallStatus"}},{"kind":"Field","name":{"kind":"Name","value":"invocationTarget"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"bazelInvocation"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invocationID"}}]}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetTestsForTargetQuery, GetTestsForTargetQueryVariables>;
+export const GetTestHealthDocument = {"__meta__":{"hash":"35a4d78e7620fae70d23857a659c65f7113f7193"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTestHealth"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"source"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"windowDays"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"pathPrefix"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"limit"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testHealth"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"source"},"value":{"kind":"Variable","name":{"kind":"Name","value":"source"}}},{"kind":"Argument","name":{"kind":"Name","value":"windowDays"},"value":{"kind":"Variable","name":{"kind":"Name","value":"windowDays"}}},{"kind":"Argument","name":{"kind":"Name","value":"pathPrefix"},"value":{"kind":"Variable","name":{"kind":"Name","value":"pathPrefix"}}},{"kind":"Argument","name":{"kind":"Name","value":"limit"},"value":{"kind":"Variable","name":{"kind":"Name","value":"limit"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"sources"}},{"kind":"Field","name":{"kind":"Name","value":"source"}},{"kind":"Field","name":{"kind":"Name","value":"logScanning"}},{"kind":"Field","name":{"kind":"Name","value":"windowStart"}},{"kind":"Field","name":{"kind":"Name","value":"totals"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testTimeMs"}},{"kind":"Field","name":{"kind":"Name","value":"labels"}},{"kind":"Field","name":{"kind":"Name","value":"flakyLabels"}},{"kind":"Field","name":{"kind":"Name","value":"crashingLabels"}},{"kind":"Field","name":{"kind":"Name","value":"sharedProblems"}},{"kind":"Field","name":{"kind":"Name","value":"labelsWithBadExceptions"}}]}},{"kind":"Field","name":{"kind":"Name","value":"sharedProblems"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthFingerprintFields"}}]}},{"kind":"Field","name":{"kind":"Name","value":"slowest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"totalMs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"earlierMedianMs"}},{"kind":"Field","name":{"kind":"Name","value":"recentMedianMs"}},{"kind":"Field","name":{"kind":"Name","value":"daily"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthDailyPoint"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"slowedDown"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"totalMs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"earlierMedianMs"}},{"kind":"Field","name":{"kind":"Name","value":"recentMedianMs"}},{"kind":"Field","name":{"kind":"Name","value":"daily"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthDailyPoint"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"flaky"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"flakyDays"}},{"kind":"Field","name":{"kind":"Name","value":"flakyRuns"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"daily"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthDailyPoint"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"crashing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"crashes"}},{"kind":"Field","name":{"kind":"Name","value":"timeouts"}},{"kind":"Field","name":{"kind":"Name","value":"daily"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthDailyPoint"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"testSpecificErrors"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runsWith"}},{"kind":"Field","name":{"kind":"Name","value":"occurrences"}},{"kind":"Field","name":{"kind":"Name","value":"shared"}},{"kind":"Field","name":{"kind":"Name","value":"fingerprint"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthFingerprintFields"}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthFingerprintFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"HealthFingerprint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"exceptionType"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"topFrame"}},{"kind":"Field","name":{"kind":"Name","value":"bad"}},{"kind":"Field","name":{"kind":"Name","value":"excerpt"}},{"kind":"Field","name":{"kind":"Name","value":"targets"}},{"kind":"Field","name":{"kind":"Name","value":"runsWith"}},{"kind":"Field","name":{"kind":"Name","value":"occurrences"}},{"kind":"Field","name":{"kind":"Name","value":"retryLines"}},{"kind":"Field","name":{"kind":"Name","value":"firstSeen"}},{"kind":"Field","name":{"kind":"Name","value":"lastSeen"}},{"kind":"Field","name":{"kind":"Name","value":"exampleInvocationID"}},{"kind":"Field","name":{"kind":"Name","value":"exampleLabels"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthDailyPoint"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DailyPoint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"day"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"flaky"}},{"kind":"Field","name":{"kind":"Name","value":"crashes"}},{"kind":"Field","name":{"kind":"Name","value":"errorLines"}}]}}]} as unknown as DocumentNode<GetTestHealthQuery, GetTestHealthQueryVariables>;
+export const GetTargetHealthDocument = {"__meta__":{"hash":"0b46c03a7339b4ec062af474861932d0a6665006"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTargetHealth"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"label"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"source"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"windowDays"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"targetHealth"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"label"},"value":{"kind":"Variable","name":{"kind":"Name","value":"label"}}},{"kind":"Argument","name":{"kind":"Name","value":"source"},"value":{"kind":"Variable","name":{"kind":"Name","value":"source"}}},{"kind":"Argument","name":{"kind":"Name","value":"windowDays"},"value":{"kind":"Variable","name":{"kind":"Name","value":"windowDays"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"source"}},{"kind":"Field","name":{"kind":"Name","value":"daily"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthDailyPoint"}}]}},{"kind":"Field","name":{"kind":"Name","value":"fingerprints"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runsWith"}},{"kind":"Field","name":{"kind":"Name","value":"occurrences"}},{"kind":"Field","name":{"kind":"Name","value":"shared"}},{"kind":"Field","name":{"kind":"Name","value":"fingerprint"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"HealthFingerprintFields"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"slow"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"totalMs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"earlierMedianMs"}},{"kind":"Field","name":{"kind":"Name","value":"recentMedianMs"}}]}},{"kind":"Field","name":{"kind":"Name","value":"flaky"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"flakyDays"}},{"kind":"Field","name":{"kind":"Name","value":"flakyRuns"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}}]}},{"kind":"Field","name":{"kind":"Name","value":"crashing"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"crashes"}},{"kind":"Field","name":{"kind":"Name","value":"timeouts"}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"findTestSummaries"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"1"}},{"kind":"Argument","name":{"kind":"Name","value":"orderBy"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"field"},"value":{"kind":"EnumValue","value":"FIRST_START_TIME"}},{"kind":"ObjectField","name":{"kind":"Name","value":"direction"},"value":{"kind":"EnumValue","value":"DESC"}}]}},{"kind":"Argument","name":{"kind":"Name","value":"where"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"hasInvocationTargetWith"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"hasTargetWith"},"value":{"kind":"ListValue","values":[{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"label"},"value":{"kind":"Variable","name":{"kind":"Name","value":"label"}}}]}]}}]}]}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"invocationTarget"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"target"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"bazelInvocation"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"invocationID"}}]}}]}}]}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthDailyPoint"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"DailyPoint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"day"}},{"kind":"Field","name":{"kind":"Name","value":"runs"}},{"kind":"Field","name":{"kind":"Name","value":"medianMs"}},{"kind":"Field","name":{"kind":"Name","value":"failed"}},{"kind":"Field","name":{"kind":"Name","value":"flaky"}},{"kind":"Field","name":{"kind":"Name","value":"crashes"}},{"kind":"Field","name":{"kind":"Name","value":"errorLines"}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"HealthFingerprintFields"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"HealthFingerprint"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"exceptionType"}},{"kind":"Field","name":{"kind":"Name","value":"message"}},{"kind":"Field","name":{"kind":"Name","value":"topFrame"}},{"kind":"Field","name":{"kind":"Name","value":"bad"}},{"kind":"Field","name":{"kind":"Name","value":"excerpt"}},{"kind":"Field","name":{"kind":"Name","value":"targets"}},{"kind":"Field","name":{"kind":"Name","value":"runsWith"}},{"kind":"Field","name":{"kind":"Name","value":"occurrences"}},{"kind":"Field","name":{"kind":"Name","value":"retryLines"}},{"kind":"Field","name":{"kind":"Name","value":"firstSeen"}},{"kind":"Field","name":{"kind":"Name","value":"lastSeen"}},{"kind":"Field","name":{"kind":"Name","value":"exampleInvocationID"}},{"kind":"Field","name":{"kind":"Name","value":"exampleLabels"}}]}}]} as unknown as DocumentNode<GetTargetHealthQuery, GetTargetHealthQueryVariables>;
 export const GetTestSummaryDocument = {"__meta__":{"hash":"b01c0c81153242a529683fedbc64ef9d1561025d"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetTestSummary"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"testSummaryID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getTestSummary"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}},{"kind":"Argument","name":{"kind":"Name","value":"testSummaryID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"testSummaryID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"InvocationTestSummaryDetails"}}]}},{"kind":"Field","name":{"kind":"Name","value":"getBazelInvocation"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"startedAt"}},{"kind":"Field","name":{"kind":"Name","value":"bepCompleted"}},{"kind":"Field","name":{"kind":"Name","value":"exitCodeName"}},{"kind":"Field","name":{"kind":"Name","value":"connectionMetadata"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"timeSinceLastConnectionMillis"}}]}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"FileDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"File"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"filePath"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"path"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"rev2InstanceName"}},{"kind":"Field","name":{"kind":"Name","value":"digestFunction"}},{"kind":"Field","name":{"kind":"Name","value":"hash"}},{"kind":"Field","name":{"kind":"Name","value":"sizeBytes"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"InvocationTestResultDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"TestResult"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"run"}},{"kind":"Field","name":{"kind":"Name","value":"shard"}},{"kind":"Field","name":{"kind":"Name","value":"attempt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"statusDetails"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptDurationInMs"}},{"kind":"Field","name":{"kind":"Name","value":"testAttemptStart"}},{"kind":"Field","name":{"kind":"Name","value":"cachedLocally"}},{"kind":"Field","name":{"kind":"Name","value":"cachedRemotely"}},{"kind":"Field","name":{"kind":"Name","value":"exitCode"}},{"kind":"Field","name":{"kind":"Name","value":"strategy"}},{"kind":"Field","name":{"kind":"Name","value":"hostname"}},{"kind":"Field","name":{"kind":"Name","value":"timingBreakdown"}},{"kind":"Field","name":{"kind":"Name","value":"testActionOutput"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"FileDetails"}}]}}]}},{"kind":"FragmentDefinition","name":{"kind":"Name","value":"InvocationTestSummaryDetails"},"typeCondition":{"kind":"NamedType","name":{"kind":"Name","value":"TestSummary"}},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"overallStatus"}},{"kind":"Field","name":{"kind":"Name","value":"totalRunCount"}},{"kind":"Field","name":{"kind":"Name","value":"runCount"}},{"kind":"Field","name":{"kind":"Name","value":"attemptCount"}},{"kind":"Field","name":{"kind":"Name","value":"shardCount"}},{"kind":"Field","name":{"kind":"Name","value":"totalNumCached"}},{"kind":"Field","name":{"kind":"Name","value":"firstStartTime"}},{"kind":"Field","name":{"kind":"Name","value":"lastStopTime"}},{"kind":"Field","name":{"kind":"Name","value":"totalRunDurationInMs"}},{"kind":"Field","name":{"kind":"Name","value":"testResults"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"FragmentSpread","name":{"kind":"Name","value":"InvocationTestResultDetails"}}]}},{"kind":"Field","name":{"kind":"Name","value":"invocationTarget"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"target"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetKind"}},{"kind":"Field","name":{"kind":"Name","value":"label"}},{"kind":"Field","name":{"kind":"Name","value":"aspect"}},{"kind":"Field","name":{"kind":"Name","value":"instanceName"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}}]} as unknown as DocumentNode<GetTestSummaryQuery, GetTestSummaryQueryVariables>;
 export const TestTargetHistoryDocument = {"__meta__":{"hash":"84b8e9ea064e31cd708c8632ef2fa4e02e368300"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TestTargetHistory"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testTargetHistory"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"targetID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetID"}}},{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invocationID"}},{"kind":"Field","name":{"kind":"Name","value":"testSummaryID"}},{"kind":"Field","name":{"kind":"Name","value":"startedAt"}},{"kind":"Field","name":{"kind":"Name","value":"username"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}},{"kind":"Field","name":{"kind":"Name","value":"cached"}},{"kind":"Field","name":{"kind":"Name","value":"shardCount"}},{"kind":"Field","name":{"kind":"Name","value":"attemptCount"}}]}}]}}]} as unknown as DocumentNode<TestTargetHistoryQuery, TestTargetHistoryQueryVariables>;
 export const TestShardHistoryDocument = {"__meta__":{"hash":"2d75245a2688f2c79b8ddc71b5e163cf318e5c36"},"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"TestShardHistory"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"targetID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"testShardHistory"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"targetID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"targetID"}}},{"kind":"Argument","name":{"kind":"Name","value":"invocationID"},"value":{"kind":"Variable","name":{"kind":"Name","value":"invocationID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"shard"}},{"kind":"Field","name":{"kind":"Name","value":"attempt"}},{"kind":"Field","name":{"kind":"Name","value":"status"}},{"kind":"Field","name":{"kind":"Name","value":"durationMs"}}]}}]}}]} as unknown as DocumentNode<TestShardHistoryQuery, TestShardHistoryQueryVariables>;

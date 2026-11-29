@@ -32,6 +32,14 @@ const MENU_ITEMS: PortalMenuItem[] = [
     requiredFeatures: [env.featureFlags?.bes?.pageTests],
   },
   {
+    key: "/tests/health",
+    label: <Link to="/tests/health">Test health</Link>,
+    requiredFeatures: [
+      env.featureFlags?.bes?.pageTests,
+      env.featureFlags?.bes?.pageTestHealth,
+    ],
+  },
+  {
     key: "/targets",
     label: <Link to="/targets">Targets</Link>,
     requiredFeatures: [env.featureFlags?.bes?.pageTargets],

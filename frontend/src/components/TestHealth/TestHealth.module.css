@@ -1,0 +1,72 @@
+.page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.pathPrefix {
+  width: 320px;
+  max-width: 100%;
+}
+
+.label {
+  font-family: var(--ant-font-family-code, monospace);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.message {
+  font-family: var(--ant-font-family-code, monospace);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.excerpt {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  white-space: pre;
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04));
+  border-radius: 6px;
+}
+
+.taskText {
+  font-family: var(--ant-font-family-code, monospace);
+  font-size: 12px;
+}
+
+.note {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.tabCount {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
+  background: var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+}

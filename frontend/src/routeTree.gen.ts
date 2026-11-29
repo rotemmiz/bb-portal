@@ -26,13 +26,16 @@ import { Route as BuildsIndexRouteImport } from './routes/builds.index'
 import { Route as BrowserIndexRouteImport } from './routes/browser.index'
 import { Route as BazelInvocationsIndexRouteImport } from './routes/bazel-invocations.index'
 import { Route as UsersUserUUIDRouteImport } from './routes/users.$userUUID'
+import { Route as TestsHealthRouteImport } from './routes/tests.health'
 import { Route as SchedulerWorkerRouteImport } from './routes/scheduler.worker'
 import { Route as OperationsOperationIDRouteImport } from './routes/operations.$operationID'
 import { Route as BuildsBuildUUIDRouteImport } from './routes/builds.$buildUUID'
 import { Route as BrowserSplatRouteImport } from './routes/browser.$'
 import { Route as BazelInvocationsInvocationIDRouteImport } from './routes/bazel-invocations.$invocationID'
+import { Route as TestsHealthIndexRouteImport } from './routes/tests.health.index'
 import { Route as TargetsTargetIDIndexRouteImport } from './routes/targets.$targetID.index'
 import { Route as BazelInvocationsInvocationIDIndexRouteImport } from './routes/bazel-invocations.$invocationID/index'
+import { Route as TestsHealthLabelRouteImport } from './routes/tests.health.$label'
 import { Route as TargetsTargetIDTestsRouteImport } from './routes/targets.$targetID.tests'
 import { Route as BazelInvocationsInvocationIDTestsRouteImport } from './routes/bazel-invocations.$invocationID/tests'
 import { Route as BazelInvocationsInvocationIDTargetsRouteImport } from './routes/bazel-invocations.$invocationID/targets'
@@ -130,6 +133,11 @@ const UsersUserUUIDRoute = UsersUserUUIDRouteImport.update({
   path: '/users/$userUUID',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestsHealthRoute = TestsHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
+  getParentRoute: () => TestsRoute,
+} as any)
 const SchedulerWorkerRoute = SchedulerWorkerRouteImport.update({
   id: '/worker',
   path: '/worker',
@@ -156,6 +164,11 @@ const BazelInvocationsInvocationIDRoute =
     path: '/$invocationID',
     getParentRoute: () => BazelInvocationsRoute,
   } as any)
+const TestsHealthIndexRoute = TestsHealthIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TestsHealthRoute,
+} as any)
 const TargetsTargetIDIndexRoute = TargetsTargetIDIndexRouteImport.update({
   id: '/$targetID/',
   path: '/$targetID/',
@@ -167,6 +180,11 @@ const BazelInvocationsInvocationIDIndexRoute =
     path: '/',
     getParentRoute: () => BazelInvocationsInvocationIDRoute,
   } as any)
+const TestsHealthLabelRoute = TestsHealthLabelRouteImport.update({
+  id: '/$label',
+  path: '/$label',
+  getParentRoute: () => TestsHealthRoute,
+} as any)
 const TargetsTargetIDTestsRoute = TargetsTargetIDTestsRouteImport.update({
   id: '/$targetID/tests',
   path: '/$targetID/tests',
@@ -248,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/builds/$buildUUID': typeof BuildsBuildUUIDRoute
   '/operations/$operationID': typeof OperationsOperationIDRoute
   '/scheduler/worker': typeof SchedulerWorkerRoute
+  '/tests/health': typeof TestsHealthRouteWithChildren
   '/users/$userUUID': typeof UsersUserUUIDRoute
   '/bazel-invocations/': typeof BazelInvocationsIndexRoute
   '/browser/': typeof BrowserIndexRoute
@@ -265,8 +284,10 @@ export interface FileRoutesByFullPath {
   '/bazel-invocations/$invocationID/targets': typeof BazelInvocationsInvocationIDTargetsRoute
   '/bazel-invocations/$invocationID/tests': typeof BazelInvocationsInvocationIDTestsRouteWithChildren
   '/targets/$targetID/tests': typeof TargetsTargetIDTestsRoute
+  '/tests/health/$label': typeof TestsHealthLabelRoute
   '/bazel-invocations/$invocationID/': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID/': typeof TargetsTargetIDIndexRoute
+  '/tests/health/': typeof TestsHealthIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
   '/bazel-invocations/$invocationID/tests/': typeof BazelInvocationsInvocationIDTestsIndexRoute
 }
@@ -293,8 +314,10 @@ export interface FileRoutesByTo {
   '/bazel-invocations/$invocationID/tags': typeof BazelInvocationsInvocationIDTagsRoute
   '/bazel-invocations/$invocationID/targets': typeof BazelInvocationsInvocationIDTargetsRoute
   '/targets/$targetID/tests': typeof TargetsTargetIDTestsRoute
+  '/tests/health/$label': typeof TestsHealthLabelRoute
   '/bazel-invocations/$invocationID': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID': typeof TargetsTargetIDIndexRoute
+  '/tests/health': typeof TestsHealthIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
   '/bazel-invocations/$invocationID/tests': typeof BazelInvocationsInvocationIDTestsIndexRoute
 }
@@ -314,6 +337,7 @@ export interface FileRoutesById {
   '/builds/$buildUUID': typeof BuildsBuildUUIDRoute
   '/operations/$operationID': typeof OperationsOperationIDRoute
   '/scheduler/worker': typeof SchedulerWorkerRoute
+  '/tests/health': typeof TestsHealthRouteWithChildren
   '/users/$userUUID': typeof UsersUserUUIDRoute
   '/bazel-invocations/': typeof BazelInvocationsIndexRoute
   '/browser/': typeof BrowserIndexRoute
@@ -331,8 +355,10 @@ export interface FileRoutesById {
   '/bazel-invocations/$invocationID/targets': typeof BazelInvocationsInvocationIDTargetsRoute
   '/bazel-invocations/$invocationID/tests': typeof BazelInvocationsInvocationIDTestsRouteWithChildren
   '/targets/$targetID/tests': typeof TargetsTargetIDTestsRoute
+  '/tests/health/$label': typeof TestsHealthLabelRoute
   '/bazel-invocations/$invocationID/': typeof BazelInvocationsInvocationIDIndexRoute
   '/targets/$targetID/': typeof TargetsTargetIDIndexRoute
+  '/tests/health/': typeof TestsHealthIndexRoute
   '/bazel-invocations/$invocationID/tests/$testSummaryID': typeof BazelInvocationsInvocationIDTestsTestSummaryIDRoute
   '/bazel-invocations/$invocationID/tests/': typeof BazelInvocationsInvocationIDTestsIndexRoute
 }
@@ -353,6 +379,7 @@ export interface FileRouteTypes {
     | '/builds/$buildUUID'
     | '/operations/$operationID'
     | '/scheduler/worker'
+    | '/tests/health'
     | '/users/$userUUID'
     | '/bazel-invocations/'
     | '/browser/'
@@ -370,8 +397,10 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID/targets'
     | '/bazel-invocations/$invocationID/tests'
     | '/targets/$targetID/tests'
+    | '/tests/health/$label'
     | '/bazel-invocations/$invocationID/'
     | '/targets/$targetID/'
+    | '/tests/health/'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
     | '/bazel-invocations/$invocationID/tests/'
   fileRoutesByTo: FileRoutesByTo
@@ -398,8 +427,10 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID/tags'
     | '/bazel-invocations/$invocationID/targets'
     | '/targets/$targetID/tests'
+    | '/tests/health/$label'
     | '/bazel-invocations/$invocationID'
     | '/targets/$targetID'
+    | '/tests/health'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
     | '/bazel-invocations/$invocationID/tests'
   id:
@@ -418,6 +449,7 @@ export interface FileRouteTypes {
     | '/builds/$buildUUID'
     | '/operations/$operationID'
     | '/scheduler/worker'
+    | '/tests/health'
     | '/users/$userUUID'
     | '/bazel-invocations/'
     | '/browser/'
@@ -435,8 +467,10 @@ export interface FileRouteTypes {
     | '/bazel-invocations/$invocationID/targets'
     | '/bazel-invocations/$invocationID/tests'
     | '/targets/$targetID/tests'
+    | '/tests/health/$label'
     | '/bazel-invocations/$invocationID/'
     | '/targets/$targetID/'
+    | '/tests/health/'
     | '/bazel-invocations/$invocationID/tests/$testSummaryID'
     | '/bazel-invocations/$invocationID/tests/'
   fileRoutesById: FileRoutesById
@@ -575,6 +609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsersUserUUIDRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tests/health': {
+      id: '/tests/health'
+      path: '/health'
+      fullPath: '/tests/health'
+      preLoaderRoute: typeof TestsHealthRouteImport
+      parentRoute: typeof TestsRoute
+    }
     '/scheduler/worker': {
       id: '/scheduler/worker'
       path: '/worker'
@@ -610,6 +651,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BazelInvocationsInvocationIDRouteImport
       parentRoute: typeof BazelInvocationsRoute
     }
+    '/tests/health/': {
+      id: '/tests/health/'
+      path: '/'
+      fullPath: '/tests/health/'
+      preLoaderRoute: typeof TestsHealthIndexRouteImport
+      parentRoute: typeof TestsHealthRoute
+    }
     '/targets/$targetID/': {
       id: '/targets/$targetID/'
       path: '/$targetID'
@@ -623,6 +671,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/bazel-invocations/$invocationID/'
       preLoaderRoute: typeof BazelInvocationsInvocationIDIndexRouteImport
       parentRoute: typeof BazelInvocationsInvocationIDRoute
+    }
+    '/tests/health/$label': {
+      id: '/tests/health/$label'
+      path: '/$label'
+      fullPath: '/tests/health/$label'
+      preLoaderRoute: typeof TestsHealthLabelRouteImport
+      parentRoute: typeof TestsHealthRoute
     }
     '/targets/$targetID/tests': {
       id: '/targets/$targetID/tests'
@@ -843,11 +898,27 @@ const TargetsRouteChildren: TargetsRouteChildren = {
 const TargetsRouteWithChildren =
   TargetsRoute._addFileChildren(TargetsRouteChildren)
 
+interface TestsHealthRouteChildren {
+  TestsHealthLabelRoute: typeof TestsHealthLabelRoute
+  TestsHealthIndexRoute: typeof TestsHealthIndexRoute
+}
+
+const TestsHealthRouteChildren: TestsHealthRouteChildren = {
+  TestsHealthLabelRoute: TestsHealthLabelRoute,
+  TestsHealthIndexRoute: TestsHealthIndexRoute,
+}
+
+const TestsHealthRouteWithChildren = TestsHealthRoute._addFileChildren(
+  TestsHealthRouteChildren,
+)
+
 interface TestsRouteChildren {
+  TestsHealthRoute: typeof TestsHealthRouteWithChildren
   TestsIndexRoute: typeof TestsIndexRoute
 }
 
 const TestsRouteChildren: TestsRouteChildren = {
+  TestsHealthRoute: TestsHealthRouteWithChildren,
   TestsIndexRoute: TestsIndexRoute,
 }
 

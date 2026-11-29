@@ -1,4 +1,23 @@
 {
+  "findTestSummaries": {
+    "edges": [
+      {
+        "node": {
+          "id": "VGVzdFN1bW1hcnk6MTQ=",
+          "invocationTarget": {
+            "bazelInvocation": {
+              "id": "QmF6ZWxJbnZvY2F0aW9uOjI=",
+              "invocationID": "571d0839-fd63-4442-bb4d-61f7bfa4ddae"
+            },
+            "id": "SW52b2NhdGlvblRhcmdldDo4Mw==",
+            "target": {
+              "id": "VGFyZ2V0Ojc="
+            }
+          }
+        }
+      }
+    ]
+  },
   "targetHealth": {
     "crashing": null,
     "daily": [

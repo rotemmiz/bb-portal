@@ -21,10 +21,16 @@ interface Props {
   recent: { durationMs: number; status: string }[];
   /** This run's duration, drawn last and highlighted. */
   current: number | null;
+  /** Accessible name of the chart. */
+  label?: string;
 }
 
 /** Bars for the last runs of a test followed by this run. */
-export const Sparkline: React.FC<Props> = ({ recent, current }) => {
+export const Sparkline: React.FC<Props> = ({
+  recent,
+  current,
+  label = "Durations of the last runs and this run",
+}) => {
   const bars = recent.map((r) => ({
     value: r.durationMs,
     color: previousColor(r.status),
@@ -36,12 +42,7 @@ export const Sparkline: React.FC<Props> = ({ recent, current }) => {
   const max = Math.max(1, ...bars.map((b) => b.value));
   const barWidth = WIDTH / Math.max(bars.length, 8);
   return (
-    <svg
-      width={WIDTH}
-      height={HEIGHT}
-      role="img"
-      aria-label="Durations of the last runs and this run"
-    >
+    <svg width={WIDTH} height={HEIGHT} role="img" aria-label={label}>
       {bars.map((b, i) => {
         const h = Math.max(2, (b.value / max) * HEIGHT);
         return (

@@ -35,6 +35,11 @@ message PortalFrontendConfiguration {
 
       // Enables/Disables the trends page.
       google.protobuf.Empty page_trends = 5;
+
+      // Enables/Disables the test health page under the tests page, which
+      // shows slow, flaky and crashing tests and errors found in test logs.
+      // Requires page_tests.
+      google.protobuf.Empty page_test_health = 6;
     }
 
     // Enable/Disable features on the starting page of the interface.
