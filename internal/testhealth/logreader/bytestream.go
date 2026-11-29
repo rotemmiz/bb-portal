@@ -24,6 +24,19 @@ func NewByteStreamReader(conn grpc.ClientConnInterface) Reader {
 	return &byteStreamReader{client: bytestream.NewByteStreamClient(conn)}
 }
 
+// legacyDigestFunctions are the digest functions that REv2 requires to be
+// left out of resource names: servers infer them from the hash length.
+var legacyDigestFunctions = map[remoteexecution.DigestFunction_Value]bool{
+	remoteexecution.DigestFunction_UNKNOWN: true,
+	remoteexecution.DigestFunction_MD5:     true,
+	remoteexecution.DigestFunction_MURMUR3: true,
+	remoteexecution.DigestFunction_SHA1:    true,
+	remoteexecution.DigestFunction_SHA256:  true,
+	remoteexecution.DigestFunction_SHA384:  true,
+	remoteexecution.DigestFunction_SHA512:  true,
+	remoteexecution.DigestFunction_VSO:     true,
+}
+
 func resourceName(instanceName string, fn remoteexecution.DigestFunction_Value, hash []byte, size int64) string {
 	var sb strings.Builder
 	if instanceName != "" {
@@ -31,7 +44,7 @@ func resourceName(instanceName string, fn remoteexecution.DigestFunction_Value, 
 		sb.WriteString("/")
 	}
 	sb.WriteString("blobs/")
-	if fn != remoteexecution.DigestFunction_SHA256 {
+	if !legacyDigestFunctions[fn] {
 		sb.WriteString(strings.ToLower(fn.String()))
 		sb.WriteString("/")
 	}

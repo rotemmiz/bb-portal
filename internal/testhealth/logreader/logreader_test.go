@@ -25,10 +25,9 @@ import (
 
 type fakeServer struct {
 	bytestream.UnimplementedByteStreamServer
-	mu        sync.Mutex
-	requests  []*bytestream.ReadRequest
-	handler   func(req *bytestream.ReadRequest, stream bytestream.ByteStream_ReadServer) error
-	cancelled chan struct{}
+	mu       sync.Mutex
+	requests []*bytestream.ReadRequest
+	handler  func(req *bytestream.ReadRequest, stream bytestream.ByteStream_ReadServer) error
 }
 
 func (f *fakeServer) Read(req *bytestream.ReadRequest, stream bytestream.ByteStream_ReadServer) error {
@@ -140,9 +139,13 @@ func TestResourceNameDigestFunctions(t *testing.T) {
 	}{
 		{"inst", remoteexecution.DigestFunction_SHA256, hash, "inst/blobs/" + hashHex + "/7"},
 		{"", remoteexecution.DigestFunction_SHA256, hash, "blobs/" + hashHex + "/7"},
-		{"a/b", remoteexecution.DigestFunction_SHA1, hash[:20], "a/b/blobs/sha1/" + hashHex[:40] + "/7"},
-		{"inst", remoteexecution.DigestFunction_MD5, hash[:16], "inst/blobs/md5/" + hashHex[:32] + "/7"},
-		{"inst", remoteexecution.DigestFunction_SHA384, hash[:1], "inst/blobs/sha384/ab/7"},
+		// REv2: legacy digest functions are inferred from the hash
+		// length and must not be named.
+		{"a/b", remoteexecution.DigestFunction_SHA1, hash[:20], "a/b/blobs/" + hashHex[:40] + "/7"},
+		{"inst", remoteexecution.DigestFunction_MD5, hash[:16], "inst/blobs/" + hashHex[:32] + "/7"},
+		{"inst", remoteexecution.DigestFunction_SHA384, hash[:1], "inst/blobs/ab/7"},
+		{"inst", remoteexecution.DigestFunction_BLAKE3, hash, "inst/blobs/blake3/" + hashHex + "/7"},
+		{"inst", remoteexecution.DigestFunction_SHA256TREE, hash, "inst/blobs/sha256tree/" + hashHex + "/7"},
 	}
 	for _, c := range cases {
 		srv := &fakeServer{handler: func(*bytestream.ReadRequest, bytestream.ByteStream_ReadServer) error { return nil }}
