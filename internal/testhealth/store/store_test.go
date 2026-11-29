@@ -299,3 +299,33 @@ func TestScanClaims(t *testing.T) {
 	db.Ent().BazelInvocation.DeleteOneID(inv.ID).ExecX(ctx)
 	require.Equal(t, 0, db.Ent().TestHealthScan.Query().CountX(ctx))
 }
+
+// TestDeleteExpiredFingerprintsInUTC checks that the fingerprint cutoff is
+// midnight UTC, whatever the session time zone.
+func TestDeleteExpiredFingerprintsInUTC(t *testing.T) {
+	ctx := dbauthservice.NewContextWithDbAuthServiceBypass(context.Background())
+	db, conn := testutils.SetupTestDBWithConn(t, dbProvider)
+	inst := testutils.CreateInstanceName(ctx, t, db.Ent(), "instance")
+	cutoff := time.Date(2025, 3, 10, 0, 0, 0, 0, time.UTC)
+	upsert := func(hash byte, seen time.Time) {
+		_, err := db.Sqlc().UpsertTestHealthFingerprint(ctx, sqlc.UpsertTestHealthFingerprintParams{
+			InstanceNameID: inst.ID,
+			Hash:           []byte{hash, 15: 0},
+			Kind:           "error",
+			SeenAt:         ts(seen),
+		})
+		require.NoError(t, err)
+	}
+	upsert(1, cutoff.Add(-time.Hour))   // before the cutoff: deleted
+	upsert(2, cutoff.Add(6*time.Hour))  // on the cutoff day: kept
+	// The test database has a single connection, so this applies to the
+	// statement below. Midnight here is noon UTC.
+	_, err := conn.ExecContext(ctx, "SET TIME ZONE 'Etc/GMT+12'")
+	require.NoError(t, err)
+
+	_, err = db.Sqlc().DeleteExpiredTestHealth(ctx, date(cutoff))
+	require.NoError(t, err)
+	left := db.Ent().TestHealthFingerprint.Query().AllX(ctx)
+	require.Len(t, left, 1)
+	require.Equal(t, byte(2), left[0].Hash[0])
+}

@@ -138,7 +138,8 @@ WITH deleted_daily AS (
     RETURNING 1
 ), deleted_fingerprint AS (
     DELETE FROM test_health_fingerprints fp
-    WHERE fp.last_seen < $1::date
+    -- cutoff is a UTC date: compare in UTC, whatever the session time zone.
+    WHERE fp.last_seen < ($1::date)::timestamp AT TIME ZONE 'UTC'
         AND NOT EXISTS (
             SELECT 1
             FROM test_health_target_fingerprint_dailies tfd
