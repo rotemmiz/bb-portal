@@ -12,7 +12,6 @@ import {
   formatCount as fmt,
   formatDurationMs,
 } from "@/components/TestInsights/insights";
-import { attemptsChartOption, clickedInvocation } from "./attemptsChart";
 import {
   DEFAULT_WINDOW_DAYS,
   ExpandIcon,
@@ -27,6 +26,7 @@ import {
   type TargetFingerprint,
   unmaskTargetHealth,
 } from "./queries";
+import { clickedInvocation, runsChartOption } from "./runsChart";
 import styles from "./TestHealth.module.css";
 
 const columns: ColumnsType<TargetFingerprint> = [
@@ -85,12 +85,7 @@ export const TargetHealthPage: React.FC<Props> = ({
   const chartOption = useMemo(
     () =>
       health
-        ? attemptsChartOption(
-            health.attempts,
-            health.daily,
-            windowDays,
-            new Date(),
-          )
+        ? runsChartOption(health.runs, health.daily, windowDays, new Date())
         : undefined,
     [health, windowDays],
   );
@@ -181,7 +176,11 @@ export const TargetHealthPage: React.FC<Props> = ({
     );
   }
 
-  const runs = health.daily.reduce((n, d) => n + d.runs, 0);
+  const runs = health.daily.reduce(
+    (n, d) => n + d.passed + d.failed + d.flaky,
+    0,
+  );
+  const attempts = health.daily.reduce((n, d) => n + d.runs, 0);
   const slow = health.slow;
   return (
     <HealthScopeContext.Provider value={scope}>
@@ -200,7 +199,11 @@ export const TargetHealthPage: React.FC<Props> = ({
           {health.source ? ` of the ${health.source} build source` : ""}
         </Typography.Text>
         <div className={dashboardStyles.kpis}>
-          <KpiTile title="Runs" value={fmt(runs)} subtitle="uncached runs" />
+          <KpiTile
+            title="Runs"
+            value={fmt(runs)}
+            subtitle={`${fmt(attempts)} attempts`}
+          />
           <KpiTile
             title="Median"
             value={formatDurationMs(slow?.medianMs ?? null)}
@@ -230,12 +233,15 @@ export const TargetHealthPage: React.FC<Props> = ({
         </div>
         <Card title="Runs">
           <Typography.Text type="secondary" className={styles.note}>
-            Each point is one attempt: when it ran and how long it took. Click a
-            point to open its build.
-            {health.attemptsTruncated &&
-              ` Only the most recent ${fmt(health.attempts.length)} attempts are shown.`}
+            Each point is one run of the test in a build, with its retries: when
+            it started and how long its last attempt took. A cross marks a crash
+            and a triangle a timeout. Click a point to open its build.
+            {health.runsTruncated &&
+              ` Only the most recent ${fmt(health.runs.length)} runs are shown.`}
+            {health.cachedRuns > 0 &&
+              ` ${fmt(health.cachedRuns)} cached ${health.cachedRuns === 1 ? "run is" : "runs are"} not shown.`}
           </Typography.Text>
-          {chartOption && health.attempts.length > 0 ? (
+          {chartOption && health.runs.length > 0 ? (
             <EChart
               option={chartOption}
               height={300}

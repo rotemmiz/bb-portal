@@ -579,16 +579,68 @@ WHERE bi.started_at >= sqlc.arg(from_time)::timestamptz
 ORDER BY bi.started_at DESC, bi.id DESC
 LIMIT sqlc.arg(lim)::int;
 
--- name: ListTestHealthLabelAttempts :many
--- Lists the uncached attempts of a label in the given invocations, most
--- recent first.
+-- name: ListTestHealthLabelRuns :many
+-- Lists the runs (test summaries) of a label in the given invocations that
+-- are not fully cached, at most lim of them, most recent first, with one
+-- row per uncached attempt. A run without attempts has one row with a null
+-- attempt.
+WITH runs AS (
+    SELECT
+        ts.id,
+        bi.invocation_id,
+        COALESCE(ts.first_start_time, bi.started_at) AS started_at,
+        COALESCE(ts.overall_status, '') AS overall_status
+    FROM bazel_invocations bi
+    JOIN invocation_targets it
+        ON it.bazel_invocation_invocation_targets = bi.id
+    JOIN targets t
+        ON t.id = it.target_invocation_targets
+    JOIN instance_names inst
+        ON inst.id = t.instance_name_targets
+    JOIN test_summaries ts
+        ON ts.invocation_target_test_summary = it.id
+    WHERE bi.id = ANY(sqlc.arg(invocation_ids)::bigint[])
+        AND t.label = sqlc.arg(label)::text
+        AND inst.name = ANY(sqlc.arg(instance_names)::text[])
+        AND NOT (
+            EXISTS (
+                SELECT 1 FROM test_results tr
+                WHERE tr.test_summary_test_results = ts.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM test_results tr
+                WHERE tr.test_summary_test_results = ts.id
+                    AND tr.cached_remotely IS NOT TRUE
+                    AND tr.cached_locally IS NOT TRUE
+            )
+        )
+    ORDER BY 3 DESC, ts.id DESC
+    LIMIT sqlc.arg(lim)::int
+)
 SELECT
-    bi.invocation_id,
-    COALESCE(tr.test_attempt_start, bi.started_at)::timestamptz AS started_at,
+    r.id AS summary_id,
+    r.invocation_id,
+    r.started_at::timestamptz AS started_at,
+    r.overall_status::text AS overall_status,
+    (tr.id IS NOT NULL)::boolean AS has_attempt,
+    COALESCE(tr.shard, 0)::int AS shard,
+    COALESCE(tr.run, 0)::int AS run,
+    COALESCE(tr.attempt, 0)::int AS attempt,
+    COALESCE(tr.test_attempt_start, r.started_at)::timestamptz AS attempt_start,
     COALESCE(tr.status, '')::text AS status,
-    COALESCE(ts.overall_status, '')::text AS overall_status,
     COALESCE(tr.exit_code, 0)::int AS exit_code,
     COALESCE(tr.test_attempt_duration_in_ms, 0)::bigint AS duration_ms
+FROM runs r
+LEFT JOIN test_results tr
+    ON tr.test_summary_test_results = r.id
+    AND tr.cached_remotely IS NOT TRUE
+    AND tr.cached_locally IS NOT TRUE
+ORDER BY r.started_at DESC, r.id DESC, tr.shard, tr.run, tr.attempt;
+
+-- name: CountTestHealthLabelCachedRuns :one
+-- Counts the runs (test summaries) of a label in the given invocations
+-- all of whose attempts were cached.
+SELECT count(*)::int
 FROM bazel_invocations bi
 JOIN invocation_targets it
     ON it.bazel_invocation_invocation_targets = bi.id
@@ -598,15 +650,19 @@ JOIN instance_names inst
     ON inst.id = t.instance_name_targets
 JOIN test_summaries ts
     ON ts.invocation_target_test_summary = it.id
-JOIN test_results tr
-    ON tr.test_summary_test_results = ts.id
 WHERE bi.id = ANY(sqlc.arg(invocation_ids)::bigint[])
     AND t.label = sqlc.arg(label)::text
     AND inst.name = ANY(sqlc.arg(instance_names)::text[])
-    AND tr.cached_remotely IS NOT TRUE
-    AND tr.cached_locally IS NOT TRUE
-ORDER BY 2 DESC, tr.id DESC
-LIMIT sqlc.arg(lim)::int;
+    AND EXISTS (
+        SELECT 1 FROM test_results tr
+        WHERE tr.test_summary_test_results = ts.id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM test_results tr
+        WHERE tr.test_summary_test_results = ts.id
+            AND tr.cached_remotely IS NOT TRUE
+            AND tr.cached_locally IS NOT TRUE
+    );
 
 -- name: ListTestHealthSharedFingerprints :many
 -- Lists the fingerprints of one source seen in at least min_targets

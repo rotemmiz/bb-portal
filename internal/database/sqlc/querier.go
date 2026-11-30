@@ -20,6 +20,9 @@ type Querier interface {
 	// Marks a claimed scan as done. Updates nothing if the claim has been
 	// taken over by another analyzer in the meantime.
 	CompleteTestHealthScan(ctx context.Context, arg CompleteTestHealthScanParams) (int64, error)
+	// Counts the runs (test summaries) of a label in the given invocations
+	// all of whose attempts were cached.
+	CountTestHealthLabelCachedRuns(ctx context.Context, arg CountTestHealthLabelCachedRunsParams) (int32, error)
 	// Counts the labels of one source matching path_prefix (at a package
 	// boundary, as in ListTestHealthLabelStats) that had a bad fingerprint within a day range (inclusive).
 	CountTestHealthLabelsWithBadFingerprints(ctx context.Context, arg CountTestHealthLabelsWithBadFingerprintsParams) (int64, error)
@@ -129,9 +132,6 @@ type Querier interface {
 	// Lists, per label, the fingerprints seen in a day range (inclusive),
 	// with their counts summed over the range.
 	ListTestHealthFingerprintsByLabel(ctx context.Context, arg ListTestHealthFingerprintsByLabelParams) ([]ListTestHealthFingerprintsByLabelRow, error)
-	// Lists the uncached attempts of a label in the given invocations, most
-	// recent first.
-	ListTestHealthLabelAttempts(ctx context.Context, arg ListTestHealthLabelAttemptsParams) ([]ListTestHealthLabelAttemptsRow, error)
 	// Lists the fingerprints of one label of one source within a day range
 	// (inclusive), bad ones first, then the ones in most runs. Fingerprints
 	// are identified by hash, merging instance names. The label_ columns are
@@ -142,6 +142,11 @@ type Querier interface {
 	// ran the label, most recent first, with what is needed to determine their
 	// source (as in GetInvocationSourceInputs).
 	ListTestHealthLabelInvocations(ctx context.Context, arg ListTestHealthLabelInvocationsParams) ([]ListTestHealthLabelInvocationsRow, error)
+	// Lists the runs (test summaries) of a label in the given invocations that
+	// are not fully cached, at most lim of them, most recent first, with one
+	// row per uncached attempt. A run without attempts has one row with a null
+	// attempt.
+	ListTestHealthLabelRuns(ctx context.Context, arg ListTestHealthLabelRunsParams) ([]ListTestHealthLabelRunsRow, error)
 	// Sums the daily rollups of one source per label over a day range
 	// (inclusive), merging instance names. Days from recent_from on are
 	// recent, the others earlier. A label-day is flaky when, on one instance

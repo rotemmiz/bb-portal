@@ -87,7 +87,7 @@ type ServiceConfig struct {
 	// LogScanning is set. Empty means all sources.
 	LogScanningSources []string
 	// Classifier determines the source of an invocation, as in the
-	// analyzer. It selects the attempts of targetHealth.
+	// analyzer. It selects the runs of targetHealth.
 	Classifier sources.Classifier
 	// Now returns the current time. Defaults to time.Now.
 	Now func() time.Time
@@ -370,13 +370,15 @@ func (s *Service) Target(ctx context.Context, args TargetArgs) (*model.TargetHea
 		Source:       &source,
 		LogScanning:  s.logScanning(source),
 		Daily:        []*model.DailyPoint{},
-		Attempts:     []*model.TestAttempt{},
+		Runs:         []*model.TestRun{},
 		Fingerprints: []*model.TargetFingerprint{},
 	}
 	if st != nil {
-		if result.Attempts, result.AttemptsTruncated, err = s.attempts(ctx, names, w, source, args.Label); err != nil {
+		runs, err := s.runs(ctx, names, w, source, args.Label)
+		if err != nil {
 			return nil, err
 		}
+		result.Runs, result.RunsTruncated, result.CachedRuns = runs.runs, runs.truncated, runs.cached
 	}
 	if st != nil {
 		daily, err := s.daily(ctx, names, w, source, map[string]bool{args.Label: true})

@@ -86,6 +86,47 @@ func (q *Queries) CompleteTestHealthScan(ctx context.Context, arg CompleteTestHe
 	return result.RowsAffected(), nil
 }
 
+const countTestHealthLabelCachedRuns = `-- name: CountTestHealthLabelCachedRuns :one
+SELECT count(*)::int
+FROM bazel_invocations bi
+JOIN invocation_targets it
+    ON it.bazel_invocation_invocation_targets = bi.id
+JOIN targets t
+    ON t.id = it.target_invocation_targets
+JOIN instance_names inst
+    ON inst.id = t.instance_name_targets
+JOIN test_summaries ts
+    ON ts.invocation_target_test_summary = it.id
+WHERE bi.id = ANY($1::bigint[])
+    AND t.label = $2::text
+    AND inst.name = ANY($3::text[])
+    AND EXISTS (
+        SELECT 1 FROM test_results tr
+        WHERE tr.test_summary_test_results = ts.id
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM test_results tr
+        WHERE tr.test_summary_test_results = ts.id
+            AND tr.cached_remotely IS NOT TRUE
+            AND tr.cached_locally IS NOT TRUE
+    )
+`
+
+type CountTestHealthLabelCachedRunsParams struct {
+	InvocationIds []int64
+	Label         string
+	InstanceNames []string
+}
+
+// Counts the runs (test summaries) of a label in the given invocations
+// all of whose attempts were cached.
+func (q *Queries) CountTestHealthLabelCachedRuns(ctx context.Context, arg CountTestHealthLabelCachedRunsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countTestHealthLabelCachedRuns, arg.InvocationIds, arg.Label, arg.InstanceNames)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countTestHealthLabelsWithBadFingerprints = `-- name: CountTestHealthLabelsWithBadFingerprints :one
 SELECT count(DISTINCT tfd.label)::bigint AS labels
 FROM test_health_target_fingerprint_dailies tfd
@@ -713,84 +754,6 @@ func (q *Queries) ListTestHealthFingerprintsByLabel(ctx context.Context, arg Lis
 	return items, nil
 }
 
-const listTestHealthLabelAttempts = `-- name: ListTestHealthLabelAttempts :many
-SELECT
-    bi.invocation_id,
-    COALESCE(tr.test_attempt_start, bi.started_at)::timestamptz AS started_at,
-    COALESCE(tr.status, '')::text AS status,
-    COALESCE(ts.overall_status, '')::text AS overall_status,
-    COALESCE(tr.exit_code, 0)::int AS exit_code,
-    COALESCE(tr.test_attempt_duration_in_ms, 0)::bigint AS duration_ms
-FROM bazel_invocations bi
-JOIN invocation_targets it
-    ON it.bazel_invocation_invocation_targets = bi.id
-JOIN targets t
-    ON t.id = it.target_invocation_targets
-JOIN instance_names inst
-    ON inst.id = t.instance_name_targets
-JOIN test_summaries ts
-    ON ts.invocation_target_test_summary = it.id
-JOIN test_results tr
-    ON tr.test_summary_test_results = ts.id
-WHERE bi.id = ANY($1::bigint[])
-    AND t.label = $2::text
-    AND inst.name = ANY($3::text[])
-    AND tr.cached_remotely IS NOT TRUE
-    AND tr.cached_locally IS NOT TRUE
-ORDER BY 2 DESC, tr.id DESC
-LIMIT $4::int
-`
-
-type ListTestHealthLabelAttemptsParams struct {
-	InvocationIds []int64
-	Label         string
-	InstanceNames []string
-	Lim           int32
-}
-
-type ListTestHealthLabelAttemptsRow struct {
-	InvocationID  pgtype.UUID
-	StartedAt     pgtype.Timestamptz
-	Status        string
-	OverallStatus string
-	ExitCode      int32
-	DurationMs    int64
-}
-
-// Lists the uncached attempts of a label in the given invocations, most
-// recent first.
-func (q *Queries) ListTestHealthLabelAttempts(ctx context.Context, arg ListTestHealthLabelAttemptsParams) ([]ListTestHealthLabelAttemptsRow, error) {
-	rows, err := q.db.Query(ctx, listTestHealthLabelAttempts,
-		arg.InvocationIds,
-		arg.Label,
-		arg.InstanceNames,
-		arg.Lim,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTestHealthLabelAttemptsRow
-	for rows.Next() {
-		var i ListTestHealthLabelAttemptsRow
-		if err := rows.Scan(
-			&i.InvocationID,
-			&i.StartedAt,
-			&i.Status,
-			&i.OverallStatus,
-			&i.ExitCode,
-			&i.DurationMs,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listTestHealthLabelFingerprints = `-- name: ListTestHealthLabelFingerprints :many
 WITH mine AS (
     SELECT
@@ -1041,6 +1004,125 @@ func (q *Queries) ListTestHealthLabelInvocations(ctx context.Context, arg ListTe
 			&i.InvocationTags,
 			&i.BuildTags,
 			&i.CommandLine,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthLabelRuns = `-- name: ListTestHealthLabelRuns :many
+WITH runs AS (
+    SELECT
+        ts.id,
+        bi.invocation_id,
+        COALESCE(ts.first_start_time, bi.started_at) AS started_at,
+        COALESCE(ts.overall_status, '') AS overall_status
+    FROM bazel_invocations bi
+    JOIN invocation_targets it
+        ON it.bazel_invocation_invocation_targets = bi.id
+    JOIN targets t
+        ON t.id = it.target_invocation_targets
+    JOIN instance_names inst
+        ON inst.id = t.instance_name_targets
+    JOIN test_summaries ts
+        ON ts.invocation_target_test_summary = it.id
+    WHERE bi.id = ANY($1::bigint[])
+        AND t.label = $2::text
+        AND inst.name = ANY($3::text[])
+        AND NOT (
+            EXISTS (
+                SELECT 1 FROM test_results tr
+                WHERE tr.test_summary_test_results = ts.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM test_results tr
+                WHERE tr.test_summary_test_results = ts.id
+                    AND tr.cached_remotely IS NOT TRUE
+                    AND tr.cached_locally IS NOT TRUE
+            )
+        )
+    ORDER BY 3 DESC, ts.id DESC
+    LIMIT $4::int
+)
+SELECT
+    r.id AS summary_id,
+    r.invocation_id,
+    r.started_at::timestamptz AS started_at,
+    r.overall_status::text AS overall_status,
+    (tr.id IS NOT NULL)::boolean AS has_attempt,
+    COALESCE(tr.shard, 0)::int AS shard,
+    COALESCE(tr.run, 0)::int AS run,
+    COALESCE(tr.attempt, 0)::int AS attempt,
+    COALESCE(tr.test_attempt_start, r.started_at)::timestamptz AS attempt_start,
+    COALESCE(tr.status, '')::text AS status,
+    COALESCE(tr.exit_code, 0)::int AS exit_code,
+    COALESCE(tr.test_attempt_duration_in_ms, 0)::bigint AS duration_ms
+FROM runs r
+LEFT JOIN test_results tr
+    ON tr.test_summary_test_results = r.id
+    AND tr.cached_remotely IS NOT TRUE
+    AND tr.cached_locally IS NOT TRUE
+ORDER BY r.started_at DESC, r.id DESC, tr.shard, tr.run, tr.attempt
+`
+
+type ListTestHealthLabelRunsParams struct {
+	InvocationIds []int64
+	Label         string
+	InstanceNames []string
+	Lim           int32
+}
+
+type ListTestHealthLabelRunsRow struct {
+	SummaryID     int64
+	InvocationID  pgtype.UUID
+	StartedAt     pgtype.Timestamptz
+	OverallStatus string
+	HasAttempt    bool
+	Shard         int32
+	Run           int32
+	Attempt       int32
+	AttemptStart  pgtype.Timestamptz
+	Status        string
+	ExitCode      int32
+	DurationMs    int64
+}
+
+// Lists the runs (test summaries) of a label in the given invocations that
+// are not fully cached, at most lim of them, most recent first, with one
+// row per uncached attempt. A run without attempts has one row with a null
+// attempt.
+func (q *Queries) ListTestHealthLabelRuns(ctx context.Context, arg ListTestHealthLabelRunsParams) ([]ListTestHealthLabelRunsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthLabelRuns,
+		arg.InvocationIds,
+		arg.Label,
+		arg.InstanceNames,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthLabelRunsRow
+	for rows.Next() {
+		var i ListTestHealthLabelRunsRow
+		if err := rows.Scan(
+			&i.SummaryID,
+			&i.InvocationID,
+			&i.StartedAt,
+			&i.OverallStatus,
+			&i.HasAttempt,
+			&i.Shard,
+			&i.Run,
+			&i.Attempt,
+			&i.AttemptStart,
+			&i.Status,
+			&i.ExitCode,
+			&i.DurationMs,
 		); err != nil {
 			return nil, err
 		}

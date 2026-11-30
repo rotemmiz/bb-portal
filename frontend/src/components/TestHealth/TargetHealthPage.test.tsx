@@ -123,9 +123,9 @@ function mock(data: Record<string, unknown>): MockLink.MockedResponse {
 
 const text = () => container.textContent ?? "";
 
-type Series = { name: string; data: unknown[][] };
+type Series = { name: string; data: { value: unknown[] }[] };
 
-test("plots each attempt, and opens its build on click", async () => {
+test("plots each run, and opens its build on click", async () => {
   await render(<TargetHealthPage label={FOO_TEST} />, [
     mock(targetHealthResponse()),
   ]);
@@ -134,21 +134,29 @@ test("plots each attempt, and opens its build on click", async () => {
   const chart = charts.findLast((c) => c.label === "Runs");
   expect(chart).toBeDefined();
   const option = chart?.option as { series: Series[] };
-  const series = Object.fromEntries(option.series.map((s) => [s.name, s.data]));
-  expect(series.Crashed).toEqual([
+  const series = Object.fromEntries(
+    option.series.map((s) => [s.name, s.data.map((p) => p.value)]),
+  );
+  expect(series["Crashed or timed out"]).toEqual([
     [
       Date.parse("2026-11-27T10:30:00Z"),
       125,
       "00000000-0000-4000-8000-000000000009",
+      0,
     ],
   ]);
   expect(series.Passed).toHaveLength(2);
-  expect(series["Failed, passed on retry"]).toHaveLength(1);
+  expect(series.Flaky).toHaveLength(1);
   expect(series.Failed).toHaveLength(1);
+  expect(series["Did not run"]).toHaveLength(1);
   expect(text()).not.toContain("Only the most recent");
+  expect(text()).not.toContain("cached");
 
   await act(async () => {
-    chart?.onEvents?.click({ seriesType: "scatter", value: series.Crashed[0] });
+    chart?.onEvents?.click({
+      seriesType: "scatter",
+      value: series["Crashed or timed out"][0],
+    });
   });
   await waitFor(() => router.state.location.pathname !== "/");
   expect(router.state.location.pathname).toBe(
@@ -156,12 +164,13 @@ test("plots each attempt, and opens its build on click", async () => {
   );
 });
 
-test("says when only the most recent attempts are shown", async () => {
+test("says when only the most recent runs are shown, and how many were cached", async () => {
   await render(<TargetHealthPage label={FOO_TEST} />, [
-    mock(targetHealthResponse({ attemptsTruncated: true })),
+    mock(targetHealthResponse({ runsTruncated: true, cachedRuns: 412 })),
   ]);
   await waitFor(() => text().includes(NPE_FINGERPRINT.message));
-  expect(text()).toContain("Only the most recent 5 attempts are shown.");
+  expect(text()).toContain("Only the most recent 6 runs are shown.");
+  expect(text()).toContain("412 cached runs are not shown.");
 });
 
 test("lists the fingerprints, with shared ones tagged", async () => {

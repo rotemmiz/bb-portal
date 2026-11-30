@@ -132,22 +132,18 @@ type TargetHealth struct {
 	// Without it, there are no fingerprints.
 	LogScanning bool          `json:"logScanning"`
 	Daily       []*DailyPoint `json:"daily"`
-	// The uncached attempts of the label in the window, most recent first, at
-	// most maxAttempts of them.
-	Attempts []*TestAttempt `json:"attempts"`
-	// Whether there were more attempts than returned.
-	AttemptsTruncated bool                 `json:"attemptsTruncated"`
-	Fingerprints      []*TargetFingerprint `json:"fingerprints"`
-	Slow              *SlowTest            `json:"slow,omitempty"`
-	Flaky             *FlakyTest           `json:"flaky,omitempty"`
-	Crashing          *CrashingTest        `json:"crashing,omitempty"`
-}
-
-type TestAttempt struct {
-	InvocationID string             `json:"invocationId"`
-	StartedAt    time.Time          `json:"startedAt"`
-	DurationMs   float64            `json:"durationMs"`
-	Outcome      TestAttemptOutcome `json:"outcome"`
+	// The runs of the label in the window that were not fully cached, most
+	// recent first, at most 2000 of them. A run is the test in one build, with
+	// its retries, shards and repeats.
+	Runs []*TestRun `json:"runs"`
+	// Whether there were more runs than returned.
+	RunsTruncated bool `json:"runsTruncated"`
+	// The number of runs in the window whose result was fully cached.
+	CachedRuns   int                  `json:"cachedRuns"`
+	Fingerprints []*TargetFingerprint `json:"fingerprints"`
+	Slow         *SlowTest            `json:"slow,omitempty"`
+	Flaky        *FlakyTest           `json:"flaky,omitempty"`
+	Crashing     *CrashingTest        `json:"crashing,omitempty"`
 }
 
 // Recent uncached runs of the same target in earlier invocations.
@@ -205,6 +201,26 @@ type TestHealthTotals struct {
 	LabelsWithBadExceptions int     `json:"labelsWithBadExceptions"`
 }
 
+type TestRun struct {
+	InvocationID string    `json:"invocationId"`
+	StartedAt    time.Time `json:"startedAt"`
+	// The duration of the run: the longest last attempt of its shards and
+	// repeats. Retries are not included.
+	DurationMs float64           `json:"durationMs"`
+	Outcome    TestRunOutcome    `json:"outcome"`
+	Attempts   []*TestRunAttempt `json:"attempts"`
+}
+
+// One uncached attempt of a run.
+type TestRunAttempt struct {
+	Shard      int     `json:"shard"`
+	Run        int     `json:"run"`
+	Attempt    int     `json:"attempt"`
+	Status     string  `json:"status"`
+	ExitCode   int     `json:"exitCode"`
+	DurationMs float64 `json:"durationMs"`
+}
+
 type TestRunPoint struct {
 	InvocationID  uuid.UUID `json:"invocationID"`
 	TestSummaryID string    `json:"testSummaryID"`
@@ -217,55 +233,69 @@ type TestRunPoint struct {
 	AttemptCount  int       `json:"attemptCount"`
 }
 
-// What happened to a test attempt. FLAKY is a failed attempt of a build in which
-// the test passed on a retry. CRASHED is an attempt that timed out or exited
-// with a code other than 0 or 1.
-type TestAttemptOutcome string
+// What happened in a run of a test. A crash is an attempt that exited with a
+// code other than 0 or 1, for example killed by a signal; a timeout is an
+// attempt that Bazel reports as timed out.
+type TestRunOutcome string
 
 const (
-	TestAttemptOutcomePassed  TestAttemptOutcome = "PASSED"
-	TestAttemptOutcomeFlaky   TestAttemptOutcome = "FLAKY"
-	TestAttemptOutcomeFailed  TestAttemptOutcome = "FAILED"
-	TestAttemptOutcomeCrashed TestAttemptOutcome = "CRASHED"
+	// The first attempt passed.
+	TestRunOutcomePassed TestRunOutcome = "PASSED"
+	// An attempt failed and a retry passed.
+	TestRunOutcomePassedOnRetry TestRunOutcome = "PASSED_ON_RETRY"
+	// An attempt crashed or timed out and a retry passed.
+	TestRunOutcomePassedAfterCrash TestRunOutcome = "PASSED_AFTER_CRASH"
+	// The last attempt failed.
+	TestRunOutcomeFailed TestRunOutcome = "FAILED"
+	// The last attempt crashed.
+	TestRunOutcomeCrashed TestRunOutcome = "CRASHED"
+	// The last attempt timed out.
+	TestRunOutcomeTimedOut TestRunOutcome = "TIMED_OUT"
+	// The test did not run to a result, for example because it failed to
+	// build or the remote execution failed. Not the fault of the test.
+	TestRunOutcomeNotRun TestRunOutcome = "NOT_RUN"
 )
 
-var AllTestAttemptOutcome = []TestAttemptOutcome{
-	TestAttemptOutcomePassed,
-	TestAttemptOutcomeFlaky,
-	TestAttemptOutcomeFailed,
-	TestAttemptOutcomeCrashed,
+var AllTestRunOutcome = []TestRunOutcome{
+	TestRunOutcomePassed,
+	TestRunOutcomePassedOnRetry,
+	TestRunOutcomePassedAfterCrash,
+	TestRunOutcomeFailed,
+	TestRunOutcomeCrashed,
+	TestRunOutcomeTimedOut,
+	TestRunOutcomeNotRun,
 }
 
-func (e TestAttemptOutcome) IsValid() bool {
+func (e TestRunOutcome) IsValid() bool {
 	switch e {
-	case TestAttemptOutcomePassed, TestAttemptOutcomeFlaky, TestAttemptOutcomeFailed, TestAttemptOutcomeCrashed:
+	case TestRunOutcomePassed, TestRunOutcomePassedOnRetry, TestRunOutcomePassedAfterCrash, TestRunOutcomeFailed, TestRunOutcomeCrashed, TestRunOutcomeTimedOut, TestRunOutcomeNotRun:
 		return true
 	}
 	return false
 }
 
-func (e TestAttemptOutcome) String() string {
+func (e TestRunOutcome) String() string {
 	return string(e)
 }
 
-func (e *TestAttemptOutcome) UnmarshalGQL(v any) error {
+func (e *TestRunOutcome) UnmarshalGQL(v any) error {
 	str, ok := v.(string)
 	if !ok {
 		return fmt.Errorf("enums must be strings")
 	}
 
-	*e = TestAttemptOutcome(str)
+	*e = TestRunOutcome(str)
 	if !e.IsValid() {
-		return fmt.Errorf("%s is not a valid TestAttemptOutcome", str)
+		return fmt.Errorf("%s is not a valid TestRunOutcome", str)
 	}
 	return nil
 }
 
-func (e TestAttemptOutcome) MarshalGQL(w io.Writer) {
+func (e TestRunOutcome) MarshalGQL(w io.Writer) {
 	fmt.Fprint(w, strconv.Quote(e.String()))
 }
 
-func (e *TestAttemptOutcome) UnmarshalJSON(b []byte) error {
+func (e *TestRunOutcome) UnmarshalJSON(b []byte) error {
 	s, err := strconv.Unquote(string(b))
 	if err != nil {
 		return err
@@ -273,7 +303,7 @@ func (e *TestAttemptOutcome) UnmarshalJSON(b []byte) error {
 	return e.UnmarshalGQL(s)
 }
 
-func (e TestAttemptOutcome) MarshalJSON() ([]byte, error) {
+func (e TestRunOutcome) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

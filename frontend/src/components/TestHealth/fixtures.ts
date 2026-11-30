@@ -1,6 +1,6 @@
 // Mock API responses for the test health tests. Labels are generic.
 
-import { TestAttemptOutcome } from "@/graphql/__generated__/graphql";
+import { TestRunOutcome } from "@/graphql/__generated__/graphql";
 
 export const FOO_TEST = "//app/foo:foo_test";
 export const BAR_TEST = "//app/bar:bar_test";
@@ -48,33 +48,62 @@ export const DAILY = [
   }),
 ];
 
-function testAttempt(
-  startedAt: string,
+function attempt(
+  status: string,
+  exitCode: number,
   durationMs: number,
-  outcome: TestAttemptOutcome,
-  invocationId = "00000000-0000-4000-8000-000000000001",
+  attemptNumber = 1,
 ) {
   return {
-    __typename: "TestAttempt" as const,
+    __typename: "TestRunAttempt" as const,
+    shard: 1,
+    run: 1,
+    attempt: attemptNumber,
+    status,
+    exitCode,
+    durationMs,
+  };
+}
+
+function testRun(
+  startedAt: string,
+  outcome: TestRunOutcome,
+  attempts: ReturnType<typeof attempt>[],
+  invocationId = "00000000-0000-4000-8000-000000000001",
+) {
+  const last = attempts[attempts.length - 1];
+  return {
+    __typename: "TestRun" as const,
     invocationId,
     startedAt,
-    durationMs,
+    durationMs: last?.durationMs ?? 0,
     outcome,
+    attempts,
   };
 }
 
 /** Most recent first, as returned by the API. */
-export const ATTEMPTS = [
-  testAttempt(
+export const RUNS = [
+  testRun(
     "2026-11-27T10:30:00Z",
-    125_000,
-    TestAttemptOutcome.Crashed,
+    TestRunOutcome.TimedOut,
+    [attempt("TIMEOUT", 142, 125_000)],
     "00000000-0000-4000-8000-000000000009",
   ),
-  testAttempt("2026-11-26T09:00:00Z", 95_000, TestAttemptOutcome.Flaky),
-  testAttempt("2026-11-26T08:00:00Z", 85_000, TestAttemptOutcome.Passed),
-  testAttempt("2026-11-25T12:00:00Z", 61_000, TestAttemptOutcome.Failed),
-  testAttempt("2026-11-25T11:00:00Z", 59_000, TestAttemptOutcome.Passed),
+  testRun("2026-11-27T09:00:00Z", TestRunOutcome.NotRun, []),
+  testRun("2026-11-26T09:00:00Z", TestRunOutcome.PassedAfterCrash, [
+    attempt("FAILED", 137, 30_000, 1),
+    attempt("PASSED", 0, 95_000, 2),
+  ]),
+  testRun("2026-11-26T08:00:00Z", TestRunOutcome.Passed, [
+    attempt("PASSED", 0, 85_000),
+  ]),
+  testRun("2026-11-25T12:00:00Z", TestRunOutcome.Failed, [
+    attempt("FAILED", 1, 61_000),
+  ]),
+  testRun("2026-11-25T11:00:00Z", TestRunOutcome.Passed, [
+    attempt("PASSED", 0, 59_000),
+  ]),
 ];
 
 export function fingerprint(
@@ -207,7 +236,8 @@ export function testHealthResponse({
 export function targetHealthResponse({
   latest = true,
   logScanning = true,
-  attemptsTruncated = false,
+  runsTruncated = false,
+  cachedRuns = 0,
 } = {}) {
   return {
     targetHealth: {
@@ -216,8 +246,9 @@ export function targetHealthResponse({
       source: "main",
       logScanning,
       daily: DAILY,
-      attempts: ATTEMPTS,
-      attemptsTruncated,
+      runs: RUNS,
+      runsTruncated,
+      cachedRuns,
       fingerprints: logScanning
         ? [
             {

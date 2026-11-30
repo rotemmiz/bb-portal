@@ -273,12 +273,15 @@ type TargetHealth {
   logScanning: Boolean!
   daily: [DailyPoint!]!
   """
-  The uncached attempts of the label in the window, most recent first, at
-  most maxAttempts of them.
+  The runs of the label in the window that were not fully cached, most
+  recent first, at most 2000 of them. A run is the test in one build, with
+  its retries, shards and repeats.
   """
-  attempts: [TestAttempt!]!
-  "Whether there were more attempts than returned."
-  attemptsTruncated: Boolean!
+  runs: [TestRun!]!
+  "Whether there were more runs than returned."
+  runsTruncated: Boolean!
+  "The number of runs in the window whose result was fully cached."
+  cachedRuns: Int!
   fingerprints: [TargetFingerprint!]!
   slow: SlowTest
   flaky: FlakyTest
@@ -286,22 +289,50 @@ type TargetHealth {
 }
 
 """
-What happened to a test attempt. FLAKY is a failed attempt of a build in which
-the test passed on a retry. CRASHED is an attempt that timed out or exited
-with a code other than 0 or 1.
+What happened in a run of a test. A crash is an attempt that exited with a
+code other than 0 or 1, for example killed by a signal; a timeout is an
+attempt that Bazel reports as timed out.
 """
-enum TestAttemptOutcome {
+enum TestRunOutcome {
+  "The first attempt passed."
   PASSED
-  FLAKY
+  "An attempt failed and a retry passed."
+  PASSED_ON_RETRY
+  "An attempt crashed or timed out and a retry passed."
+  PASSED_AFTER_CRASH
+  "The last attempt failed."
   FAILED
+  "The last attempt crashed."
   CRASHED
+  "The last attempt timed out."
+  TIMED_OUT
+  """
+  The test did not run to a result, for example because it failed to
+  build or the remote execution failed. Not the fault of the test.
+  """
+  NOT_RUN
 }
 
-type TestAttempt {
+"One uncached attempt of a run."
+type TestRunAttempt {
+  shard: Int!
+  run: Int!
+  attempt: Int!
+  status: String!
+  exitCode: Int!
+  durationMs: Float!
+}
+
+type TestRun {
   invocationId: String!
   startedAt: Time!
+  """
+  The duration of the run: the longest last attempt of its shards and
+  repeats. Retries are not included.
+  """
   durationMs: Float!
-  outcome: TestAttemptOutcome!
+  outcome: TestRunOutcome!
+  attempts: [TestRunAttempt!]!
 }
 
 extend type Query {

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "testhealth",
     srcs = [
-        "attempts.go",
+        "runs.go",
         "testhealth.go",
     ],
     importpath = "github.com/buildbarn/bb-portal/internal/graphql/testhealth",
@@ -23,7 +23,10 @@ go_library(
 
 go_test(
     name = "testhealth_test",
-    srcs = ["testhealth_test.go"],
+    srcs = [
+        "runs_test.go",
+        "testhealth_test.go",
+    ],
     embed = [":testhealth"],
     deps = [
         "//ent/gen/ent/runtime",
@@ -39,6 +42,7 @@ go_test(
         "@com_github_buildbarn_bb_storage//pkg/clock",
         "@com_github_buildbarn_bb_storage//pkg/digest",
         "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgtype",
         "@com_github_stretchr_testify//require",
     ],
 )
