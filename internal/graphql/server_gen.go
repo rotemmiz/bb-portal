@@ -375,6 +375,7 @@ type ComplexityRoot struct {
 		Failed     func(childComplexity int) int
 		Flaky      func(childComplexity int) int
 		MedianMs   func(childComplexity int) int
+		Passed     func(childComplexity int) int
 		Runs       func(childComplexity int) int
 	}
 
@@ -2596,6 +2597,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DailyPoint.MedianMs(childComplexity), true
+	case "DailyPoint.passed":
+		if e.ComplexityRoot.DailyPoint.Passed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DailyPoint.Passed(childComplexity), true
 	case "DailyPoint.runs":
 		if e.ComplexityRoot.DailyPoint.Runs == nil {
 			break
@@ -5380,6 +5387,8 @@ func (ec *executionContext) childFields_DailyPoint(ctx context.Context, field gr
 		return ec.fieldContext_DailyPoint_runs(ctx, field)
 	case "medianMs":
 		return ec.fieldContext_DailyPoint_medianMs(ctx, field)
+	case "passed":
+		return ec.fieldContext_DailyPoint_passed(ctx, field)
 	case "failed":
 		return ec.fieldContext_DailyPoint_failed(ctx, field)
 	case "flaky":
@@ -11631,6 +11640,29 @@ func (ec *executionContext) _DailyPoint_medianMs(ctx context.Context, field grap
 }
 func (ec *executionContext) fieldContext_DailyPoint_medianMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Float does not have child fields"))
+}
+
+func (ec *executionContext) _DailyPoint_passed(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DailyPoint_passed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Passed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DailyPoint_passed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DailyPoint", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
 func (ec *executionContext) _DailyPoint_failed(ctx context.Context, field graphql.CollectedField, obj *model.DailyPoint) (ret graphql.Marshaler) {
@@ -46528,6 +46560,11 @@ func (ec *executionContext) _DailyPoint(ctx context.Context, sel ast.SelectionSe
 		case "medianMs":
 			out.Values[i] = ec._DailyPoint_medianMs(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "passed":
+			out.Values[i] = ec._DailyPoint_passed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		case "failed":

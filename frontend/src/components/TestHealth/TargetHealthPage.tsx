@@ -29,11 +29,18 @@ import {
 } from "./queries";
 import styles from "./TestHealth.module.css";
 
-/** Runs, failures, flakes and crashes per day, with the median duration. */
+/**
+ * How the builds of each day ended, as one stacked bar per day (passed,
+ * flaky, failed), with crashed attempts as markers and the median duration
+ * as a line. Builds are counted by the overall status of the test, so retries
+ * within a build are not counted twice.
+ */
 export function dailyChartOption(daily: DailyPoint[]): EChartsOption {
-  const bar = (name: string, color: string, data: number[]) => ({
+  const stacked = (name: string, color: string, data: number[]) => ({
     name,
     type: "bar",
+    stack: "builds",
+    barMaxWidth: 32,
     itemStyle: { color },
     data,
   });
@@ -43,7 +50,7 @@ export function dailyChartOption(daily: DailyPoint[]): EChartsOption {
     legend: { top: 0 },
     xAxis: { type: "category", data: daily.map((d) => formatDay(d.day)) },
     yAxis: [
-      { type: "value", name: "runs", minInterval: 1 },
+      { type: "value", name: "builds", minInterval: 1 },
       {
         type: "value",
         name: "median",
@@ -52,26 +59,30 @@ export function dailyChartOption(daily: DailyPoint[]): EChartsOption {
       },
     ],
     series: [
-      bar(
-        "Runs",
-        STATUS_COLORS.CACHED,
-        daily.map((d) => d.runs),
+      stacked(
+        "Passed",
+        STATUS_COLORS.PASSED,
+        daily.map((d) => d.passed),
       ),
-      bar(
-        "Failed",
-        STATUS_COLORS.FAILED,
-        daily.map((d) => d.failed),
-      ),
-      bar(
+      stacked(
         "Flaky",
         STATUS_COLORS.FLAKY,
         daily.map((d) => d.flaky),
       ),
-      bar(
-        "Crashes",
-        STATUS_COLORS.CRASHED,
-        daily.map((d) => d.crashes),
+      stacked(
+        "Failed",
+        STATUS_COLORS.FAILED,
+        daily.map((d) => d.failed),
       ),
+      {
+        name: "Crashed attempts",
+        type: "scatter",
+        symbol: "diamond",
+        symbolSize: 12,
+        itemStyle: { color: STATUS_COLORS.CRASHED },
+        // Days without crashes get no marker.
+        data: daily.map((d) => (d.crashes > 0 ? d.crashes : null)),
+      },
       {
         name: "Median duration",
         type: "line",

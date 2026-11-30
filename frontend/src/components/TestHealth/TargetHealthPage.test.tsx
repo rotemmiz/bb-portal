@@ -116,7 +116,12 @@ function mock(data: Record<string, unknown>): MockLink.MockedResponse {
 
 const text = () => container.textContent ?? "";
 
-type Series = { name: string; data: (number | null)[] };
+type Series = {
+  name: string;
+  type: string;
+  stack?: string;
+  data: (number | null)[];
+};
 
 test("renders the daily chart and the fingerprints, with shared ones tagged", async () => {
   await render(<TargetHealthPage label={FOO_TEST} />, [
@@ -132,9 +137,17 @@ test("renders the daily chart and the fingerprints, with shared ones tagged", as
   };
   expect(option.xAxis.data).toEqual(["2026-11-25", "2026-11-26", "2026-11-27"]);
   const series = Object.fromEntries(option.series.map((s) => [s.name, s.data]));
-  expect(series.Runs).toEqual([4, 5, 3]);
+  // One stacked bar of builds per day, crashes as markers only where there
+  // are any.
+  expect(series.Passed).toEqual([2, 1, 0]);
   expect(series.Flaky).toEqual([0, 1, 0]);
-  expect(series.Crashes).toEqual([0, 0, 1]);
+  expect(series.Failed).toEqual([0, 1, 2]);
+  expect(series.Runs).toBeUndefined();
+  expect(series["Crashed attempts"]).toEqual([null, null, 1]);
+  const stacks = option.series
+    .filter((s) => s.type === "bar")
+    .map((s) => s.stack);
+  expect(stacks).toEqual(["builds", "builds", "builds"]);
   expect(series["Median duration"]).toEqual([60, 90, 120]);
 
   const rows = [...container.querySelectorAll("tr.ant-table-row")];

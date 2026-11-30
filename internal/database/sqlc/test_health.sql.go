@@ -481,6 +481,7 @@ SELECT
     d.label,
     d.day,
     d.uncached_runs,
+    d.passed,
     d.failed,
     d.flaky,
     d.crashes,
@@ -509,6 +510,7 @@ type ListTestHealthDailyForLabelsRow struct {
 	Label             string
 	Day               pgtype.Date
 	UncachedRuns      int64
+	Passed            int64
 	Failed            int64
 	Flaky             int64
 	Crashes           int64
@@ -537,6 +539,7 @@ func (q *Queries) ListTestHealthDailyForLabels(ctx context.Context, arg ListTest
 			&i.Label,
 			&i.Day,
 			&i.UncachedRuns,
+			&i.Passed,
 			&i.Failed,
 			&i.Flaky,
 			&i.Crashes,

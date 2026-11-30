@@ -28,6 +28,7 @@
         "failed": 0,
         "flaky": 0,
         "medianMs": 1041.2502929101652,
+        "passed": 1,
         "runs": 1
       },
       {
@@ -37,6 +38,7 @@
         "failed": 1,
         "flaky": 0,
         "medianMs": 1041.2502929101652,
+        "passed": 1,
         "runs": 2
       }
     ],

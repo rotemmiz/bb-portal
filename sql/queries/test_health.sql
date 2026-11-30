@@ -524,6 +524,7 @@ SELECT
     d.label,
     d.day,
     d.uncached_runs,
+    d.passed,
     d.failed,
     d.flaky,
     d.crashes,

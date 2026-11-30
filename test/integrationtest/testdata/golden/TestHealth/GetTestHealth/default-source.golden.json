@@ -11,6 +11,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1041.2502929101652,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -20,6 +21,7 @@
             "failed": 1,
             "flaky": 0,
             "medianMs": 1041.2502929101652,
+            "passed": 1,
             "runs": 2
           }
         ],
@@ -67,6 +69,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1041.2502929101652,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -76,6 +79,7 @@
             "failed": 1,
             "flaky": 0,
             "medianMs": 1041.2502929101652,
+            "passed": 1,
             "runs": 2
           }
         ],
@@ -95,6 +99,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1626.9535826721328,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -104,6 +109,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1626.9535826721328,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -123,6 +129,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1301.5628661377064,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -132,6 +139,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 1301.5628661377064,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -151,6 +159,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 341.1968959808029,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -160,6 +169,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 341.1968959808029,
+            "passed": 2,
             "runs": 2
           }
         ],
@@ -179,6 +189,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 174.69281074217108,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -188,6 +199,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 174.69281074217108,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -207,6 +219,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 174.69281074217108,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -216,6 +229,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 174.69281074217108,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -235,6 +249,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -244,6 +259,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 2,
             "runs": 2
           }
         ],
@@ -263,6 +279,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -272,6 +289,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -291,6 +309,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -300,6 +319,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -319,6 +339,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -328,6 +349,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           }
         ],
@@ -347,6 +369,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           },
           {
@@ -356,6 +379,7 @@
             "failed": 0,
             "flaky": 0,
             "medianMs": 111.80339887498948,
+            "passed": 1,
             "runs": 1
           }
         ],

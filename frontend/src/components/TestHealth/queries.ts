@@ -15,6 +15,7 @@ export const HEALTH_DAILY_POINT = gql(/* GraphQL */ `
     day
     runs
     medianMs
+    passed
     failed
     flaky
     crashes

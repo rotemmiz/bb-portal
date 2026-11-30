@@ -6,13 +6,21 @@ export const BAZ_TEST = "//lib/baz:baz_test";
 
 export function dailyPoint(
   day: string,
-  { runs = 4, medianMs = 60_000, failed = 0, flaky = 0, crashes = 0 } = {},
+  {
+    runs = 4,
+    medianMs = 60_000,
+    passed = 2,
+    failed = 0,
+    flaky = 0,
+    crashes = 0,
+  } = {},
 ) {
   return {
     __typename: "DailyPoint" as const,
     day: `${day}T00:00:00Z`,
     runs,
     medianMs,
+    passed,
     failed,
     flaky,
     crashes,
@@ -21,9 +29,21 @@ export function dailyPoint(
 }
 
 export const DAILY = [
-  dailyPoint("2026-11-25", { runs: 4, medianMs: 60_000 }),
-  dailyPoint("2026-11-26", { runs: 5, medianMs: 90_000, flaky: 1 }),
-  dailyPoint("2026-11-27", { runs: 3, medianMs: 120_000, crashes: 1 }),
+  dailyPoint("2026-11-25", { runs: 4, medianMs: 60_000, passed: 2 }),
+  dailyPoint("2026-11-26", {
+    runs: 5,
+    medianMs: 90_000,
+    passed: 1,
+    flaky: 1,
+    failed: 1,
+  }),
+  dailyPoint("2026-11-27", {
+    runs: 3,
+    medianMs: 120_000,
+    passed: 0,
+    failed: 2,
+    crashes: 1,
+  }),
 ];
 
 export function fingerprint(

@@ -252,6 +252,11 @@ type DailyPoint {
   day: Time!
   runs: Int!
   medianMs: Float
+  """
+  Passed, failed and flaky count builds by the overall status of the test,
+  while runs and crashes count attempts.
+  """
+  passed: Int!
   failed: Int!
   flaky: Int!
   crashes: Int!

@@ -560,6 +560,7 @@ func (s *Service) daily(ctx context.Context, names []string, w window, source st
 		}
 		p := points[n-1]
 		p.Runs += int(row.UncachedRuns)
+		p.Passed += int(row.Passed)
 		p.Failed += int(row.Failed)
 		p.Flaky += int(row.Flaky)
 		p.Crashes += int(row.Crashes)

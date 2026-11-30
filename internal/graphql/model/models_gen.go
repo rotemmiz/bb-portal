@@ -22,13 +22,16 @@ type CrashingTest struct {
 }
 
 type DailyPoint struct {
-	Day        time.Time `json:"day"`
-	Runs       int       `json:"runs"`
-	MedianMs   *float64  `json:"medianMs,omitempty"`
-	Failed     int       `json:"failed"`
-	Flaky      int       `json:"flaky"`
-	Crashes    int       `json:"crashes"`
-	ErrorLines int       `json:"errorLines"`
+	Day      time.Time `json:"day"`
+	Runs     int       `json:"runs"`
+	MedianMs *float64  `json:"medianMs,omitempty"`
+	// Passed, failed and flaky count builds by the overall status of the test,
+	// while runs and crashes count attempts.
+	Passed     int `json:"passed"`
+	Failed     int `json:"failed"`
+	Flaky      int `json:"flaky"`
+	Crashes    int `json:"crashes"`
+	ErrorLines int `json:"errorLines"`
 }
 
 type FlakyTest struct {

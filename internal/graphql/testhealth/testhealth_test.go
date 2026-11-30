@@ -686,7 +686,9 @@ func TestInstanceMerge(t *testing.T) {
 	require.InDelta(t, 6000, merged.TotalMs, 1)
 	require.Len(t, merged.Daily, 2)
 	require.Equal(t, 1, merged.Daily[0].Runs)
+	require.Equal(t, 1, merged.Daily[0].Passed)
 	require.Equal(t, 5, merged.Daily[1].Runs)
+	require.Equal(t, 3, merged.Daily[1].Passed)
 	require.Equal(t, 2, merged.Daily[1].Failed)
 	require.NotNil(t, merged.Daily[1].MedianMs)
 
