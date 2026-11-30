@@ -88,6 +88,7 @@ export function attemptsChartOption(
       min: today - (windowDays - 1) * DAY_MS,
       max: today + DAY_MS,
       minInterval: DAY_MS,
+      axisLabel: { formatter: "{MMM} {d}", hideOverlap: true },
       splitLine: { show: true, lineStyle: { opacity: 0.4 } },
     },
     yAxis: {
