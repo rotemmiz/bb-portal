@@ -138,6 +138,13 @@ export const TARGET_HEALTH = gql(/* GraphQL */ `
       daily {
         ...HealthDailyPoint
       }
+      attempts {
+        invocationId
+        startedAt
+        durationMs
+        outcome
+      }
+      attemptsTruncated
       fingerprints {
         label
         runsWith
@@ -233,6 +240,7 @@ export type TestHealthData = Omit<
 };
 
 type RawTargetHealth = NonNullable<GetTargetHealthQuery["targetHealth"]>;
+export type TestAttempt = RawTargetHealth["attempts"][number];
 export type TargetHealthData = Omit<
   RawTargetHealth,
   "daily" | "fingerprints"

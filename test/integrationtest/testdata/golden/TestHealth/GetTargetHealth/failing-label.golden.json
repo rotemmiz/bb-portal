@@ -19,6 +19,21 @@
     ]
   },
   "targetHealth": {
+    "attempts": [
+      {
+        "durationMs": 1382,
+        "invocationId": "571d0839-fd63-4442-bb4d-61f7bfa4ddae",
+        "outcome": "FAILED",
+        "startedAt": "2024-05-13T23:43:24.515Z"
+      },
+      {
+        "durationMs": 1134,
+        "invocationId": "10a37e86-6e2b-4adb-83dd-c2906f42bdd6",
+        "outcome": "PASSED",
+        "startedAt": "2024-05-03T00:23:39.112Z"
+      }
+    ],
+    "attemptsTruncated": false,
     "crashing": null,
     "daily": [
       {

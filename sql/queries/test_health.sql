@@ -540,6 +540,74 @@ WHERE inst.name = ANY(sqlc.arg(instance_names)::text[])
     AND d.label = ANY(sqlc.arg(labels)::text[])
 ORDER BY d.label COLLATE "C", d.day;
 
+-- name: ListTestHealthLabelInvocations :many
+-- Lists the scanned invocations that started in [from_time, to_time) and
+-- ran the label, most recent first, with what is needed to determine their
+-- source (as in GetInvocationSourceInputs).
+SELECT
+    bi.id,
+    bi.started_at,
+    COALESCE(bi.username, '')::text AS username,
+    COALESCE(bi.hostname, '')::text AS hostname,
+    COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('key', itag.key, 'value', itag.value) ORDER BY itag.id)
+        FROM invocation_tags itag
+        WHERE itag.bazel_invocation_id = bi.id
+    ), '[]'::jsonb)::jsonb AS invocation_tags,
+    COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('key', bt.key, 'value', bt.value) ORDER BY bt.id)
+        FROM build_tags bt
+        WHERE bt.build_id = bi.build_invocations
+    ), '[]'::jsonb)::jsonb AS build_tags,
+    COALESCE(bi.canonical_command_line, '{}'::jsonb)::jsonb AS command_line
+FROM bazel_invocations bi
+JOIN test_health_scans sc
+    ON sc.bazel_invocation_test_health_scan = bi.id
+    AND sc.state = 'done'
+WHERE bi.started_at >= sqlc.arg(from_time)::timestamptz
+    AND bi.started_at < sqlc.arg(to_time)::timestamptz
+    AND bi.id IN (
+        SELECT it.bazel_invocation_invocation_targets
+        FROM targets t
+        JOIN instance_names inst
+            ON inst.id = t.instance_name_targets
+        JOIN invocation_targets it
+            ON it.target_invocation_targets = t.id
+        WHERE t.label = sqlc.arg(label)::text
+            AND inst.name = ANY(sqlc.arg(instance_names)::text[])
+    )
+ORDER BY bi.started_at DESC, bi.id DESC
+LIMIT sqlc.arg(lim)::int;
+
+-- name: ListTestHealthLabelAttempts :many
+-- Lists the uncached attempts of a label in the given invocations, most
+-- recent first.
+SELECT
+    bi.invocation_id,
+    COALESCE(tr.test_attempt_start, bi.started_at)::timestamptz AS started_at,
+    COALESCE(tr.status, '')::text AS status,
+    COALESCE(ts.overall_status, '')::text AS overall_status,
+    COALESCE(tr.exit_code, 0)::int AS exit_code,
+    COALESCE(tr.test_attempt_duration_in_ms, 0)::bigint AS duration_ms
+FROM bazel_invocations bi
+JOIN invocation_targets it
+    ON it.bazel_invocation_invocation_targets = bi.id
+JOIN targets t
+    ON t.id = it.target_invocation_targets
+JOIN instance_names inst
+    ON inst.id = t.instance_name_targets
+JOIN test_summaries ts
+    ON ts.invocation_target_test_summary = it.id
+JOIN test_results tr
+    ON tr.test_summary_test_results = ts.id
+WHERE bi.id = ANY(sqlc.arg(invocation_ids)::bigint[])
+    AND t.label = sqlc.arg(label)::text
+    AND inst.name = ANY(sqlc.arg(instance_names)::text[])
+    AND tr.cached_remotely IS NOT TRUE
+    AND tr.cached_locally IS NOT TRUE
+ORDER BY 2 DESC, tr.id DESC
+LIMIT sqlc.arg(lim)::int;
+
 -- name: ListTestHealthSharedFingerprints :many
 -- Lists the fingerprints of one source seen in at least min_targets
 -- distinct labels within a day range (inclusive), most labels first.

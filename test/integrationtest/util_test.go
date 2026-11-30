@@ -11,6 +11,7 @@ import (
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 	"github.com/buildbarn/bb-portal/ent/gen/ent/bazelinvocation"
+	"github.com/buildbarn/bb-portal/ent/gen/ent/testhealthscan"
 	"github.com/buildbarn/bb-portal/internal/api/http/bepuploader"
 	"github.com/buildbarn/bb-portal/internal/database"
 	"github.com/buildbarn/bb-portal/internal/database/buildeventrecorder"
@@ -19,6 +20,7 @@ import (
 	"github.com/buildbarn/bb-portal/internal/graphql"
 	"github.com/buildbarn/bb-portal/internal/graphql/testhealth"
 	"github.com/buildbarn/bb-portal/internal/testhealth/extract"
+	"github.com/buildbarn/bb-portal/internal/testhealth/sources"
 	"github.com/buildbarn/bb-portal/internal/testhealth/store"
 	"github.com/buildbarn/bb-portal/pkg/authmetadataextraction"
 	"github.com/buildbarn/bb-portal/pkg/proto/configuration/bb_portal"
@@ -84,7 +86,9 @@ var testHealthConfig = testhealth.ServiceConfig{
 	// Low enough for the few labels of the BEP files to share a
 	// fingerprint.
 	SharedMinTargets: 2,
-	Now:              func() time.Time { return testHealthNow },
+	// Every invocation is of the seeded source.
+	Classifier: sources.Classifier{Default: "main"},
+	Now:        func() time.Time { return testHealthNow },
 }
 
 // seededInvocation is an invocation whose tests are written to the test
@@ -151,6 +155,21 @@ func seedTestHealth(invocations ...seededInvocation) func(ctx context.Context, t
 			}
 			day := testHealthNow.AddDate(0, 0, -seeded.daysAgo)
 			require.NoError(t, (&store.Store{}).WriteInvocation(ctx, db, day, "main", rollups, findings, invocationID))
+			// As the analyzer leaves it: started on that day, with a
+			// completed scan. An invocation seeded twice keeps its
+			// last day.
+			require.NoError(t, db.Ent().BazelInvocation.UpdateOne(inv).SetStartedAt(day).Exec(ctx))
+			scanned, err := db.Ent().TestHealthScan.Query().Where(testhealthscan.HasBazelInvocationWith(bazelinvocation.ID(inv.ID))).Exist(ctx)
+			require.NoError(t, err)
+			if !scanned {
+				require.NoError(t, db.Ent().TestHealthScan.Create().
+					SetBazelInvocation(inv).
+					SetState(testhealthscan.StateDone).
+					SetClaimedAt(day).
+					SetClaimedBy("seed").
+					SetCompletedAt(day).
+					Exec(ctx))
+			}
 		}
 	}
 }

@@ -272,10 +272,36 @@ type TargetHealth {
   """
   logScanning: Boolean!
   daily: [DailyPoint!]!
+  """
+  The uncached attempts of the label in the window, most recent first, at
+  most maxAttempts of them.
+  """
+  attempts: [TestAttempt!]!
+  "Whether there were more attempts than returned."
+  attemptsTruncated: Boolean!
   fingerprints: [TargetFingerprint!]!
   slow: SlowTest
   flaky: FlakyTest
   crashing: CrashingTest
+}
+
+"""
+What happened to a test attempt. FLAKY is a failed attempt of a build in which
+the test passed on a retry. CRASHED is an attempt that timed out or exited
+with a code other than 0 or 1.
+"""
+enum TestAttemptOutcome {
+  PASSED
+  FLAKY
+  FAILED
+  CRASHED
+}
+
+type TestAttempt {
+  invocationId: String!
+  startedAt: Time!
+  durationMs: Float!
+  outcome: TestAttemptOutcome!
 }
 
 extend type Query {

@@ -68,14 +68,15 @@ func BuildRollups(attempts []sqlc.ListInvocationTestAttemptsRow) map[string]*Lab
 
 // AddLog records the scan of the log of attempt a, which must be one of the
 // attempts BuildRollups was called with. It counts the log and its error
-// lines and exceptions, and counts a crash if the log has a crash marker and
-// the attempt was not already a crash by AttemptCrashed. Call it once per
+// lines and exceptions, and counts a crash if the log has a crash marker,
+// the attempt did not pass and it was not already a crash by AttemptCrashed.
+// A passed attempt survived whatever its log reports. Call it once per
 // scanned attempt.
 func (r *LabelRollup) AddLog(a sqlc.ListInvocationTestAttemptsRow, res extract.Result) {
 	r.LogsScanned++
 	r.ErrorLines += int32(res.ErrorLines)
 	r.Exceptions += int32(res.Exceptions)
-	if res.Crash && !AttemptCrashed(a) {
+	if res.Crash && a.Status != "PASSED" && !AttemptCrashed(a) {
 		r.Crashes++
 	}
 }

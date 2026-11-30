@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "testhealth",
-    srcs = ["testhealth.go"],
+    srcs = [
+        "attempts.go",
+        "testhealth.go",
+    ],
     importpath = "github.com/buildbarn/bb-portal/internal/graphql/testhealth",
     visibility = ["//:__subpackages__"],
     deps = [
@@ -10,6 +13,7 @@ go_library(
         "//internal/database/dbauthservice",
         "//internal/database/sqlc",
         "//internal/graphql/model",
+        "//internal/testhealth/sources",
         "//internal/testhealth/store",
         "@com_github_buildbarn_bb_storage//pkg/util",
         "@com_github_google_uuid//:uuid",

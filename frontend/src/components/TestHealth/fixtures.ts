@@ -1,5 +1,7 @@
 // Mock API responses for the test health tests. Labels are generic.
 
+import { TestAttemptOutcome } from "@/graphql/__generated__/graphql";
+
 export const FOO_TEST = "//app/foo:foo_test";
 export const BAR_TEST = "//app/bar:bar_test";
 export const BAZ_TEST = "//lib/baz:baz_test";
@@ -44,6 +46,35 @@ export const DAILY = [
     failed: 2,
     crashes: 1,
   }),
+];
+
+function testAttempt(
+  startedAt: string,
+  durationMs: number,
+  outcome: TestAttemptOutcome,
+  invocationId = "00000000-0000-4000-8000-000000000001",
+) {
+  return {
+    __typename: "TestAttempt" as const,
+    invocationId,
+    startedAt,
+    durationMs,
+    outcome,
+  };
+}
+
+/** Most recent first, as returned by the API. */
+export const ATTEMPTS = [
+  testAttempt(
+    "2026-11-27T10:30:00Z",
+    125_000,
+    TestAttemptOutcome.Crashed,
+    "00000000-0000-4000-8000-000000000009",
+  ),
+  testAttempt("2026-11-26T09:00:00Z", 95_000, TestAttemptOutcome.Flaky),
+  testAttempt("2026-11-26T08:00:00Z", 85_000, TestAttemptOutcome.Passed),
+  testAttempt("2026-11-25T12:00:00Z", 61_000, TestAttemptOutcome.Failed),
+  testAttempt("2026-11-25T11:00:00Z", 59_000, TestAttemptOutcome.Passed),
 ];
 
 export function fingerprint(
@@ -176,6 +207,7 @@ export function testHealthResponse({
 export function targetHealthResponse({
   latest = true,
   logScanning = true,
+  attemptsTruncated = false,
 } = {}) {
   return {
     targetHealth: {
@@ -184,6 +216,8 @@ export function targetHealthResponse({
       source: "main",
       logScanning,
       daily: DAILY,
+      attempts: ATTEMPTS,
+      attemptsTruncated,
       fingerprints: logScanning
         ? [
             {

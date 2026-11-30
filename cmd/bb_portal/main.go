@@ -248,6 +248,10 @@ func main() {
 
 		// Configure and start the graphql API
 		if configuration.GraphqlApiServiceConfiguration != nil {
+			testHealthConfig, err := testHealthServiceConfig(configuration.TestHealthConfiguration)
+			if err != nil {
+				return util.StatusWrap(err, "Failed to configure test health queries")
+			}
 			if err := graphqlapiservice.StartGraphqlAPIService(
 				configuration.GraphqlApiServiceConfiguration,
 				siblingsGroup,
@@ -256,7 +260,7 @@ func main() {
 				router,
 				tracerProvider,
 				dbClient,
-				testHealthServiceConfig(configuration.TestHealthConfiguration),
+				testHealthConfig,
 			); err != nil {
 				return util.StatusWrap(err, "Failed to start Graphql API service")
 			}
@@ -451,15 +455,22 @@ func createBlobAccess(
 // testHealthServiceConfig returns the configuration of the test health
 // queries. It applies whether or not this replica runs the analyzer.
 // Without test health configured, the queries still answer, with no data.
-func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) testhealth.ServiceConfig {
+func testHealthServiceConfig(configuration *bb_portal.TestHealthConfiguration) (testhealth.ServiceConfig, error) {
+	// The source rules select the attempts shown per test, so the queries
+	// classify invocations as the analyzer does.
+	analyzerConfig, err := analyzer.ConfigFromProto(configuration)
+	if err != nil {
+		return testhealth.ServiceConfig{}, err
+	}
 	return testhealth.ServiceConfig{
+		Classifier:        analyzerConfig.Classifier,
 		PageDefaultSource: configuration.GetPageDefaultSource(),
 		LogScanning:       configuration.GetLogScanning() != nil,
 		// Empty means all sources.
 		LogScanningSources: configuration.GetLogScanning().GetSources(),
 		// Zero selects the default.
 		SharedMinTargets: int(configuration.GetSharedMinTargets()),
-	}
+	}, nil
 }
 
 // newTestHealthAnalyzer creates the test health analyzer and, if log

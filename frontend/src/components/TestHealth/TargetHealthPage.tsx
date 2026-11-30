@@ -1,10 +1,10 @@
 import { useQuery } from "@apollo/client/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Alert, Card, Empty, Skeleton, Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type React from "react";
 import { useMemo } from "react";
-import { EChart, type EChartsOption } from "@/components/charts/EChart";
+import { EChart } from "@/components/charts/EChart";
 import dashboardStyles from "@/components/TestDashboard/TestDashboard.module.css";
 import { KpiTile } from "@/components/TestDashboard/TestKpis";
 import { STATUS_COLORS } from "@/components/TestInsights/constants";
@@ -12,6 +12,7 @@ import {
   formatCount as fmt,
   formatDurationMs,
 } from "@/components/TestInsights/insights";
+import { attemptsChartOption, clickedInvocation } from "./attemptsChart";
 import {
   DEFAULT_WINDOW_DAYS,
   ExpandIcon,
@@ -22,79 +23,11 @@ import {
 } from "./common";
 import { FingerprintDetail } from "./FingerprintDetail";
 import {
-  type DailyPoint,
   TARGET_HEALTH,
   type TargetFingerprint,
   unmaskTargetHealth,
 } from "./queries";
 import styles from "./TestHealth.module.css";
-
-/**
- * How the builds of each day ended, as one stacked bar per day (passed,
- * flaky, failed), with crashed attempts as markers and the median duration
- * as a line. Builds are counted by the overall status of the test, so retries
- * within a build are not counted twice.
- */
-export function dailyChartOption(daily: DailyPoint[]): EChartsOption {
-  const stacked = (name: string, color: string, data: number[]) => ({
-    name,
-    type: "bar",
-    stack: "builds",
-    barMaxWidth: 32,
-    itemStyle: { color },
-    data,
-  });
-  return {
-    grid: { left: 48, right: 56, top: 32, bottom: 32 },
-    tooltip: { trigger: "axis" },
-    legend: { top: 0 },
-    xAxis: { type: "category", data: daily.map((d) => formatDay(d.day)) },
-    yAxis: [
-      { type: "value", name: "builds", minInterval: 1 },
-      {
-        type: "value",
-        name: "median",
-        axisLabel: { formatter: "{value} s" },
-        splitLine: { show: false },
-      },
-    ],
-    series: [
-      stacked(
-        "Passed",
-        STATUS_COLORS.PASSED,
-        daily.map((d) => d.passed),
-      ),
-      stacked(
-        "Flaky",
-        STATUS_COLORS.FLAKY,
-        daily.map((d) => d.flaky),
-      ),
-      stacked(
-        "Failed",
-        STATUS_COLORS.FAILED,
-        daily.map((d) => d.failed),
-      ),
-      {
-        name: "Crashed attempts",
-        type: "scatter",
-        symbol: "diamond",
-        symbolSize: 12,
-        itemStyle: { color: STATUS_COLORS.CRASHED },
-        // Days without crashes get no marker.
-        data: daily.map((d) => (d.crashes > 0 ? d.crashes : null)),
-      },
-      {
-        name: "Median duration",
-        type: "line",
-        yAxisIndex: 1,
-        itemStyle: { color: STATUS_COLORS.RUNNING },
-        data: daily.map((d) =>
-          d.medianMs == null ? null : Math.round(d.medianMs / 100) / 10,
-        ),
-      },
-    ],
-  };
-}
 
 const columns: ColumnsType<TargetFingerprint> = [
   {
@@ -148,9 +81,32 @@ export const TargetHealthPage: React.FC<Props> = ({
   const raw = data?.targetHealth;
   const health = useMemo(() => raw && unmaskTargetHealth(raw), [raw]);
   const latest = data?.findTestSummaries.edges?.[0]?.node;
+  const navigate = useNavigate();
   const chartOption = useMemo(
-    () => (health ? dailyChartOption(health.daily) : undefined),
-    [health],
+    () =>
+      health
+        ? attemptsChartOption(
+            health.attempts,
+            health.daily,
+            windowDays,
+            new Date(),
+          )
+        : undefined,
+    [health, windowDays],
+  );
+  const chartEvents = useMemo(
+    () => ({
+      click: (p: unknown) => {
+        const invocationID = clickedInvocation(p);
+        if (invocationID) {
+          navigate({
+            to: "/bazel-invocations/$invocationID",
+            params: { invocationID },
+          });
+        }
+      },
+    }),
+    [navigate],
   );
   const scope = useMemo(
     () => ({ source: health?.source ?? source ?? "", windowDays }),
@@ -272,9 +228,22 @@ export const TargetHealthPage: React.FC<Props> = ({
             color={health.crashing ? STATUS_COLORS.FAILED : undefined}
           />
         </div>
-        <Card title="Daily runs">
-          {chartOption && (
-            <EChart option={chartOption} height={280} label="Daily runs" />
+        <Card title="Runs">
+          <Typography.Text type="secondary" className={styles.note}>
+            Each point is one attempt: when it ran and how long it took. Click a
+            point to open its build.
+            {health.attemptsTruncated &&
+              ` Only the most recent ${fmt(health.attempts.length)} attempts are shown.`}
+          </Typography.Text>
+          {chartOption && health.attempts.length > 0 ? (
+            <EChart
+              option={chartOption}
+              height={300}
+              label="Runs"
+              onEvents={chartEvents}
+            />
+          ) : (
+            <Empty description="No runs of this test in the window" />
           )}
         </Card>
         <Card title="Errors in the logs">

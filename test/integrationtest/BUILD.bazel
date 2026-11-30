@@ -11,6 +11,7 @@ go_test(
     deps = [
         "//ent/gen/ent/bazelinvocation",
         "//ent/gen/ent/runtime",
+        "//ent/gen/ent/testhealthscan",
         "//internal/api/http/bepuploader",
         "//internal/database",
         "//internal/database/buildeventrecorder",
@@ -20,6 +21,7 @@ go_test(
         "//internal/graphql",
         "//internal/graphql/testhealth",
         "//internal/testhealth/extract",
+        "//internal/testhealth/sources",
         "//internal/testhealth/store",
         "//pkg/authmetadataextraction",
         "//pkg/proto/configuration/bb_portal",

@@ -713,6 +713,84 @@ func (q *Queries) ListTestHealthFingerprintsByLabel(ctx context.Context, arg Lis
 	return items, nil
 }
 
+const listTestHealthLabelAttempts = `-- name: ListTestHealthLabelAttempts :many
+SELECT
+    bi.invocation_id,
+    COALESCE(tr.test_attempt_start, bi.started_at)::timestamptz AS started_at,
+    COALESCE(tr.status, '')::text AS status,
+    COALESCE(ts.overall_status, '')::text AS overall_status,
+    COALESCE(tr.exit_code, 0)::int AS exit_code,
+    COALESCE(tr.test_attempt_duration_in_ms, 0)::bigint AS duration_ms
+FROM bazel_invocations bi
+JOIN invocation_targets it
+    ON it.bazel_invocation_invocation_targets = bi.id
+JOIN targets t
+    ON t.id = it.target_invocation_targets
+JOIN instance_names inst
+    ON inst.id = t.instance_name_targets
+JOIN test_summaries ts
+    ON ts.invocation_target_test_summary = it.id
+JOIN test_results tr
+    ON tr.test_summary_test_results = ts.id
+WHERE bi.id = ANY($1::bigint[])
+    AND t.label = $2::text
+    AND inst.name = ANY($3::text[])
+    AND tr.cached_remotely IS NOT TRUE
+    AND tr.cached_locally IS NOT TRUE
+ORDER BY 2 DESC, tr.id DESC
+LIMIT $4::int
+`
+
+type ListTestHealthLabelAttemptsParams struct {
+	InvocationIds []int64
+	Label         string
+	InstanceNames []string
+	Lim           int32
+}
+
+type ListTestHealthLabelAttemptsRow struct {
+	InvocationID  pgtype.UUID
+	StartedAt     pgtype.Timestamptz
+	Status        string
+	OverallStatus string
+	ExitCode      int32
+	DurationMs    int64
+}
+
+// Lists the uncached attempts of a label in the given invocations, most
+// recent first.
+func (q *Queries) ListTestHealthLabelAttempts(ctx context.Context, arg ListTestHealthLabelAttemptsParams) ([]ListTestHealthLabelAttemptsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthLabelAttempts,
+		arg.InvocationIds,
+		arg.Label,
+		arg.InstanceNames,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthLabelAttemptsRow
+	for rows.Next() {
+		var i ListTestHealthLabelAttemptsRow
+		if err := rows.Scan(
+			&i.InvocationID,
+			&i.StartedAt,
+			&i.Status,
+			&i.OverallStatus,
+			&i.ExitCode,
+			&i.DurationMs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTestHealthLabelFingerprints = `-- name: ListTestHealthLabelFingerprints :many
 WITH mine AS (
     SELECT
@@ -871,6 +949,98 @@ func (q *Queries) ListTestHealthLabelFingerprints(ctx context.Context, arg ListT
 			&i.RetryLines,
 			&i.ExampleInvocationID,
 			&i.ExampleLabels,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTestHealthLabelInvocations = `-- name: ListTestHealthLabelInvocations :many
+SELECT
+    bi.id,
+    bi.started_at,
+    COALESCE(bi.username, '')::text AS username,
+    COALESCE(bi.hostname, '')::text AS hostname,
+    COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('key', itag.key, 'value', itag.value) ORDER BY itag.id)
+        FROM invocation_tags itag
+        WHERE itag.bazel_invocation_id = bi.id
+    ), '[]'::jsonb)::jsonb AS invocation_tags,
+    COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('key', bt.key, 'value', bt.value) ORDER BY bt.id)
+        FROM build_tags bt
+        WHERE bt.build_id = bi.build_invocations
+    ), '[]'::jsonb)::jsonb AS build_tags,
+    COALESCE(bi.canonical_command_line, '{}'::jsonb)::jsonb AS command_line
+FROM bazel_invocations bi
+JOIN test_health_scans sc
+    ON sc.bazel_invocation_test_health_scan = bi.id
+    AND sc.state = 'done'
+WHERE bi.started_at >= $1::timestamptz
+    AND bi.started_at < $2::timestamptz
+    AND bi.id IN (
+        SELECT it.bazel_invocation_invocation_targets
+        FROM targets t
+        JOIN instance_names inst
+            ON inst.id = t.instance_name_targets
+        JOIN invocation_targets it
+            ON it.target_invocation_targets = t.id
+        WHERE t.label = $3::text
+            AND inst.name = ANY($4::text[])
+    )
+ORDER BY bi.started_at DESC, bi.id DESC
+LIMIT $5::int
+`
+
+type ListTestHealthLabelInvocationsParams struct {
+	FromTime      pgtype.Timestamptz
+	ToTime        pgtype.Timestamptz
+	Label         string
+	InstanceNames []string
+	Lim           int32
+}
+
+type ListTestHealthLabelInvocationsRow struct {
+	ID             int64
+	StartedAt      pgtype.Timestamptz
+	Username       string
+	Hostname       string
+	InvocationTags []byte
+	BuildTags      []byte
+	CommandLine    []byte
+}
+
+// Lists the scanned invocations that started in [from_time, to_time) and
+// ran the label, most recent first, with what is needed to determine their
+// source (as in GetInvocationSourceInputs).
+func (q *Queries) ListTestHealthLabelInvocations(ctx context.Context, arg ListTestHealthLabelInvocationsParams) ([]ListTestHealthLabelInvocationsRow, error) {
+	rows, err := q.db.Query(ctx, listTestHealthLabelInvocations,
+		arg.FromTime,
+		arg.ToTime,
+		arg.Label,
+		arg.InstanceNames,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTestHealthLabelInvocationsRow
+	for rows.Next() {
+		var i ListTestHealthLabelInvocationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StartedAt,
+			&i.Username,
+			&i.Hostname,
+			&i.InvocationTags,
+			&i.BuildTags,
+			&i.CommandLine,
 		); err != nil {
 			return nil, err
 		}

@@ -3,6 +3,10 @@
 package model
 
 import (
+	"bytes"
+	"fmt"
+	"io"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -126,12 +130,24 @@ type TargetHealth struct {
 	Source *string `json:"source,omitempty"`
 	// Whether the test logs of the source are scanned, as in TestHealth.
 	// Without it, there are no fingerprints.
-	LogScanning  bool                 `json:"logScanning"`
-	Daily        []*DailyPoint        `json:"daily"`
-	Fingerprints []*TargetFingerprint `json:"fingerprints"`
-	Slow         *SlowTest            `json:"slow,omitempty"`
-	Flaky        *FlakyTest           `json:"flaky,omitempty"`
-	Crashing     *CrashingTest        `json:"crashing,omitempty"`
+	LogScanning bool          `json:"logScanning"`
+	Daily       []*DailyPoint `json:"daily"`
+	// The uncached attempts of the label in the window, most recent first, at
+	// most maxAttempts of them.
+	Attempts []*TestAttempt `json:"attempts"`
+	// Whether there were more attempts than returned.
+	AttemptsTruncated bool                 `json:"attemptsTruncated"`
+	Fingerprints      []*TargetFingerprint `json:"fingerprints"`
+	Slow              *SlowTest            `json:"slow,omitempty"`
+	Flaky             *FlakyTest           `json:"flaky,omitempty"`
+	Crashing          *CrashingTest        `json:"crashing,omitempty"`
+}
+
+type TestAttempt struct {
+	InvocationID string             `json:"invocationId"`
+	StartedAt    time.Time          `json:"startedAt"`
+	DurationMs   float64            `json:"durationMs"`
+	Outcome      TestAttemptOutcome `json:"outcome"`
 }
 
 // Recent uncached runs of the same target in earlier invocations.
@@ -199,4 +215,66 @@ type TestRunPoint struct {
 	Cached        bool      `json:"cached"`
 	ShardCount    int       `json:"shardCount"`
 	AttemptCount  int       `json:"attemptCount"`
+}
+
+// What happened to a test attempt. FLAKY is a failed attempt of a build in which
+// the test passed on a retry. CRASHED is an attempt that timed out or exited
+// with a code other than 0 or 1.
+type TestAttemptOutcome string
+
+const (
+	TestAttemptOutcomePassed  TestAttemptOutcome = "PASSED"
+	TestAttemptOutcomeFlaky   TestAttemptOutcome = "FLAKY"
+	TestAttemptOutcomeFailed  TestAttemptOutcome = "FAILED"
+	TestAttemptOutcomeCrashed TestAttemptOutcome = "CRASHED"
+)
+
+var AllTestAttemptOutcome = []TestAttemptOutcome{
+	TestAttemptOutcomePassed,
+	TestAttemptOutcomeFlaky,
+	TestAttemptOutcomeFailed,
+	TestAttemptOutcomeCrashed,
+}
+
+func (e TestAttemptOutcome) IsValid() bool {
+	switch e {
+	case TestAttemptOutcomePassed, TestAttemptOutcomeFlaky, TestAttemptOutcomeFailed, TestAttemptOutcomeCrashed:
+		return true
+	}
+	return false
+}
+
+func (e TestAttemptOutcome) String() string {
+	return string(e)
+}
+
+func (e *TestAttemptOutcome) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = TestAttemptOutcome(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid TestAttemptOutcome", str)
+	}
+	return nil
+}
+
+func (e TestAttemptOutcome) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *TestAttemptOutcome) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e TestAttemptOutcome) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }

@@ -75,7 +75,8 @@ func TestCrashDefinition(t *testing.T) {
 func TestAddLog(t *testing.T) {
 	clean := attempt{Label: "//a:t", InstanceName: "i", SummaryID: 1, Status: "FAILED", ExitCode: 1}
 	crashed := attempt{Label: "//a:t", InstanceName: "i", SummaryID: 2, Status: "FAILED", ExitCode: 139}
-	r := store.BuildRollups([]attempt{clean, crashed})["//a:t"]
+	passed := attempt{Label: "//a:t", InstanceName: "i", SummaryID: 3, Status: "PASSED"}
+	r := store.BuildRollups([]attempt{clean, crashed, passed})["//a:t"]
 	require.EqualValues(t, 1, r.Crashes)
 
 	// A crash marker in the log of a clean attempt adds a crash; one in the
@@ -83,8 +84,11 @@ func TestAddLog(t *testing.T) {
 	r.AddLog(clean, extract.Result{Crash: true, ErrorLines: 2, Exceptions: 1})
 	r.AddLog(crashed, extract.Result{Crash: true, ErrorLines: 3})
 	r.AddLog(clean, extract.Result{})
+	// A passed attempt did not crash, whatever its log says (for example
+	// an OutOfMemoryError the test survived).
+	r.AddLog(passed, extract.Result{Crash: true})
 	require.EqualValues(t, 2, r.Crashes)
-	require.EqualValues(t, 3, r.LogsScanned)
+	require.EqualValues(t, 4, r.LogsScanned)
 	require.EqualValues(t, 5, r.ErrorLines)
 	require.EqualValues(t, 1, r.Exceptions)
 }

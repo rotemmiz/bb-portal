@@ -129,12 +129,19 @@ type Querier interface {
 	// Lists, per label, the fingerprints seen in a day range (inclusive),
 	// with their counts summed over the range.
 	ListTestHealthFingerprintsByLabel(ctx context.Context, arg ListTestHealthFingerprintsByLabelParams) ([]ListTestHealthFingerprintsByLabelRow, error)
+	// Lists the uncached attempts of a label in the given invocations, most
+	// recent first.
+	ListTestHealthLabelAttempts(ctx context.Context, arg ListTestHealthLabelAttemptsParams) ([]ListTestHealthLabelAttemptsRow, error)
 	// Lists the fingerprints of one label of one source within a day range
 	// (inclusive), bad ones first, then the ones in most runs. Fingerprints
 	// are identified by hash, merging instance names. The label_ columns are
 	// the counts of the label; targets and the other counts are over all
 	// labels, so that shared fingerprints can be recognised.
 	ListTestHealthLabelFingerprints(ctx context.Context, arg ListTestHealthLabelFingerprintsParams) ([]ListTestHealthLabelFingerprintsRow, error)
+	// Lists the scanned invocations that started in [from_time, to_time) and
+	// ran the label, most recent first, with what is needed to determine their
+	// source (as in GetInvocationSourceInputs).
+	ListTestHealthLabelInvocations(ctx context.Context, arg ListTestHealthLabelInvocationsParams) ([]ListTestHealthLabelInvocationsRow, error)
 	// Sums the daily rollups of one source per label over a day range
 	// (inclusive), merging instance names. Days from recent_from on are
 	// recent, the others earlier. A label-day is flaky when, on one instance

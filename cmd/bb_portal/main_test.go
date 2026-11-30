@@ -293,7 +293,8 @@ func TestInitializeDatabaseDMLOnlyRole(t *testing.T) {
 
 func TestTestHealthServiceConfig(t *testing.T) {
 	// Not configured: the API still answers, with the defaults.
-	cfg := testHealthServiceConfig(nil)
+	cfg, err := testHealthServiceConfig(nil)
+	require.NoError(t, err)
 	require.Equal(t, "", cfg.PageDefaultSource)
 	require.False(t, cfg.LogScanning)
 	require.Empty(t, cfg.LogScanningSources)
@@ -301,7 +302,10 @@ func TestTestHealthServiceConfig(t *testing.T) {
 
 	// default_source is the bucket of unmatched invocations, not the
 	// source the pages open on.
-	cfg = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
+	cfg, err = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
+		Sources: []*bb_portal.TestHealthConfiguration_SourceRule{
+			{Name: "main", Field: "invocation_tag:branch", Regex: "^main$"},
+		},
 		DefaultSource:     "local",
 		PageDefaultSource: "main",
 		LogScanning:       &bb_portal.TestHealthConfiguration_LogScanning{Sources: []string{"main"}},
@@ -312,6 +316,15 @@ func TestTestHealthServiceConfig(t *testing.T) {
 	require.True(t, cfg.LogScanning)
 	require.Equal(t, []string{"main"}, cfg.LogScanningSources)
 	require.Equal(t, 7, cfg.SharedMinTargets)
+	// The queries classify invocations with the analyzer's rules.
+	require.Len(t, cfg.Classifier.Rules, 1)
+	require.Equal(t, "local", cfg.Classifier.Default)
+
+	// Invalid rules are rejected, as by the analyzer.
+	_, err = testHealthServiceConfig(&bb_portal.TestHealthConfiguration{
+		Sources: []*bb_portal.TestHealthConfiguration_SourceRule{{Name: "x", Field: "bogus"}},
+	})
+	require.Error(t, err)
 }
 
 func TestNewTestHealthAnalyzerDisabled(t *testing.T) {

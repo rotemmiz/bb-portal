@@ -34,6 +34,7 @@ import (
 	"github.com/buildbarn/bb-portal/internal/database/dbauthservice"
 	"github.com/buildbarn/bb-portal/internal/database/sqlc"
 	"github.com/buildbarn/bb-portal/internal/graphql/model"
+	"github.com/buildbarn/bb-portal/internal/testhealth/sources"
 	"github.com/buildbarn/bb-portal/internal/testhealth/store"
 	"github.com/buildbarn/bb-storage/pkg/util"
 	"github.com/google/uuid"
@@ -85,6 +86,9 @@ type ServiceConfig struct {
 	// LogScanningSources are the sources whose logs are scanned when
 	// LogScanning is set. Empty means all sources.
 	LogScanningSources []string
+	// Classifier determines the source of an invocation, as in the
+	// analyzer. It selects the attempts of targetHealth.
+	Classifier sources.Classifier
 	// Now returns the current time. Defaults to time.Now.
 	Now func() time.Time
 }
@@ -366,7 +370,13 @@ func (s *Service) Target(ctx context.Context, args TargetArgs) (*model.TargetHea
 		Source:       &source,
 		LogScanning:  s.logScanning(source),
 		Daily:        []*model.DailyPoint{},
+		Attempts:     []*model.TestAttempt{},
 		Fingerprints: []*model.TargetFingerprint{},
+	}
+	if st != nil {
+		if result.Attempts, result.AttemptsTruncated, err = s.attempts(ctx, names, w, source, args.Label); err != nil {
+			return nil, err
+		}
 	}
 	if st != nil {
 		daily, err := s.daily(ctx, names, w, source, map[string]bool{args.Label: true})

@@ -27,9 +27,14 @@ import {
 import { TARGET_HEALTH } from "./queries";
 import { TargetHealthPage } from "./TargetHealthPage";
 
-const charts: { label?: string; option: EChartsOption }[] = [];
+type ChartProps = {
+  label?: string;
+  option: EChartsOption;
+  onEvents?: Record<string, (p: unknown) => void>;
+};
+const charts: ChartProps[] = [];
 vi.mock("@/components/charts/EChart", () => ({
-  EChart: (p: { label?: string; option: EChartsOption }) => {
+  EChart: (p: ChartProps) => {
     charts.push(p);
     return null;
   },
@@ -78,8 +83,10 @@ afterEach(() => {
   container.remove();
 });
 
+let router: { state: { location: { pathname: string } } };
+
 function withRouter(ui: ReactNode) {
-  const router = createRouter({
+  router = createRouter({
     routeTree: createRootRoute({ component: () => ui }),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });
@@ -116,39 +123,52 @@ function mock(data: Record<string, unknown>): MockLink.MockedResponse {
 
 const text = () => container.textContent ?? "";
 
-type Series = {
-  name: string;
-  type: string;
-  stack?: string;
-  data: (number | null)[];
-};
+type Series = { name: string; data: unknown[][] };
 
-test("renders the daily chart and the fingerprints, with shared ones tagged", async () => {
+test("plots each attempt, and opens its build on click", async () => {
   await render(<TargetHealthPage label={FOO_TEST} />, [
     mock(targetHealthResponse()),
   ]);
   await waitFor(() => text().includes(NPE_FINGERPRINT.message));
 
-  const daily = charts.findLast((c) => c.label === "Daily runs");
-  expect(daily).toBeDefined();
-  const option = daily?.option as {
-    xAxis: { data: string[] };
-    series: Series[];
-  };
-  expect(option.xAxis.data).toEqual(["2026-11-25", "2026-11-26", "2026-11-27"]);
+  const chart = charts.findLast((c) => c.label === "Runs");
+  expect(chart).toBeDefined();
+  const option = chart?.option as { series: Series[] };
   const series = Object.fromEntries(option.series.map((s) => [s.name, s.data]));
-  // One stacked bar of builds per day, crashes as markers only where there
-  // are any.
-  expect(series.Passed).toEqual([2, 1, 0]);
-  expect(series.Flaky).toEqual([0, 1, 0]);
-  expect(series.Failed).toEqual([0, 1, 2]);
-  expect(series.Runs).toBeUndefined();
-  expect(series["Crashed attempts"]).toEqual([null, null, 1]);
-  const stacks = option.series
-    .filter((s) => s.type === "bar")
-    .map((s) => s.stack);
-  expect(stacks).toEqual(["builds", "builds", "builds"]);
-  expect(series["Median duration"]).toEqual([60, 90, 120]);
+  expect(series.Crashed).toEqual([
+    [
+      Date.parse("2026-11-27T10:30:00Z"),
+      125,
+      "00000000-0000-4000-8000-000000000009",
+    ],
+  ]);
+  expect(series.Passed).toHaveLength(2);
+  expect(series["Failed, passed on retry"]).toHaveLength(1);
+  expect(series.Failed).toHaveLength(1);
+  expect(text()).not.toContain("Only the most recent");
+
+  await act(async () => {
+    chart?.onEvents?.click({ seriesType: "scatter", value: series.Crashed[0] });
+  });
+  await waitFor(() => router.state.location.pathname !== "/");
+  expect(router.state.location.pathname).toBe(
+    "/bazel-invocations/00000000-0000-4000-8000-000000000009",
+  );
+});
+
+test("says when only the most recent attempts are shown", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock(targetHealthResponse({ attemptsTruncated: true })),
+  ]);
+  await waitFor(() => text().includes(NPE_FINGERPRINT.message));
+  expect(text()).toContain("Only the most recent 5 attempts are shown.");
+});
+
+test("lists the fingerprints, with shared ones tagged", async () => {
+  await render(<TargetHealthPage label={FOO_TEST} />, [
+    mock(targetHealthResponse()),
+  ]);
+  await waitFor(() => text().includes(NPE_FINGERPRINT.message));
 
   const rows = [...container.querySelectorAll("tr.ant-table-row")];
   expect(rows).toHaveLength(2);
