@@ -123,45 +123,44 @@ function mock(data: Record<string, unknown>): MockLink.MockedResponse {
 
 const text = () => container.textContent ?? "";
 
-type Series = { name: string; data: { value: unknown[] }[] };
+const card = (title: string) =>
+  [...container.querySelectorAll(".ant-card")].find((c) =>
+    c.querySelector(".ant-card-head")?.textContent?.includes(title),
+  );
+const errorRows = () => [
+  ...(card("Errors in the logs")?.querySelectorAll("tr.ant-table-row") ?? []),
+];
 
-test("plots each run, and opens its build on click", async () => {
+test("shows the runs three ways", async () => {
   await render(<TargetHealthPage label={FOO_TEST} />, [
     mock(targetHealthResponse()),
   ]);
   await waitFor(() => text().includes(NPE_FINGERPRINT.message));
 
-  const chart = charts.findLast((c) => c.label === "Runs");
-  expect(chart).toBeDefined();
-  const option = chart?.option as { series: Series[] };
-  const series = Object.fromEntries(
-    option.series.map((s) => [s.name, s.data.map((p) => p.value)]),
+  // Option 1: a square per run that links to its build, timeout marked.
+  const strip = card("Option 1");
+  const squares = [...(strip?.querySelectorAll("a[aria-label]") ?? [])];
+  expect(squares).toHaveLength(6);
+  const timedOut = squares.find(
+    (a) => a.getAttribute("aria-label") === "Timed out",
   );
-  expect(series["Crashed or timed out"]).toEqual([
-    [
-      Date.parse("2026-11-27T10:30:00Z"),
-      125,
-      "00000000-0000-4000-8000-000000000009",
-      0,
-    ],
-  ]);
-  expect(series.Passed).toHaveLength(2);
-  expect(series.Flaky).toHaveLength(1);
-  expect(series.Failed).toHaveLength(1);
-  expect(series["Did not run"]).toHaveLength(1);
-  expect(text()).not.toContain("Only the most recent");
-  expect(text()).not.toContain("cached");
-
-  await act(async () => {
-    chart?.onEvents?.click({
-      seriesType: "scatter",
-      value: series["Crashed or timed out"][0],
-    });
-  });
-  await waitFor(() => router.state.location.pathname !== "/");
-  expect(router.state.location.pathname).toBe(
+  expect(timedOut?.textContent).toBe("▲");
+  expect(timedOut?.getAttribute("href")).toBe(
     "/bazel-invocations/00000000-0000-4000-8000-000000000009",
   );
+  expect(strip?.textContent).toContain("No runs");
+
+  // Option 2: a chart of daily rates.
+  expect(charts.findLast((c) => c.label === "Daily rates")).toBeDefined();
+
+  // Option 3: every run that did not pass cleanly is listed.
+  const problems = card("Option 3")?.querySelectorAll("tr.ant-table-row");
+  expect(problems).toHaveLength(4);
+  expect(card("Option 3")?.textContent).toContain(
+    "Attempt 1: failed (exit 137); Attempt 2: passed",
+  );
+  expect(text()).not.toContain("Only the most recent");
+  expect(text()).not.toContain("cached");
 });
 
 test("says when only the most recent runs are shown, and how many were cached", async () => {
@@ -179,7 +178,7 @@ test("lists the fingerprints, with shared ones tagged", async () => {
   ]);
   await waitFor(() => text().includes(NPE_FINGERPRINT.message));
 
-  const rows = [...container.querySelectorAll("tr.ant-table-row")];
+  const rows = errorRows();
   expect(rows).toHaveLength(2);
   expect(rows[0].textContent).toContain(NPE_FINGERPRINT.exceptionType);
   expect(rows[0].textContent).not.toContain("Shared");
@@ -230,7 +229,7 @@ test("says logs are not scanned instead of an empty list", async () => {
   );
   expect(text()).toContain("Test logs of this source are not scanned");
   expect(text()).not.toContain("No errors found in the logs");
-  expect(container.querySelectorAll("tr.ant-table-row")).toHaveLength(0);
+  expect(errorRows()).toHaveLength(0);
 });
 
 test("says no errors were found when logs are scanned", async () => {

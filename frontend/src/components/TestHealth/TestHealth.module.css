@@ -79,3 +79,74 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.runLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.runStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.runRow {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: start;
+}
+
+.runDay {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.runSquares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+}
+
+.runSquare {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+  vertical-align: middle;
+  text-decoration: none;
+}
+
+a.runSquare:hover {
+  outline: 2px solid var(--ant-color-text, #000);
+  color: #fff;
+}
+
+.runTotals {
+  grid-column: 2;
+  font-size: 12px;
+}
+
+.shareBar {
+  display: flex;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.shareBar > div {
+  min-width: 3px;
+}

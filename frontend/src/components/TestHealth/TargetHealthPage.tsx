@@ -1,10 +1,9 @@
 import { useQuery } from "@apollo/client/react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Alert, Card, Empty, Skeleton, Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type React from "react";
 import { useMemo } from "react";
-import { EChart } from "@/components/charts/EChart";
 import dashboardStyles from "@/components/TestDashboard/TestDashboard.module.css";
 import { KpiTile } from "@/components/TestDashboard/TestKpis";
 import { STATUS_COLORS } from "@/components/TestInsights/constants";
@@ -26,7 +25,8 @@ import {
   type TargetFingerprint,
   unmaskTargetHealth,
 } from "./queries";
-import { clickedInvocation, runsChartOption } from "./runsChart";
+import { DailyRates, RunStrip, RunSummary } from "./RunViews";
+import { runDays } from "./runOutcomes";
 import styles from "./TestHealth.module.css";
 
 const columns: ColumnsType<TargetFingerprint> = [
@@ -81,27 +81,9 @@ export const TargetHealthPage: React.FC<Props> = ({
   const raw = data?.targetHealth;
   const health = useMemo(() => raw && unmaskTargetHealth(raw), [raw]);
   const latest = data?.findTestSummaries.edges?.[0]?.node;
-  const navigate = useNavigate();
-  const chartOption = useMemo(
-    () =>
-      health
-        ? runsChartOption(health.runs, health.daily, windowDays, new Date())
-        : undefined,
+  const days = useMemo(
+    () => (health ? runDays(health.runs, windowDays, new Date()) : []),
     [health, windowDays],
-  );
-  const chartEvents = useMemo(
-    () => ({
-      click: (p: unknown) => {
-        const invocationID = clickedInvocation(p);
-        if (invocationID) {
-          navigate({
-            to: "/bazel-invocations/$invocationID",
-            params: { invocationID },
-          });
-        }
-      },
-    }),
-    [navigate],
   );
   const scope = useMemo(
     () => ({ source: health?.source ?? source ?? "", windowDays }),
@@ -231,26 +213,21 @@ export const TargetHealthPage: React.FC<Props> = ({
             color={health.crashing ? STATUS_COLORS.FAILED : undefined}
           />
         </div>
-        <Card title="Runs">
-          <Typography.Text type="secondary" className={styles.note}>
-            Each point is one run of the test in a build, with its retries: when
-            it started and how long its last attempt took. A cross marks a crash
-            and a triangle a timeout. Click a point to open its build.
-            {health.runsTruncated &&
-              ` Only the most recent ${fmt(health.runs.length)} runs are shown.`}
-            {health.cachedRuns > 0 &&
-              ` ${fmt(health.cachedRuns)} cached ${health.cachedRuns === 1 ? "run is" : "runs are"} not shown.`}
-          </Typography.Text>
-          {chartOption && health.runs.length > 0 ? (
-            <EChart
-              option={chartOption}
-              height={300}
-              label="Runs"
-              onEvents={chartEvents}
-            />
-          ) : (
-            <Empty description="No runs of this test in the window" />
-          )}
+        <Typography.Text type="secondary">
+          A run is the test in one build, with its retries.
+          {health.runsTruncated &&
+            ` Only the most recent ${fmt(health.runs.length)} runs are shown.`}
+          {health.cachedRuns > 0 &&
+            ` ${fmt(health.cachedRuns)} cached ${health.cachedRuns === 1 ? "run is" : "runs are"} not shown.`}
+        </Typography.Text>
+        <Card title="Option 1: every run, by day">
+          <RunStrip days={days} />
+        </Card>
+        <Card title="Option 2: daily rates">
+          <DailyRates days={days} />
+        </Card>
+        <Card title="Option 3: summary and problem runs">
+          <RunSummary runs={health.runs} />
         </Card>
         <Card title="Errors in the logs">
           <Typography.Text type="secondary" className={styles.note}>

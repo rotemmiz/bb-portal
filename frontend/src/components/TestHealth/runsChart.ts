@@ -55,7 +55,7 @@ const SERIES: { name: string; color: string; outcomes: TestRunOutcome[] }[] = [
 type Attempt = TestRun["attempts"][number];
 
 /** As on the server: a timeout, or an exit code other than 0 or 1. */
-const crashed = (a: Attempt) =>
+export const crashed = (a: Attempt) =>
   a.status === "TIMEOUT" || (a.exitCode !== 0 && a.exitCode !== 1);
 
 /**
@@ -75,12 +75,12 @@ export function runSymbol(run: TestRun): string {
 /** A point of a run: [start (ms), duration (s), invocation ID, run index]. */
 export type RunPoint = [number, number, string, number];
 
-const seconds = (ms: number) => Math.round(ms / 100) / 10;
+export const seconds = (ms: number) => Math.round(ms / 100) / 10;
 
 /** At most this many attempts are listed in the tooltip of a run. */
 const MAX_TOOLTIP_ATTEMPTS = 8;
 
-function attemptLine(a: Attempt, sharded: boolean): string {
+export function attemptLine(a: Attempt, sharded: boolean): string {
   const where = [
     sharded && `shard ${a.shard}`,
     a.run > 1 && `run ${a.run}`,
